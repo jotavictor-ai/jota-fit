@@ -12,8 +12,18 @@ O Jota Fit é o app de treino e alimentação dos alunos do João como personal.
 - **Integração com a Praxis:** por API e card, sem iframe e sem banco compartilhado.
 - **Visual:** mesma família da Praxis (preto, ouro, profundidade das fases 0 a 6), com identidade própria do Jota Fit. Referência de experiência: os apps de treino e dieta mais bem avaliados, só como inspiração, sem copiar.
 
+## 2.1 Gamificação (proposta do João)
+Progressão por **skills de calistenia**: árvore de habilidades (ex.: flexão → flexão diamante → archer → uma mão; barra → muscle-up; L-sit; parada de mão), cada skill com pré-requisitos, critério de desbloqueio verificável (ex.: 3×8 limpas) e XP. O personal define e valida as skills do aluno. Entra depois do treino básico funcionando (fase 3+), desenhada do zero; nada do Base44 é reaproveitado.
+
 ## 3. Fora do escopo (por enquanto)
 Pagamento e assinatura de alunos, chat, vídeo próprio de exercício, app nativo de loja (o começo é PWA), marketplace de personais. Fases de uso real (piloto com aluno, divulgação) ficam com o João e não entram neste plano.
+
+## 3.1 Estado da infraestrutura (feito em 2026-10-14)
+- Repositório `joaovsgoncalves/jota-fit` **privado**, histórico mantido, código Base44 removido (commit 1d81472, sem backup por decisão do João).
+- Site antigo `jota-fit.vercel.app` fora do ar (deploys removidos, Git desconectado da Vercel). O projeto Vercel `jota-fit` continua existindo com as variáveis; religar o Git na fase 0.
+- Firebase `jota-fitnessapp`: Firestore `(default)` **Standard em southamerica-east1** (fixo), regras fechadas por padrão. App web `JotaAPP Web`.
+- Segredos: chave Admin em `/root/.hermes/secrets/jota-fit-firebase-admin.json` (600) e na Vercel como `FIREBASE_SERVICE_ACCOUNT_B64` (secret); config web em `VITE_FIREBASE_*` (config pública por natureza) e em `/root/.hermes/secrets/jota-fit-vite.env`.
+- Atenção: o projeto tem faturamento ligado (Blaze) e um banco antigo do AI Studio (`ai-studio-29ac…`, Enterprise, us-west2). Decidir com o João se apaga.
 
 ## 4. O que já existe para reaproveitar (dentro da Praxis)
 Contado em 2026-10-14:
