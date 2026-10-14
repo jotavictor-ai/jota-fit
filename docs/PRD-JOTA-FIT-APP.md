@@ -1,0 +1,74 @@
+# PRD: Jota Fit como app próprio
+
+Data: 2026-10-14. Status: **salvo para depois**. A implementação começa quando o João mandar, depois das fases visuais da Praxis.
+Substitui: a decisão de 2026-08-25 ("Jota Fit fica dentro da Praxis", em `apps/praxis/docs/PLANO-JOTA-FIT-2-CONVERGENCIA.md`) e todo o legado Base44 deste repositório.
+
+## 1. Promessa
+O Jota Fit é o app de treino e alimentação dos alunos do João como personal. O João também usa, como personal e como usuário. Na Praxis, ele vira um card no Hoje que mostra o resumo e abre o Jota Fit já logado.
+
+## 2. Decisões travadas
+- **App separado:** repositório, deploy e banco próprios. Repositório: `github.com/joaovsgoncalves/jota-fit` (este, em `apps/jota-fit`). A base Base44 é apagada no início, sem migrar nada dela.
+- **Papéis:** `personal` e `aluno`. O João é personal e também treina como usuário.
+- **Integração com a Praxis:** por API e card, sem iframe e sem banco compartilhado.
+- **Visual:** mesma família da Praxis (preto, ouro, profundidade das fases 0 a 6), com identidade própria do Jota Fit. Referência de experiência: os apps de treino e dieta mais bem avaliados, só como inspiração, sem copiar.
+
+## 3. Fora do escopo (por enquanto)
+Pagamento e assinatura de alunos, chat, vídeo próprio de exercício, app nativo de loja (o começo é PWA), marketplace de personais. Fases de uso real (piloto com aluno, divulgação) ficam com o João e não entram neste plano.
+
+## 4. O que já existe para reaproveitar (dentro da Praxis)
+Contado em 2026-10-14:
+- **Front:** ~10,7 mil linhas. Treino: programa, editor, sessão ativa, biblioteca, histórico, progresso, mapa muscular, heatmap. Alimentação: diário, refeições, catálogo, código de barras (Open Food Facts), entrada por texto, macros, água, peso, regime.
+- **API:** `api/workouts.js` (1.934 linhas) e `api/nutrition.js` (1.883 linhas), com testes.
+- **Dados reais do João:** 1 programa, 5 dias, 1.375 exercícios no catálogo, 24 sessões, 189 séries, 121 alimentos, 170 registros, 13 refeições, 5 itens de regime, 1 peso.
+
+A lógica de domínio (cálculo de macros, quantidades, regime, progressão de treino) é portada com os testes. A interface é refeita no novo sistema visual.
+
+## 5. Arquitetura recomendada
+- **Banco e login: Supabase** (Postgres + Auth + RLS). Motivo: muitos usuários, papéis e isolamento entre alunos. RLS garante que um aluno nunca veja o outro, e o personal só veja os próprios alunos. Alternativa mais simples (Express + SQLite como a Praxis) só serve para um usuário e foi descartada.
+- **Front:** Vite + React + Tailwind + shadcn, PWA instalável. Deploy na Vercel.
+- **Regras de servidor** (convite de aluno, resumo para a Praxis) em Edge Functions ou rotas pequenas.
+- **Catálogo de exercícios e alimentos:** tabela global somente leitura e itens próprios por usuário.
+
+### Modelo de dados (esboço)
+- `profiles` (id = auth user, nome, papel, avatar)
+- `coach_students` (personal_id, aluno_id, status: convidado/ativo/pausado)
+- Treino: `programs` (dono, criado por, aluno), `program_days`, `day_exercises`, `exercises` (global + próprios), `sessions`, `session_sets`
+- Alimentação: `foods`, `meals`, `meal_items`, `food_logs`, `water_logs`, `weight_logs`, `nutrition_goals`
+- Integração: `integration_tokens` (token por usuário, só leitura, revogável)
+
+### Permissões (RLS)
+- O aluno lê e escreve só os próprios registros.
+- O personal lê os registros dos alunos ativos e cria ou edita os programas e metas deles.
+- O token de integração lê só o resumo do próprio dono.
+
+## 6. Integração com a Praxis
+- **Jota Fit:** `GET /api/summary/today` com token de leitura. Devolve treino do dia (nome, feito ou não, séries), calorias e macros contra a meta, água, peso mais recente e sequência de treino.
+- **Praxis:** guarda o token do João no servidor e mostra o card "Jota Fit" no Hoje (encaixa no bento da Fase 5 do plano visual). Tocar abre `jotafit.../hoje` em nova aba ou no PWA instalado.
+- **Login sem senha de novo:** link mágico do Supabase ou sessão já aberta no aparelho. Sem compartilhar senha entre os apps.
+- **Saída do módulo de dentro da Praxis:** só depois da migração validada. Até lá, o módulo atual continua funcionando.
+
+## 7. Fases (só construção e validação)
+Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px).
+
+| Fase | Entrega | Pronto quando |
+|---|---|---|
+| **0. Fundação** | Limpar o Base44, novo projeto Vite/React/Tailwind/shadcn, tokens visuais da Praxis, Supabase (schema + RLS), login, PWA | Login funciona, RLS testado com 2 alunos que não se veem |
+| **1. Personal e alunos** | Papéis, convite de aluno por link, lista de alunos, perfil | Personal convida, aluno aceita, personal vê só os seus |
+| **2. Treino: programa** | Catálogo de exercícios, programa e dias, editor, personal monta para o aluno | Personal cria programa e o aluno vê no app dele |
+| **3. Treino: sessão** | Sessão ativa com séries, descanso, histórico, progresso, mapa muscular | Sessão completa grava e aparece no progresso |
+| **4. Alimentação** | Diário, refeições, catálogo, código de barras, macros, água, peso, metas pelo personal | Registro do dia bate macros com a meta |
+| **5. Visão do personal** | Painel por aluno: aderência de treino e dieta, última sessão, alertas de quem sumiu | Personal vê a semana de cada aluno |
+| **6. Migração do João** | Script que leva os dados da SQLite da Praxis para o Supabase, com contagem conferida | Contagens do item 4 batem no Jota Fit |
+| **7. Integração Praxis** | Endpoint de resumo, token, card no Hoje da Praxis, link que abre logado | Card mostra o dia real e abre o Jota Fit |
+| **8. Saída da Praxis** | Remover rotas, telas e API de treino e alimentação da Praxis; redirecionar `/jota-fit` para o app novo | Praxis sem o módulo, nada quebrado, smoke verde |
+
+## 8. Riscos
+- **Custo do Supabase** com muitos alunos: começa no plano grátis, revisar perto do limite.
+- **Dois logins** confundem: resolvido com link mágico e sessão persistente.
+- **Migração:** rodar primeiro numa cópia e comparar contagens antes de apontar o card.
+- **Duplicar esforço visual:** extrair os tokens e componentes base da Praxis num pacote ou cópia sincronizada na Fase 0.
+
+## 9. Decisões em aberto (perguntar ao João na Fase 0)
+- Nome do domínio do app.
+- Supabase na nuvem ou self-host na VPS.
+- Se o aluno pode montar o próprio treino ou só o personal.
