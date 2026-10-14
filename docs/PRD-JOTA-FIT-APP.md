@@ -23,11 +23,12 @@ Contado em 2026-10-14:
 
 A lógica de domínio (cálculo de macros, quantidades, regime, progressão de treino) é portada com os testes. A interface é refeita no novo sistema visual.
 
-## 5. Arquitetura recomendada
-- **Banco e login: Supabase** (Postgres + Auth + RLS). Motivo: muitos usuários, papéis e isolamento entre alunos. RLS garante que um aluno nunca veja o outro, e o personal só veja os próprios alunos. Alternativa mais simples (Express + SQLite como a Praxis) só serve para um usuário e foi descartada.
-- **Front:** Vite + React + Tailwind + shadcn, PWA instalável. Deploy na Vercel.
-- **Regras de servidor** (convite de aluno, resumo para a Praxis) em Edge Functions ou rotas pequenas.
-- **Catálogo de exercícios e alimentos:** tabela global somente leitura e itens próprios por usuário.
+## 5. Arquitetura (decidida em 2026-10-14: Firebase)
+- **Banco e login: Firebase** (Firestore + Auth), projeto `jota-fitnessapp`, conta joaovs.goncalves1. Motivos: o Supabase grátis do João já está no limite de 2 projetos, o Firebase Spark é grátis e não pausa, tem offline nativo (academia sem sinal) e notificação (FCM). O Google AI Pro dá US$ 10/mês de crédito Google Cloud, que cobre o Blaze se um dia for preciso.
+- **Sem Cloud Functions no começo** (exigem Blaze). Permissões em Firestore Security Rules (testadas no emulador). Regras de servidor (convite de aluno, resumo para a Praxis) em rotas na Vercel com Firebase Admin SDK.
+- **Front:** Vite + React + Tailwind + shadcn, PWA instalável, Firestore com cache offline. Deploy na Vercel (ou Firebase Hosting).
+- **Modelo em documentos pensado para o painel do personal:** totais semanais por aluno gravados no próprio documento do aluno (atualizados ao fechar sessão/dia), para o painel ler poucos documentos.
+- **Migração (fase 6):** script que lê a SQLite da Praxis e grava no Firestore, com contagem conferida. A lógica de domínio (macros, regime, progressão) é portada com os testes.
 
 ### Modelo de dados (esboço)
 - `profiles` (id = auth user, nome, papel, avatar)
@@ -52,7 +53,7 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 
 | Fase | Entrega | Pronto quando |
 |---|---|---|
-| **0. Fundação** | Limpar o Base44, novo projeto Vite/React/Tailwind/shadcn, tokens visuais da Praxis, Supabase (schema + RLS), login, PWA | Login funciona, RLS testado com 2 alunos que não se veem |
+| **0. Fundação** | Limpar o Base44, novo projeto Vite/React/Tailwind/shadcn, tokens visuais da Praxis, Firebase (Auth + Firestore + Security Rules), login, PWA | Login funciona, Rules testadas no emulador com 2 alunos que não se veem |
 | **1. Personal e alunos** | Papéis, convite de aluno por link, lista de alunos, perfil | Personal convida, aluno aceita, personal vê só os seus |
 | **2. Treino: programa** | Catálogo de exercícios, programa e dias, editor, personal monta para o aluno | Personal cria programa e o aluno vê no app dele |
 | **3. Treino: sessão** | Sessão ativa com séries, descanso, histórico, progresso, mapa muscular | Sessão completa grava e aparece no progresso |
@@ -63,12 +64,11 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 | **8. Saída da Praxis** | Remover rotas, telas e API de treino e alimentação da Praxis; redirecionar `/jota-fit` para o app novo | Praxis sem o módulo, nada quebrado, smoke verde |
 
 ## 8. Riscos
-- **Custo do Supabase** com muitos alunos: começa no plano grátis, revisar perto do limite.
+- **Custo do Firestore** é por leitura: com muitos alunos, revisar; crédito mensal do AI Pro cobre o Blaze.
 - **Dois logins** confundem: resolvido com link mágico e sessão persistente.
 - **Migração:** rodar primeiro numa cópia e comparar contagens antes de apontar o card.
 - **Duplicar esforço visual:** extrair os tokens e componentes base da Praxis num pacote ou cópia sincronizada na Fase 0.
 
 ## 9. Decisões em aberto (perguntar ao João na Fase 0)
 - Nome do domínio do app.
-- Supabase na nuvem ou self-host na VPS.
 - Se o aluno pode montar o próprio treino ou só o personal.
