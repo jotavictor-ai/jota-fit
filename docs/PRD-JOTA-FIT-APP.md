@@ -45,7 +45,7 @@ A lógica de domínio (cálculo de macros, quantidades, regime, progressão de t
 ## 6. Integração com a Praxis
 - **Jota Fit:** `GET /api/summary/today` com token de leitura. Devolve treino do dia (nome, feito ou não, séries), calorias e macros contra a meta, água, peso mais recente e sequência de treino.
 - **Praxis:** guarda o token do João no servidor e mostra o card "Jota Fit" no Hoje (encaixa no bento da Fase 5 do plano visual). Tocar abre `jotafit.../hoje` em nova aba ou no PWA instalado.
-- **Login sem senha de novo:** link mágico do Supabase ou sessão já aberta no aparelho. Sem compartilhar senha entre os apps.
+- **Login sem senha de novo:** link de e-mail do Firebase Auth ou sessão já aberta no aparelho. Sem compartilhar senha entre os apps.
 - **Saída do módulo de dentro da Praxis:** só depois da migração validada. Até lá, o módulo atual continua funcionando.
 
 ## 7. Fases (só construção e validação)
@@ -59,7 +59,7 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 | **3. Treino: sessão** | Sessão ativa com séries, descanso, histórico, progresso, mapa muscular | Sessão completa grava e aparece no progresso |
 | **4. Alimentação** | Diário, refeições, catálogo, código de barras, macros, água, peso, metas pelo personal | Registro do dia bate macros com a meta |
 | **5. Visão do personal** | Painel por aluno: aderência de treino e dieta, última sessão, alertas de quem sumiu | Personal vê a semana de cada aluno |
-| **6. Migração do João** | Script que leva os dados da SQLite da Praxis para o Supabase, com contagem conferida | Contagens do item 4 batem no Jota Fit |
+| **6. Migração do João** | Script que leva os dados da SQLite da Praxis para o Firestore, com contagem conferida | Contagens do item 4 batem no Jota Fit |
 | **7. Integração Praxis** | Endpoint de resumo, token, card no Hoje da Praxis, link que abre logado | Card mostra o dia real e abre o Jota Fit |
 | **8. Saída da Praxis** | Remover rotas, telas e API de treino e alimentação da Praxis; redirecionar `/jota-fit` para o app novo | Praxis sem o módulo, nada quebrado, smoke verde |
 
