@@ -23,7 +23,7 @@ Pagamento e assinatura de alunos, chat, vídeo próprio de exercício, app nativ
 - Site antigo `jota-fit.vercel.app` fora do ar (deploys removidos, Git desconectado da Vercel). O projeto Vercel `jota-fit` continua existindo com as variáveis; religar o Git na fase 0.
 - Firebase `jota-fitnessapp`: Firestore `(default)` **Standard em southamerica-east1** (fixo), regras fechadas por padrão. App web `JotaAPP Web`.
 - Segredos: chave Admin em `/root/.hermes/secrets/jota-fit-firebase-admin.json` (600) e na Vercel como `FIREBASE_SERVICE_ACCOUNT_B64` (secret); config web em `VITE_FIREBASE_*` (config pública por natureza) e em `/root/.hermes/secrets/jota-fit-vite.env`.
-- Atenção: o projeto tem faturamento ligado (Blaze) e um banco antigo do AI Studio (`ai-studio-29ac…`, Enterprise, us-west2). Decidir com o João se apaga.
+- Faturamento: o projeto está na conta de cobrança `My Billing Account` (BRL). Alerta de orçamento "Jota Fit - alerta R$10" com avisos em 1%, 50% e 100% (só avisa, não corta). Banco antigo do AI Studio (Enterprise, us-west2, vazio) apagado em 14/10. Nenhum gasto novo sem OK do João.
 
 ## 4. O que já existe para reaproveitar (dentro da Praxis)
 Contado em 2026-10-14:
