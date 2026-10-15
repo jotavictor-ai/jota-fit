@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ExternalLink, PlayCircle, SkipForward } from 'lucide-react'
+import { ArrowRightLeft, ExternalLink, PlayCircle, Route, SkipForward } from 'lucide-react'
 import { MuscleThumb } from '@/components/BodyMap'
 import { Sparkline } from '@/components/Sparkline'
 import { Button } from '@/components/ui/button'
@@ -76,7 +76,9 @@ export function LastTime({ stats, status, tracking, today }) {
 }
 
 // Cabeçalho do exercício atual: mapa muscular, nome, meta do personal, bi-set, observação e ações.
-export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, onSwap, onSkip }) {
+// `towards`: a skill em progresso que este exercício treina (selo discreto "Treina para Front lever", sem artigo:
+// os nomes das skills misturam masculino, feminino e inglês).
+export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, onSwap, onSkip, towards = null }) {
   const { ex, target } = exercise
   return (
     <>
@@ -97,6 +99,12 @@ export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, on
             </p>
           )}
           {exercise.swappedFrom && <p className="mt-1.5 text-[13px] text-muted-foreground">No lugar de {exercise.swappedFrom.name}</p>}
+          {towards && (
+            <p className="mt-2 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.4)]">
+              <Route className="size-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+              <span className="truncate">Treina para {towards.name}</span>
+            </p>
+          )}
         </div>
       </header>
       {note && <p className="jf-surface mt-4 rounded-2xl px-4 py-3 text-[15px] leading-relaxed text-secondary-foreground">{note}</p>}

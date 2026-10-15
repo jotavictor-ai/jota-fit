@@ -1,0 +1,252 @@
+# Trilha Equilíbrio e invertidos. Formato e como gerar o JSON: content/skills/LEIA-ME.md
+track:
+  id: equilibrio
+  name: Equilíbrio e invertidos
+  short: Equilíbrio
+  description: Equilibrar nas mãos, do frog stand à parada de mão com um braço.
+  order: 2
+  icon: equilibrio
+  tone: "47 90% 64%"
+
+skills:
+  - id: frog-stand
+    name: Frog stand
+    namePt: Sapo
+    tier: 2
+    prereqs: [flexao-inclinada]
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s segurados limpos, pés fora do chão
+    cues:
+      - Mãos no chão na largura dos ombros, dedos bem abertos.
+      - Joelhos apoiados na parte de trás dos braços, perto dos cotovelos.
+      - Leve o peso para a frente até os pés saírem do chão.
+      - Olhe um pouco à frente das mãos e use os dedos para frear.
+    commonErrors:
+      - Peso para trás, e os pés voltam ao chão.
+      - Cotovelos abrindo para fora.
+      - Olhar para os pés e perder o equilíbrio.
+    progressions:
+      - text: Frog stand com a ponta de um pé no chão
+      - text: Levar o peso para a frente e voltar, 5 s por vez
+    muscles: { primary: [front-deltoids, forearm], secondary: [triceps, abs, chest] }
+    review: true
+    reviewNote: Hoje pede a flexão inclinada antes. Pode começar do zero, sem pré-requisito?
+
+  - id: parada-cabeca
+    name: Parada de cabeça
+    namePt: Tripé
+    tier: 3
+    prereqs: [frog-stand]
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s de cabeça para baixo, pernas esticadas, sem parede
+    cues:
+      - Cabeça e mãos formam um triângulo no chão.
+      - Apoie os joelhos nos cotovelos, como no frog stand, antes de subir as pernas.
+      - Suba as pernas juntas e devagar até esticarem.
+      - Deixe mais peso nas mãos do que na cabeça.
+    commonErrors:
+      - Jogar o peso todo no pescoço.
+      - Subir chutando.
+    progressions:
+      - text: Tripé com os joelhos apoiados nos cotovelos
+      - text: Parada de cabeça com as costas na parede
+    muscles: { primary: [front-deltoids, abs], secondary: [triceps, neck, trapezius] }
+    review: true
+    reviewNote: A parada de cabeça carrega o pescoço. Fica na trilha ou sai?
+
+  - id: elbow-lever
+    name: Elbow lever
+    namePt: Alavanca no cotovelo
+    tier: 3
+    prereqs: [frog-stand, prancha]
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com o corpo reto e paralelo ao chão
+    cues:
+      - Mãos no chão com os dedos para os lados ou para trás.
+      - Cotovelos juntos, apoiados na barriga, na altura do umbigo.
+      - Incline para a frente e estique as pernas atrás.
+      - Aperte glúteo e abdômen para o corpo não dobrar.
+    commonErrors:
+      - Cotovelos fora do centro do corpo.
+      - Pernas abaixo da linha do quadril.
+    progressions:
+      - text: Elbow lever com os pés apoiados num banco
+      - text: Elbow lever com uma perna dobrada
+    muscles: { primary: [abs, forearm], secondary: [front-deltoids, lower-back, triceps] }
+
+  - id: parada-parede
+    name: Parada na parede
+    namePt: Wall handstand
+    tier: 3
+    prereqs: [flexao, prancha]
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s de barriga para a parede, corpo reto e braços esticados
+    cues:
+      - Comece em prancha com os pés na parede e suba caminhando com os pés.
+      - Mãos a um palmo da parede, braços esticados ao lado das orelhas.
+      - Empurre o chão, levando os ombros até as orelhas.
+      - Corpo reto, sem arquear a lombar.
+    commonErrors:
+      - Costas arqueadas como uma banana.
+      - Mãos longe demais da parede.
+      - Dobrar os cotovelos.
+    progressions:
+      - text: Pike hold com os pés num banco
+      - text: Subir e descer caminhando na parede (wall walk)
+    muscles: { primary: [front-deltoids], secondary: [triceps, trapezius, abs] }
+
+  - id: flexao-pike
+    name: Flexão pike
+    namePt: Pike push-up
+    tier: 3
+    prereqs: [flexao]
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 com o quadril alto e a cabeça descendo entre as mãos
+    cues:
+      - Quadril bem alto, o corpo em V invertido.
+      - A cabeça desce à frente das mãos, formando um triângulo.
+      - Cotovelos para trás, sem abrir para os lados.
+    commonErrors:
+      - Quadril baixando até virar flexão comum.
+      - Cotovelos abrindo para os lados.
+    progressions:
+      - text: Flexão pike com os pés num banco
+      - text: Flexão pike descendo em 3 s
+    muscles: { primary: [front-deltoids], secondary: [triceps, trapezius] }
+
+  - id: shoulder-stand
+    name: Shoulder stand
+    namePt: Parada de ombro na paralela
+    tier: 4
+    prereqs: [paralela, parada-cabeca]
+    kind: hold
+    target: { sets: 1, value: 10 }
+    criterion: 10 s apoiado nos ombros na paralela, corpo na vertical
+    cues:
+      - Braços dobrados apoiados nas barras, ombros na altura das mãos.
+      - Suba o quadril com as pernas grupadas e só depois estique.
+      - Cotovelos para fora, fazendo uma base larga.
+    commonErrors:
+      - Subir chutando.
+      - Cotovelos fechando e perdendo a base.
+    progressions:
+      - text: Shoulder stand grupado, joelhos no peito
+      - text: Shoulder stand com alguém segurando as pernas
+    muscles: { primary: [front-deltoids, triceps], secondary: [abs, chest] }
+    review: true
+    reviewNote: Qual shoulder stand você quis dizer, o da paralela (este) ou o do chão? A posição na trilha também.
+
+  - id: parada-livre
+    name: Handstand
+    namePt: Parada de mão livre
+    tier: 5
+    prereqs: [parada-parede]
+    kind: hold
+    target: { sets: 1, value: 15 }
+    criterion: 15 s parado sem parede
+    cues:
+      - Mãos na largura dos ombros, dedos abertos.
+      - Corpo reto e alongado, empurrando o chão.
+      - Corrija com os dedos (frente) e com a base da mão (trás).
+      - Olhe para o chão entre as mãos.
+    commonErrors:
+      - Lombar arqueada, o corpo em banana.
+      - Andar com as mãos para não cair.
+      - Ombros fechados, sem subir até as orelhas.
+    progressions:
+      - exercise: handstand
+      - text: Chute para a parada com a parede atrás, de segurança
+      - text: Saída de emergência, girando o quadril para cair em pé
+    muscles: { primary: [front-deltoids, forearm], secondary: [triceps, trapezius, abs] }
+
+  - id: hspu-parede
+    name: HSPU na parede
+    namePt: Flexão de parada na parede
+    tier: 6
+    prereqs: [parada-parede, flexao-pike]
+    kind: reps
+    target: { sets: 1, value: 5 }
+    criterion: 5 seguidas, a cabeça encosta no chão e os braços esticam
+    cues:
+      - Parada de costas para a parede, mãos a um palmo dela.
+      - Desça controlando até a cabeça tocar o chão (ou um colchonete fino).
+      - A cabeça vai à frente das mãos, formando um triângulo.
+      - Empurre até travar os braços.
+    commonErrors:
+      - Descer despencando.
+      - Cotovelos abrindo todo para os lados.
+    progressions:
+      - exercise: handstand-push-up
+      - text: Flexão pike com os pés num banco
+      - text: Negativa na parede, descendo em 3 s
+    muscles: { primary: [front-deltoids, triceps], secondary: [trapezius, chest] }
+
+  - id: press-handstand
+    name: Press handstand
+    namePt: Press para a parada
+    tier: 8
+    prereqs: [parada-livre, straddle-l]
+    kind: reps
+    target: { sets: 1, value: 1 }
+    criterion: 1 press de pernas abertas até a parada, sem pulo
+    cues:
+      - Comece em pé, mãos no chão e pernas abertas.
+      - Leve os ombros bem à frente das mãos.
+      - Suba o quadril sobre os ombros e só então as pernas.
+      - Feche as pernas lá em cima e segure a parada.
+    commonErrors:
+      - Pular para tirar os pés do chão.
+      - Ombros ficando atrás das mãos.
+    progressions:
+      - text: Press na parede, com os pés deslizando nela
+      - text: Compressão sentado com as pernas abertas
+    muscles: { primary: [front-deltoids, abs], secondary: [triceps, trapezius, hamstring] }
+    review: true
+    reviewNote: Tier 8 ou 7? Hoje pede o straddle L-sit antes.
+
+  - id: hspu-livre
+    name: HSPU livre
+    namePt: Flexão de parada sem parede
+    tier: 9
+    prereqs: [hspu-parede, parada-livre]
+    kind: reps
+    target: { sets: 1, value: 1 }
+    criterion: 1 completa sem parede, saindo e voltando para a parada
+    cues:
+      - Entre na parada e encontre o equilíbrio antes de descer.
+      - Desça devagar, a cabeça indo à frente das mãos.
+      - Empurre de volta com o corpo reto.
+    commonErrors:
+      - Perder o equilíbrio na subida e arquear as costas.
+      - Descer só até a metade.
+    progressions:
+      - exercise: handstand-push-up
+      - text: Negativa sem parede, descendo em 3 s
+    muscles: { primary: [front-deltoids, triceps], secondary: [trapezius, abs, forearm] }
+
+  - id: parada-um-braco
+    name: Parada com um braço
+    namePt: One arm handstand
+    tier: 10
+    prereqs: [parada-livre]
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s em um braço, sem parede
+    cues:
+      - Abra as pernas para ganhar equilíbrio.
+      - Passe o peso para a mão de apoio antes de tirar a outra.
+      - O ombro do braço de apoio empurra o chão.
+    commonErrors:
+      - Girar o quadril para longe da mão de apoio.
+      - Dobrar o cotovelo do apoio.
+    progressions:
+      - exercise: handstand-unilateral-assistido
+      - text: Parada com a outra mão só na ponta dos dedos
+    muscles: { primary: [front-deltoids, forearm], secondary: [obliques, triceps, trapezius] }
+    review: true
+    reviewNote: Skill rara. Mantém como a última da trilha?

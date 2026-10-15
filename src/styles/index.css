@@ -341,14 +341,160 @@
     filter: blur(4px);
   }
 
+  /* Árvore de skills: o nó do mapa por estado. Conquistada = ouro cheio com brilho que desce (sombra com
+     deslocamento, não halo); aguardando = ouro claro com contorno; disponível = contorno ouro; o resto, neutro. */
+  .jf-node {
+    background-color: hsl(var(--card-raised));
+    box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.06), 0 1px 2px hsl(0 0% 0% / 0.35);
+  }
+  .jf-node[data-state='conquistada'] {
+    background-image: linear-gradient(180deg, hsl(var(--primary-strong)), hsl(var(--primary)) 62%, hsl(38 88% 50%));
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.4),
+      inset 0 -2px 0 hsl(32 80% 32% / 0.35),
+      0 8px 20px -8px hsl(var(--primary) / 0.7),
+      0 2px 4px hsl(0 0% 0% / 0.4);
+  }
+  .jf-node[data-state='aguardando'] {
+    background-color: hsl(var(--primary) / 0.16);
+    box-shadow: inset 0 0 0 2px hsl(var(--primary)), 0 6px 18px -10px hsl(var(--primary) / 0.6);
+  }
+  .jf-node[data-state='disponivel'] {
+    box-shadow: inset 0 0 0 2.5px hsl(var(--primary)), 0 1px 2px hsl(0 0% 0% / 0.35);
+  }
+  .jf-node[data-state='bloqueada'] {
+    background-color: hsl(240 5% 10%);
+    box-shadow: inset 0 0 0 1.5px hsl(0 0% 100% / 0.08);
+  }
+  /* A próxima recomendada: um segundo anel, afastado (estático). */
+  .jf-node[data-next='true'] {
+    outline: 2px solid hsl(var(--primary) / 0.55);
+    outline-offset: 5px;
+  }
+
+  /* Passar de fase no mapa (uma vez, ao voltar da conquista): a conquistada assenta e as desbloqueadas acendem
+     em sequência, com o cadeado saindo por cima. */
+  .jf-node-settle {
+    animation: jf-node-settle 520ms var(--ease-out) both;
+  }
+  @keyframes jf-node-settle {
+    from {
+      transform: scale(0.82);
+      opacity: 0.4;
+    }
+  }
+  .jf-node-unlock {
+    animation: jf-node-unlock 420ms var(--ease-out) both;
+    animation-delay: var(--jf-delay, 0ms);
+  }
+  @keyframes jf-node-unlock {
+    from {
+      transform: scale(0.88);
+      opacity: 0.3;
+    }
+  }
+  .jf-lock-out {
+    animation: jf-lock-out 380ms var(--ease-out) both;
+    animation-delay: var(--jf-delay, 0ms);
+  }
+  @keyframes jf-lock-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.5) translateY(-6px);
+    }
+  }
+  .jf-trail-fade {
+    animation: jf-fade-in 600ms var(--ease-out) both;
+    animation-delay: var(--jf-delay, 0ms);
+  }
+
+  /* Tela de "passar de fase" (dialog nativo, por cima de tudo): medalha que cresce, um anel que se espalha uma
+     vez, o check entrando, o texto subindo e a barra de XP enchendo do antes ao depois. Só transform e opacity. */
+  .jf-levelup {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  .jf-levelup[open] {
+    display: flex;
+    flex-direction: column;
+    animation: jf-fade-in 200ms var(--ease-out) both;
+  }
+  .jf-levelup::backdrop {
+    background: hsl(var(--background));
+  }
+  .jf-medal {
+    animation: jf-medal 560ms var(--ease-out) both;
+  }
+  @keyframes jf-medal {
+    from {
+      transform: scale(0.72);
+      opacity: 0;
+    }
+  }
+  .jf-medal-ring {
+    animation: jf-medal-ring 900ms var(--ease-out) 140ms both;
+  }
+  @keyframes jf-medal-ring {
+    from {
+      transform: scale(1);
+      opacity: 0.75;
+    }
+    to {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+  .jf-medal-check {
+    animation: jf-medal-check 300ms cubic-bezier(0.2, 0, 0, 1) 280ms both;
+  }
+  @keyframes jf-medal-check {
+    from {
+      transform: scale(0.25);
+      opacity: 0;
+    }
+  }
+  .jf-xp-fill {
+    transform-origin: left center;
+    transform: scaleX(var(--jf-to, 0));
+    animation: jf-xp-fill 760ms var(--ease-out) 520ms both;
+  }
+  @keyframes jf-xp-fill {
+    from {
+      transform: scaleX(var(--jf-from, 0));
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .jf-rise,
     .jf-toast,
     .jf-sheet[open],
     .jf-sheet::backdrop,
     .jf-rest[open],
-    .jf-step {
+    .jf-step,
+    .jf-node-settle,
+    .jf-node-unlock,
+    .jf-trail-fade,
+    .jf-levelup[open],
+    .jf-medal,
+    .jf-medal-check,
+    .jf-xp-fill {
       animation: none;
+    }
+    .jf-lock-out,
+    .jf-medal-ring {
+      animation: none;
+      opacity: 0;
     }
     .jf-segment,
     .jf-progress-fill,

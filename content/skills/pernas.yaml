@@ -1,0 +1,178 @@
+# Trilha Pernas. Formato e como gerar o JSON: content/skills/LEIA-ME.md
+track:
+  id: pernas
+  name: Pernas
+  short: Pernas
+  description: Força numa perna só e posterior forte, do afundo à nórdica.
+  order: 9
+  icon: pernas
+  tone: "40 32% 70%"
+
+skills:
+  - id: afundo
+    name: Afundo
+    namePt: Lunge
+    tier: 2
+    prereqs: [agachamento]
+    kind: reps
+    target: { sets: 3, value: 10, perSide: true }
+    criterion: 3 × 10 de cada perna, o joelho de trás quase no chão
+    cues:
+      - Passo longo e tronco reto.
+      - Desça até o joelho de trás quase tocar o chão.
+      - Joelho da frente alinhado com o pé.
+    commonErrors:
+      - Joelho da frente entrando para dentro.
+      - Passo curto demais.
+    progressions:
+      - exercise: forward-lunge
+      - exercise: walking-lunge
+      - exercise: split-squats
+    muscles: { primary: [quadriceps, gluteal], secondary: [hamstring, adductor] }
+
+  - id: ponte-unilateral
+    name: Ponte unilateral
+    namePt: Single leg glute bridge
+    tier: 2
+    prereqs: [agachamento]
+    kind: reps
+    target: { sets: 3, value: 12, perSide: true }
+    criterion: 3 × 12 de cada perna, o quadril subindo reto
+    cues:
+      - Deitado, um pé no chão perto do glúteo e a outra perna esticada.
+      - Suba o quadril empurrando o calcanhar.
+      - Segure 1 s em cima com o quadril nivelado.
+    commonErrors:
+      - Quadril torto no topo.
+      - Subir arqueando a lombar.
+    progressions:
+      - exercise: low-glute-bridge-on-floor
+      - exercise: glute-bridge-march
+      - exercise: single-leg-bridge-with-outstretched-leg
+    muscles: { primary: [gluteal], secondary: [hamstring, lower-back] }
+
+  - id: agachamento-bulgaro
+    name: Agachamento búlgaro
+    namePt: Bulgarian split squat
+    tier: 3
+    prereqs: [afundo]
+    kind: reps
+    target: { sets: 3, value: 10, perSide: true }
+    criterion: 3 × 10 de cada perna, com o pé de trás num banco
+    cues:
+      - Pé de trás apoiado num banco, o da frente longe o bastante.
+      - Desça reto até o joelho de trás quase tocar o chão.
+      - Peso no calcanhar da frente.
+    commonErrors:
+      - Joelho da frente entrando.
+      - Pé da frente perto demais do banco.
+    progressions:
+      - exercise: split-squats
+      - exercise: dumbbell-single-leg-split-squat
+    muscles: { primary: [quadriceps, gluteal], secondary: [hamstring, adductor] }
+
+  - id: pistol-assistido
+    name: Pistol assistido
+    namePt: Pistol squat com apoio
+    tier: 3
+    prereqs: [agachamento-bulgaro]
+    kind: reps
+    target: { sets: 3, value: 5, perSide: true }
+    criterion: 3 × 5 de cada perna até embaixo, segurando num apoio
+    cues:
+      - Segure num poste ou batente à frente.
+      - Uma perna esticada para a frente, sem tocar o chão.
+      - Desça até o fundo com o calcanhar no chão e suba.
+    commonErrors:
+      - Puxar o apoio para subir.
+      - Calcanhar saindo do chão.
+    progressions:
+      - text: Pistol até um banco, sentando e levantando numa perna
+      - text: Pistol segurando uma toalha presa no alto
+    muscles: { primary: [quadriceps, gluteal], secondary: [abs, adductor, calves] }
+
+  - id: pistol
+    name: Pistol squat
+    namePt: Agachamento pistol
+    tier: 4
+    prereqs: [pistol-assistido]
+    kind: reps
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 de cada perna até o fundo, sem apoio
+    cues:
+      - Braços à frente para equilibrar.
+      - Perna livre esticada e alta.
+      - Desça até o fundo com o calcanhar no chão e suba sem impulso.
+    commonErrors:
+      - Perder o equilíbrio para trás.
+      - Calcanhar levantando.
+      - Perna livre encostando no chão.
+    progressions:
+      - exercise: single-leg-squat-pistol
+      - text: Pistol com um peso leve nas mãos, de contrapeso
+    muscles: { primary: [quadriceps, gluteal], secondary: [abs, adductor, calves] }
+
+  - id: nordica-negativa
+    name: Nórdica negativa
+    namePt: Nordic curl negativo
+    tier: 4
+    prereqs: [ponte-unilateral]
+    kind: reps
+    target: { sets: 3, value: 5 }
+    criterion: 3 × 5 descidas de 5 s com o quadril esticado
+    cues:
+      - Ajoelhado, calcanhares presos embaixo de algo firme.
+      - Corpo reto do joelho à cabeça.
+      - Desça devagar, segurando com o posterior da coxa.
+      - Amorteça com as mãos no fim.
+    commonErrors:
+      - Dobrar o quadril para facilitar.
+      - Despencar na metade.
+    progressions:
+      - exercise: flexao-nordica-assistida-nordic-curl
+      - text: Nórdica com elástico ajudando
+    muscles: { primary: [hamstring], secondary: [gluteal, calves] }
+
+  - id: shrimp
+    name: Shrimp squat
+    namePt: Agachamento camarão
+    tier: 5
+    prereqs: [pistol-assistido]
+    kind: reps
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 de cada perna, o joelho de trás encostando no chão
+    cues:
+      - Segure o pé de trás com a mão do mesmo lado.
+      - Desça até o joelho de trás tocar o chão de leve.
+      - Tronco inclinado à frente, peso no pé da frente.
+    commonErrors:
+      - Bater o joelho no chão.
+      - Usar a outra mão no chão para subir.
+    progressions:
+      - exercise: split-squats
+      - text: Shrimp com um apoio à frente
+    muscles: { primary: [quadriceps], secondary: [gluteal, adductor, abs] }
+    review: true
+    reviewNote: Shrimp antes ou depois do pistol?
+
+  - id: nordica
+    name: Nórdica
+    namePt: Nordic curl
+    tier: 7
+    prereqs: [nordica-negativa]
+    kind: reps
+    target: { sets: 1, value: 3 }
+    criterion: 3 completas, subindo sem empurrar com as mãos
+    cues:
+      - Calcanhares presos e corpo reto.
+      - Desça até quase o chão, controlando.
+      - Volte puxando com o posterior da coxa, sem as mãos.
+    commonErrors:
+      - Dobrar o quadril na subida.
+      - Empurrar o chão com as mãos.
+    progressions:
+      - exercise: flexao-nordica-assistida-nordic-curl
+      - text: Nórdica só na parte de cima do movimento
+    muscles: { primary: [hamstring], secondary: [gluteal, calves] }
+    review: true
+    reviewNote: Tier 7 está certo? A nórdica completa é muito difícil para a maioria.

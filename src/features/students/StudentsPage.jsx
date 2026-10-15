@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useToday } from '@/features/food/shared'
 import { useIntakeStatus } from '@/features/intake/queries'
+import { usePendingSkillCounts } from '@/features/skills/queries'
 import { createInvite, deleteInvite, revokeInvite } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
 import { NOTE_MAX, inviteLink, isExpired, toMillis, validateNote } from '@/lib/invite-model'
@@ -192,7 +193,7 @@ function StudentRow({ link }) {
 }
 
 // Painel: um card por aluno ativo com a semana dele (sumidos primeiro, depois por nome).
-function PanelSection({ query, panel, today, intakes }) {
+function PanelSection({ query, panel, today, intakes, skills }) {
   const links = query.data ?? []
   const paused = links.filter((link) => link.status !== 'active')
 
@@ -217,7 +218,7 @@ function PanelSection({ query, panel, today, intakes }) {
       <ul className="grid grid-cols-1 gap-3">
         {panel.cards.map((card) => (
           <li key={card.id}>
-            <StudentCard card={card} intakePending={intakes[card.id] === 'missing'} />
+            <StudentCard card={card} intakePending={intakes[card.id] === 'missing'} skillsPending={skills[card.id] ?? 0} />
           </li>
         ))}
       </ul>
@@ -340,7 +341,10 @@ export function StudentsPage() {
   const today = useToday()
   const panel = useStudentPanel(students.data ?? [], today)
   // Ficha de cada aluno ativo (1 leitura cada, do cache primeiro): o selo "Ficha pendente" não segura o painel.
-  const intakes = useIntakeStatus((students.data ?? []).filter((link) => link.status === 'active').map((link) => link.alunoId))
+  const activeLinks = (students.data ?? []).filter((link) => link.status === 'active')
+  const intakes = useIntakeStatus(activeLinks.map((link) => link.alunoId))
+  // Mapa de skills de cada aluno ativo (1 leitura cada, do cache primeiro): o selo "skills para validar".
+  const skills = usePendingSkillCounts(activeLinks)
 
   let subtitle = 'Quem treina com você.'
   if (students.data?.length) {
@@ -355,7 +359,7 @@ export function StudentsPage() {
   return (
     <>
       <PageHeader title="Alunos" subtitle={subtitle} />
-      <PanelSection query={students} panel={panel} today={today} intakes={intakes} />
+      <PanelSection query={students} panel={panel} today={today} intakes={intakes} skills={skills} />
       <section aria-label="Convidar" className="mt-10">
         <InvitePanel uid={user.uid} personalName={profile.name} />
       </section>

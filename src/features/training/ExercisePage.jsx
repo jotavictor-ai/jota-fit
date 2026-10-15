@@ -113,12 +113,14 @@ export function ExercisePage() {
   const itemId = params.get('item')
   const dayId = params.get('dia')
   const alunoId = params.get('aluno')
+  const skillId = params.get('skill')
   const library = useLibrary()
   const active = useActiveProgram(alunoId ?? user.uid, { enabled: Boolean(itemId) })
 
-  const back = dayId
-    ? { to: `/treino/dia/${dayId}${alunoId ? `?aluno=${alunoId}` : ''}`, label: 'Dia' }
-    : { to: '/treino/biblioteca', label: 'Biblioteca' }
+  // Veio de uma progressão da árvore de skills: volta para a skill.
+  let back = { to: '/treino/biblioteca', label: 'Biblioteca' }
+  if (dayId) back = { to: `/treino/dia/${dayId}${alunoId ? `?aluno=${alunoId}` : ''}`, label: 'Dia' }
+  else if (skillId && /^[a-z0-9-]{1,48}$/.test(skillId)) back = { to: `/skills/${skillId}?aba=progressoes`, label: 'Skill' }
 
   const program = active.data
   const item = itemId ? program?.days?.flatMap((day) => day.items).find((candidate) => candidate.id === itemId) : null

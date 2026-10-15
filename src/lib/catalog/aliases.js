@@ -167,4 +167,37 @@ export const CURATED = [
   { ext: '3419', name: 'L-sit no chão', aliases: ['l-sit', 'l sit', 'esquadro'], secondary: ['triceps', 'quadriceps'], primary: ['abs'], tracking: 'duration' },
   { ext: '1759', name: 'Agachamento pistol', aliases: ['pistol', 'pistol squat', 'agachamento unilateral'], primary: ['quadriceps', 'gluteal'] },
   { ext: '3300', name: 'Planche lean', aliases: ['planche', 'lean planche'], primary: ['front-deltoids', 'chest'], tracking: 'duration' },
+
+  // ---------- Progressões da árvore de skills (fase 11) ----------
+  // Os exercícios que as skills indicam: nome como se fala no treino (a tradução automática dizia "Kneeling
+  // flexão", "Unilateral leg bridge com outstretched leg"...). Isometria da planche, do V-sit e da bandeira é
+  // por tempo. Nenhum nome aqui repete o de um exercício próprio da Praxis (a migração segue igual).
+  { ext: '0659', name: 'Flexão na parede', aliases: ['flexão em pé', 'wall push-up'] },
+  { ext: '3211', name: 'Flexão com joelhos no chão', aliases: ['flexão ajoelhado', 'kneeling push-up'] },
+  { ext: '2398', name: 'Flexão fechada com joelhos no chão', aliases: ['flexão fechada ajoelhado'] },
+  { ext: '0725', name: 'Flexão com um braço', aliases: ['one arm push-up', 'flexão unilateral'] },
+  { ext: '3294', name: 'Flexão arqueira (archer)', aliases: ['archer push-up', 'flexão archer'] },
+  { ext: '3145', name: 'Flexão plus', aliases: ['push-up plus', 'flexão escapular'] },
+  { ext: '3293', name: 'Barra arqueira (archer)', aliases: ['archer pull-up', 'barra archer'] },
+  { ext: '1429', name: 'Barra fixa aberta', aliases: ['barra pegada aberta', 'wide grip pull-up'] },
+  { ext: '3418', name: 'Barra em L (L-sit pull-up)', aliases: ['l-sit pull-up', 'barra em l'] },
+  { ext: '0638', name: 'Barra supinada com um braço', aliases: ['one arm chin-up', 'barra com um braço'] },
+  { ext: '2300', name: 'Remada australiana com joelhos dobrados', aliases: ['remada australiana fácil'] },
+  { ext: '3166', name: 'Remada em pé (peso do corpo)', aliases: ['remada no batente', 'remada em pé'] },
+  { ext: '2462', name: 'Paralela na barra reta', aliases: ['straight bar dip', 'paralela na barra'] },
+  { ext: '3012', name: 'Paralela escapular', aliases: ['scapula dips', 'escápula na paralela'] },
+  { ext: '3544', name: 'Prancha lateral inclinada', aliases: ['prancha lateral', 'side plank'] },
+  { ext: '3304', name: 'Skin the cat', aliases: ['skin the cat', 'volta na barra'] },
+  { ext: '3295', name: 'Front lever (repetições)', aliases: ['front lever reps', 'front lever row'] },
+  { ext: '3299', name: 'Planche completa', aliases: ['full planche'], tracking: 'duration' },
+  { ext: '3298', name: 'Straddle planche', aliases: ['planche afastada'], tracking: 'duration' },
+  { ext: '3301', name: 'Frog planche', aliases: ['planche sapo'], tracking: 'duration' },
+  { ext: '3420', name: 'V-sit no chão', aliases: ['v-sit', 'v sit'], tracking: 'duration' },
+  { ext: '3303', name: 'Bandeira humana', aliases: ['human flag', 'flag', 'bandeira'], tracking: 'duration' },
+  { ext: '3470', name: 'Afundo à frente', aliases: ['afundo', 'forward lunge', 'avanço'] },
+  { ext: '2368', name: 'Afundo parado (split squat)', aliases: ['split squat', 'afundo parado'] },
+  { ext: '3645', name: 'Ponte de glúteo unilateral', aliases: ['ponte unilateral', 'single leg glute bridge'] },
+  { ext: '3013', name: 'Ponte de glúteo no chão', aliases: ['ponte de glúteo', 'glute bridge'] },
+  { ext: '3561', name: 'Ponte de glúteo com marcha', aliases: ['glute bridge march'] },
+  { ext: '0473', name: 'Pike pendurado', aliases: ['hanging pike', 'pike na barra'] },
 ]

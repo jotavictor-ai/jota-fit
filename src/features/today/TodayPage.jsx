@@ -7,6 +7,7 @@ import { IntakeCard } from '@/features/intake/IntakeCard'
 import { useMyCoaches } from '@/features/students/queries'
 import { firstName, greeting, todayLabel } from '@/lib/utils'
 import { TodayFood } from '@/features/food/TodayFood'
+import { TodaySkills } from '@/features/skills/TodaySkills'
 import { TodaySupplements } from '@/features/supplements/TodaySupplements'
 import { TodayTraining } from './TodayTraining'
 
@@ -32,6 +33,7 @@ export function TodayPage() {
       <TodayTraining
         between={
           <>
+            <TodaySkills />
             <TodayFood />
             <TodaySupplements />
           </>

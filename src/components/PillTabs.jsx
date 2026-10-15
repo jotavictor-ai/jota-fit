@@ -3,9 +3,10 @@ import { cn } from '@/lib/utils'
 
 // Abas em pílula (padrão de abas do WAI-ARIA: setas trocam, Tab entra no painel). `fill`: as abas ocupam a
 // largura toda, cada uma com o próprio texto mais uma folga igual (4 abas cabem em 390 px sem rolar nem
-// cortar "Músculos"); sem ele, a faixa rola na horizontal.
+// cortar "Músculos"; com 5, a folga e o texto encolhem um pouco); sem ele, a faixa rola na horizontal.
 export function PillTabs({ tabs, value, onChange, label, idPrefix, className, fill = false }) {
   const refs = useRef([])
+  const dense = fill && tabs.length >= 5
 
   function focusAt(index) {
     const next = (index + tabs.length) % tabs.length
@@ -14,7 +15,7 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix, className, fi
   }
 
   return (
-    <div role="tablist" aria-label={label} className={cn(fill ? 'flex gap-1.5' : 'flex gap-2 overflow-x-auto', className)}>
+    <div role="tablist" aria-label={label} className={cn(fill ? (dense ? 'flex gap-1' : 'flex gap-1.5') : 'flex gap-2 overflow-x-auto', className)}>
       {tabs.map((tab, index) => {
         const selected = tab.id === value
         return (
@@ -39,8 +40,9 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix, className, fi
               event.preventDefault()
             }}
             className={cn(
-              'jf-press h-11 shrink-0 rounded-full text-[15px] font-semibold',
-              fill ? 'flex-auto whitespace-nowrap px-3' : 'px-5',
+              'jf-press h-11 shrink-0 rounded-full font-semibold',
+              dense ? 'text-[14px]' : 'text-[15px]',
+              fill ? cn('flex-auto whitespace-nowrap', dense ? 'px-2' : 'px-3') : 'px-5',
               selected ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground hover:bg-secondary/70',
             )}
           >

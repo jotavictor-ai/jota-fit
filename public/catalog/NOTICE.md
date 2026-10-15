@@ -38,3 +38,9 @@ Os apelidos curtos ("pão", "frango", "macaxeira") são curadoria do Jota Fit (`
 
 Produtos lidos pelo código de barras vêm do [Open Food Facts](https://world.openfoodfacts.org) (dados sob a
 Open Database License) e ficam guardados só nos alimentos de quem leu.
+
+## Skills
+
+`skills.v1.json` é gerado por `scripts/build-skills.mjs` a partir de `content/skills/*.yaml`: trilhas, ordem,
+critérios, dicas e erros comuns são curadoria do Jota Fit. Os pictogramas das trilhas são desenho próprio do app.
+Nenhuma mídia de terceiros.

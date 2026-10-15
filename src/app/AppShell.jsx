@@ -1,14 +1,17 @@
 import { Link, NavLink, Outlet, ScrollRestoration, useMatches } from 'react-router'
-import { CalendarCheck2, Dumbbell, UserRound, Users, UtensilsCrossed } from 'lucide-react'
+import { CalendarCheck2, Dumbbell, Route, UserRound, Users, UtensilsCrossed } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { usePendingRepair } from '@/features/training/usePendingRepair'
 import { cn } from '@/lib/utils'
 
+// Skills (fase 11) entre Treino e Comida. Personal ganha Alunos como 6º item: o painel e as validações ficam a um
+// toque, e quem é só aluno vê os mesmos 5 de sempre. 6 itens em 390 px ainda dão ~55 px de largura cada.
 const NAV = [
   { to: '/', label: 'Hoje', icon: CalendarCheck2, end: true },
   { to: '/treino', label: 'Treino', icon: Dumbbell },
+  { to: '/skills', label: 'Skills', icon: Route },
   { to: '/comida', label: 'Comida', icon: UtensilsCrossed },
   { to: '/alunos', label: 'Alunos', icon: Users, personalOnly: true },
   { to: '/perfil', label: 'Perfil', icon: UserRound },

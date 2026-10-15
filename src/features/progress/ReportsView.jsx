@@ -1,5 +1,6 @@
 import { PillTabs, TabPanel } from '@/components/PillTabs'
 import { Segmented } from '@/components/Segmented'
+import { OwnSkillsReport } from '@/features/skills/SkillsReport'
 import { PERIODS, periodLabel } from '@/lib/reports/training'
 import { BodyReport } from './BodyReport'
 import { DietReport } from './DietReport'
@@ -63,16 +64,19 @@ export function PeriodControl({ periodId, onPeriod, period, tab, data }) {
   )
 }
 
-// Abas em pílula + período + a aba escolhida (aluno em /progresso).
+// Abas em pílula + período + a aba escolhida (aluno em /progresso). A aba Skills não tem período: mostra os
+// últimos meses e o XP desde a primeira conquista.
 export function ReportsView({ tabs, tab, onTab, periodId, onPeriod, period, data, today, own, idPrefix }) {
   return (
     <>
       <PillTabs tabs={tabs} value={tab} onChange={onTab} label="Relatórios" idPrefix={idPrefix} fill />
-      <div className="mt-3">
-        <PeriodControl periodId={periodId} onPeriod={onPeriod} period={period} tab={tab} data={data} />
-      </div>
-      <TabPanel idPrefix={idPrefix} id={tab} className="mt-3">
-        <ReportPanel tab={tab} data={data} period={period} today={today} own={own} />
+      {tab !== 'skills' && (
+        <div className="mt-3">
+          <PeriodControl periodId={periodId} onPeriod={onPeriod} period={period} tab={tab} data={data} />
+        </div>
+      )}
+      <TabPanel idPrefix={idPrefix} id={tab} className={tab === 'skills' ? 'mt-4' : 'mt-3'}>
+        {tab === 'skills' ? <OwnSkillsReport today={today} /> : <ReportPanel tab={tab} data={data} period={period} today={today} own={own} />}
       </TabPanel>
     </>
   )

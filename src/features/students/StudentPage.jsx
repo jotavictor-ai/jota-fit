@@ -17,6 +17,7 @@ import { StudentIntake } from '@/features/intake/StudentIntake'
 import { useReportData } from '@/features/progress/queries'
 import { PeriodControl, ReportPanel } from '@/features/progress/ReportsView'
 import { CoverageNote } from '@/features/progress/TrainingReport'
+import { StudentSkills } from '@/features/skills/StudentSkills'
 import { StudentSupplements } from '@/features/supplements/StudentSupplements'
 import { DayCard } from '@/features/training/display'
 import { useActiveProgram } from '@/features/training/queries'
@@ -35,6 +36,7 @@ const TABS = [
   { id: 'treino', label: 'Treino' },
   { id: 'dieta', label: 'Dieta' },
   { id: 'corpo', label: 'Corpo' },
+  { id: 'skills', label: 'Skills' },
 ]
 
 function BackToStudents() {
@@ -303,6 +305,8 @@ export function StudentPage() {
           <TabPanel idPrefix="aluno" id={tab}>
             {tab === 'resumo' ? (
               summary
+            ) : tab === 'skills' ? (
+              <StudentSkills alunoId={alunoId} first={first} />
             ) : (
               <>
                 <PeriodControl periodId={periodId} onPeriod={(id) => update({ periodo: id })} period={period} tab={tab} data={data} />

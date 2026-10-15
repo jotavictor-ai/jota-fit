@@ -17,6 +17,7 @@ import { finishWorkout, saveEditedWorkout } from '@/lib/training/service'
 import { discardSession, getExerciseStats } from '@/lib/training/store'
 import { settleWrite } from '@/lib/writes'
 import { plural } from '@/lib/utils'
+import { useOwnSkills } from '@/features/skills/queries'
 import { LibraryView } from '../LibraryView'
 import { trainingKeys, useExerciseStatsMany } from '../queries'
 import { loadCatalog } from '@/lib/catalog/catalog'
@@ -102,6 +103,8 @@ export function SessionView({ uid, initial, program, mode }) {
   )
 
   const controller = useSessionController({ uid, initial, mode, bestById })
+  // Exercícios de progressão das skills em progresso (selo "rumo ao ..."); sem o mapa à mão, nada aparece.
+  const skills = useOwnSkills({ enabled: !editing })
   const { session, cursor, actions, restControls } = controller
   const exercise = session.exercises[cursor.index] ?? session.exercises[0]
   const index = session.exercises.indexOf(exercise)
@@ -316,6 +319,7 @@ export function SessionView({ uid, initial, program, mode }) {
           canChange={!editing}
           onSwap={() => openPicker('swap')}
           onSkip={() => actions.skip(index)}
+          towards={skills.view?.targets.get(exercise.exerciseId) ?? null}
         />
 
         {exercise.skipped ? (

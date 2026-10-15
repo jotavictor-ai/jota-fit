@@ -348,6 +348,18 @@ export function createItem(exercise, makeId = () => newId('i')) {
   return { id: makeId(), exerciseId: exercise.id, ex, ...defaultsFor(ex) }
 }
 
+// "Adicionar ao meu treino" (árvore de skills): o exercício entra no fim do dia pedido (ou do primeiro; sem dia
+// nenhum, cria o Treino A), sem repetir se o dia já tem. Devolve { days, dayId, result: 'added' | 'already' | 'full' }.
+export function includeExercise(days, exercise, dayId, makeId) {
+  const list = days.length ? days : [createDay([], makeId && (() => makeId('d')))]
+  const index = Math.max(0, list.findIndex((day) => day.id === dayId))
+  const day = list[index]
+  if (day.items.some((item) => item.exerciseId === exercise.id)) return { days: list, dayId: day.id, result: 'already' }
+  if (day.items.length >= LIMITS.items) return { days: list, dayId: day.id, result: 'full' }
+  const item = createItem(exercise, makeId && (() => makeId('i')))
+  return { days: updateDay(list, index, { items: [...day.items, item] }), dayId: day.id, result: 'added' }
+}
+
 export function clamp(value, [min, max]) {
   return Math.min(max, Math.max(min, value))
 }

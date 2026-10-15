@@ -556,6 +556,58 @@ export async function seedSupplements(env) {
   })
 }
 
+// ---------- árvore de skills (fase 11) ----------
+
+// Uma tentativa como o app grava: data, valor por série (segundos ou repetições) e séries.
+export function skillAttempt(overrides = {}) {
+  return { date: TODAY, value: 8, sets: 3, ...overrides }
+}
+
+// A skill no mapa do aluno: em progresso, com a melhor tentativa e o histórico curto.
+export function skillEntry(overrides = {}) {
+  return { status: 'em_progresso', best: { value: 8, sets: 3, unit: 's', date: TODAY }, attempts: [skillAttempt()], ...overrides }
+}
+
+// Conquistada ontem (critério batido: 3 × 10 s).
+export function conqueredEntry(overrides = {}) {
+  return skillEntry({
+    status: 'conquistada',
+    achievedAt: YESTERDAY,
+    best: { value: 10, sets: 3, unit: 's', date: YESTERDAY },
+    attempts: [skillAttempt({ date: YESTERDAY, value: 10 })],
+    ...overrides,
+  })
+}
+
+// users/{uid}/skills/progress: o mapa inteiro num documento só, com o resumo (xp, nível) e a skill que a última
+// gravação mudou (lastSkill).
+export function skillProgressData(overrides = {}) {
+  return { skills: { 'l-sit': skillEntry() }, xp: 0, level: 1, lastSkill: 'l-sit', updatedAt: serverTimestamp(), ...overrides }
+}
+
+// Ana: frog stand conquistado ontem (aguardando o João), L-sit em progresso, flexão validada pelo João e
+// paralela validada pela Paula (que não acompanha mais a Ana).
+export async function seedSkills(env) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const reps = { value: 10, sets: 3, unit: 'reps', date: YESTERDAY }
+    await setDoc(
+      doc(ctx.firestore(), 'users', ANA, 'skills', 'progress'),
+      skillProgressData({
+        skills: {
+          'frog-stand': conqueredEntry(),
+          'l-sit': skillEntry(),
+          flexao: conqueredEntry({ best: reps, validatedBy: { uid: JOAO, name: JOAO, at: past } }),
+          paralela: conqueredEntry({ best: reps, validatedBy: { uid: PAULA, name: PAULA, at: past } }),
+        },
+        xp: 70,
+        level: 2,
+        lastSkill: 'frog-stand',
+        updatedAt: past,
+      }),
+    )
+  })
+}
+
 // Ana: dia de ontem com 1 item, alimento próprio, refeição salva, peso, stats/body e meta do João.
 export async function seedFood(env) {
   await env.withSecurityRulesDisabled(async (ctx) => {

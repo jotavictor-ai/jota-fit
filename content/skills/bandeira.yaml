@@ -1,0 +1,132 @@
+# Trilha Bandeira humana. Formato e como gerar o JSON: content/skills/LEIA-ME.md
+track:
+  id: bandeira
+  name: Bandeira humana
+  short: Bandeira
+  description: O corpo na horizontal segurando um poste, da prancha lateral à bandeira.
+  order: 8
+  icon: bandeira
+  tone: "45 40% 62%"
+
+skills:
+  - id: prancha-lateral
+    name: Prancha lateral
+    namePt: Side plank
+    tier: 2
+    prereqs: [prancha]
+    kind: hold
+    target: { sets: 1, value: 45, perSide: true }
+    criterion: 45 s de cada lado com o corpo reto
+    cues:
+      - Cotovelo embaixo do ombro, pés empilhados.
+      - Quadril alto, corpo reto da cabeça aos pés.
+      - Não deixe o ombro afundar.
+    commonErrors:
+      - Quadril caindo.
+      - Corpo girando para a frente.
+    progressions:
+      - exercise: bodyweight-incline-side-plank
+      - text: Prancha lateral com o joelho de baixo no chão
+    muscles: { primary: [obliques], secondary: [abs, gluteal, abductors] }
+
+  - id: clutch-flag
+    name: Clutch flag
+    namePt: Bandeira abraçada
+    tier: 4
+    prereqs: [prancha-lateral, barra]
+    kind: hold
+    target: { sets: 1, value: 10 }
+    criterion: 10 s com o corpo na horizontal, abraçado ao poste
+    cues:
+      - Abrace o poste com um braço por cima, o ombro encostado nele.
+      - A outra mão segura o poste mais embaixo.
+      - Tire os pés do chão e leve o corpo à horizontal.
+    commonErrors:
+      - Pernas caindo.
+      - Ombro descolando do poste.
+    progressions:
+      - text: Clutch flag com os joelhos dobrados
+      - text: Elevar as pernas a partir do clutch
+    muscles: { primary: [obliques], secondary: [upper-back, abs, forearm] }
+    review: true
+    reviewNote: Clutch flag antes da bandeira vertical? Muita gente faz a vertical primeiro.
+
+  - id: bandeira-vertical
+    name: Vertical flag
+    namePt: Bandeira vertical
+    tier: 5
+    prereqs: [clutch-flag, parada-parede]
+    kind: hold
+    target: { sets: 1, value: 10 }
+    criterion: 10 s de cabeça para baixo ao lado do poste, braços esticados
+    cues:
+      - A mão de cima puxa e a de baixo empurra, braços esticados.
+      - Suba o corpo na vertical, ao lado do poste.
+      - Ombros firmes e corpo reto.
+    commonErrors:
+      - Dobrar o braço de baixo.
+      - Corpo se afastando do poste.
+    progressions:
+      - text: Chutes para a bandeira vertical
+      - text: Bandeira vertical grupada
+    muscles: { primary: [obliques, front-deltoids], secondary: [upper-back, triceps, abs] }
+
+  - id: tuck-flag
+    name: Tuck flag
+    namePt: Bandeira grupada
+    tier: 6
+    prereqs: [bandeira-vertical]
+    kind: hold
+    target: { sets: 3, value: 5 }
+    criterion: 3 × 5 s com o corpo na horizontal e os joelhos dobrados
+    cues:
+      - Saia da vertical descendo as pernas grupadas.
+      - Quadril na linha dos ombros.
+      - A mão de cima puxa, a de baixo empurra.
+    commonErrors:
+      - Quadril caindo.
+      - Braço de baixo dobrando.
+    progressions:
+      - text: Da vertical até o tuck, descendo devagar
+      - text: Tuck flag com um pé apoiado no poste
+    muscles: { primary: [obliques], secondary: [front-deltoids, upper-back, triceps, abs] }
+
+  - id: straddle-flag
+    name: Straddle flag
+    namePt: Bandeira afastada
+    tier: 7
+    prereqs: [tuck-flag]
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s com as pernas abertas e esticadas, corpo na horizontal
+    cues:
+      - Pernas abertas e esticadas.
+      - Corpo alinhado com o chão.
+      - Braços travados, o ombro de cima puxando.
+    commonErrors:
+      - Pernas caindo.
+      - Corpo girando.
+    progressions:
+      - text: Bandeira com uma perna dobrada
+      - text: Da vertical até a straddle, descendo devagar
+    muscles: { primary: [obliques], secondary: [front-deltoids, upper-back, triceps, adductor] }
+
+  - id: bandeira
+    name: Human flag
+    namePt: Bandeira humana
+    tier: 8
+    prereqs: [straddle-flag]
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s com as pernas juntas e o corpo reto, paralelo ao chão
+    cues:
+      - Pernas juntas e esticadas.
+      - A mão de cima puxa, a de baixo empurra, braços esticados.
+      - Corpo reto e alinhado com o chão.
+    commonErrors:
+      - Quadril caindo.
+      - Braço de baixo dobrando.
+    progressions:
+      - exercise: flag
+      - text: Straddle flag fechando as pernas aos poucos
+    muscles: { primary: [obliques], secondary: [front-deltoids, upper-back, triceps, abs] }

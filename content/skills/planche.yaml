@@ -1,0 +1,199 @@
+# Trilha Empurrar e planche. Formato e como gerar o JSON: content/skills/LEIA-ME.md
+track:
+  id: planche
+  name: Empurrar e planche
+  short: Planche
+  description: Empurrar até sustentar o corpo na horizontal sobre as mãos.
+  order: 5
+  icon: planche
+  tone: "38 64% 48%"
+
+skills:
+  - id: flexao-diamante
+    name: Flexão diamante
+    namePt: Diamond push-up
+    tier: 3
+    prereqs: [flexao]
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 com as mãos juntas formando um diamante
+    cues:
+      - Polegares e indicadores se tocando embaixo do peito.
+      - Cotovelos perto do corpo na descida.
+      - O peito desce até as mãos.
+    commonErrors:
+      - Cotovelos abrindo.
+      - Descer só até a metade.
+    progressions:
+      - exercise: close-grip-push-up-on-knees
+      - exercise: close-grip-push-up
+      - exercise: diamond-push-up
+    muscles: { primary: [triceps], secondary: [chest, front-deltoids] }
+
+  - id: planche-lean
+    name: Planche lean
+    namePt: Inclinação da planche
+    tier: 3
+    prereqs: [flexao]
+    kind: hold
+    target: { sets: 3, value: 15 }
+    criterion: 3 × 15 s com os ombros bem à frente das mãos, braços esticados
+    cues:
+      - Posição de flexão, dedos para os lados ou para trás.
+      - Leve os ombros à frente das mãos com os braços travados.
+      - Costas arredondadas para cima, escápulas afastadas.
+    commonErrors:
+      - Dobrar os cotovelos.
+      - Juntar as escápulas e deixar o peito afundar.
+    progressions:
+      - exercise: push-up-plus
+      - exercise: lean-planche
+      - exercise: planche-lean-com-protracao-escapular
+    muscles: { primary: [front-deltoids], secondary: [chest, triceps, abs, forearm] }
+
+  - id: archer-flexao
+    name: Archer push-up
+    namePt: Flexão arqueira
+    tier: 4
+    prereqs: [flexao-diamante]
+    kind: reps
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 de cada lado, o braço de apoio esticado
+    cues:
+      - Mãos bem abertas, dedos para fora.
+      - Desça na direção de uma mão; a outra fica esticada.
+      - Suba e troque de lado.
+    commonErrors:
+      - Dobrar o braço de apoio.
+      - Girar o quadril.
+    progressions:
+      - exercise: wide-hand-push-up
+      - exercise: archer-push-up
+    muscles: { primary: [chest, triceps], secondary: [front-deltoids, abs] }
+
+  - id: pseudo-planche-flexao
+    name: Pseudo planche push-up
+    namePt: Flexão pseudo planche
+    tier: 4
+    prereqs: [planche-lean]
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 com as mãos na cintura e os ombros sempre à frente delas
+    cues:
+      - Mãos na altura da cintura, dedos para os lados ou para trás.
+      - Os ombros ficam à frente das mãos a repetição inteira.
+      - Escápulas afastadas no topo.
+    commonErrors:
+      - Ombros voltando para trás das mãos.
+      - Quadril caindo.
+    progressions:
+      - exercise: lean-planche
+      - exercise: flexao-no-planche-lean-paralelo-alto
+    muscles: { primary: [front-deltoids, chest], secondary: [triceps, abs] }
+
+  - id: tuck-planche
+    name: Tuck planche
+    namePt: Planche grupada
+    tier: 5
+    prereqs: [planche-lean, frog-stand]
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com os pés fora do chão e os braços esticados
+    cues:
+      - Braços esticados e ombros à frente das mãos.
+      - Joelhos no peito e costas arredondadas.
+      - Empurre o chão com as escápulas afastadas.
+    commonErrors:
+      - Dobrar os cotovelos (vira frog stand).
+      - Quadril abaixo da linha dos ombros.
+    progressions:
+      - exercise: frog-planche
+      - exercise: tuck-planche-hold-assistida
+      - exercise: flexao-na-tuck-planche-paralelo-alto
+    muscles: { primary: [front-deltoids], secondary: [chest, triceps, abs, forearm] }
+    review: true
+    reviewNote: 3 × 10 s é o critério para seguir para o advanced tuck. Seria melhor 1 × 10 s?
+
+  - id: advanced-tuck-planche
+    name: Advanced tuck planche
+    namePt: Planche grupada avançada
+    tier: 6
+    prereqs: [tuck-planche]
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com as costas retas e o quadril na linha dos ombros
+    cues:
+      - Costas retas, sem arredondar.
+      - Quadril na altura dos ombros, joelhos dobrados.
+      - Ombros bem à frente das mãos.
+    commonErrors:
+      - Quadril caindo.
+      - Costas voltando a arredondar.
+    progressions:
+      - exercise: planche-lean-press
+      - exercise: planche-negative
+      - text: Tuck planche abrindo o quadril aos poucos
+    muscles: { primary: [front-deltoids], secondary: [chest, triceps, abs, lower-back] }
+
+  - id: flexao-um-braco
+    name: One arm push-up
+    namePt: Flexão com um braço
+    tier: 7
+    prereqs: [archer-flexao]
+    kind: reps
+    target: { sets: 1, value: 3, perSide: true }
+    criterion: 3 de cada lado, pés afastados e quadril reto
+    cues:
+      - Pés afastados para ter base.
+      - Mão embaixo do ombro, o outro braço nas costas.
+      - Desça com o corpo reto, sem girar.
+    commonErrors:
+      - Girar o tronco para subir.
+      - Descer só até a metade.
+    progressions:
+      - exercise: archer-push-up
+      - exercise: single-arm-push-up
+      - text: Flexão com um braço e a mão num banco
+    muscles: { primary: [chest, triceps], secondary: [front-deltoids, abs, obliques] }
+
+  - id: straddle-planche
+    name: Straddle planche
+    namePt: Planche afastada
+    tier: 8
+    prereqs: [advanced-tuck-planche]
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s com as pernas abertas e esticadas, corpo paralelo ao chão
+    cues:
+      - Ombros bem à frente das mãos e braços travados.
+      - Pernas abertas e esticadas, na linha do quadril.
+      - Glúteo apertado e ponta dos pés esticada.
+    commonErrors:
+      - Quadril caindo abaixo dos ombros.
+      - Joelhos dobrando.
+    progressions:
+      - exercise: planche-negative
+      - exercise: straddle-planche
+      - text: Half lay planche, quadril aberto e joelhos dobrados
+    muscles: { primary: [front-deltoids], secondary: [chest, triceps, abs, gluteal] }
+
+  - id: full-planche
+    name: Full planche
+    namePt: Planche completa
+    tier: 10
+    prereqs: [straddle-planche]
+    kind: hold
+    target: { sets: 1, value: 3 }
+    criterion: 3 s com as pernas juntas e o corpo reto, paralelo ao chão
+    cues:
+      - Corpo reto como uma prancha, pernas juntas.
+      - Ombros à frente das mãos e escápulas afastadas.
+      - Glúteo e abdômen travados.
+    commonErrors:
+      - Quadril caindo.
+      - Cotovelos dobrando.
+    progressions:
+      - exercise: straddle-planche
+      - exercise: planche-negative
+      - exercise: full-planche
+    muscles: { primary: [front-deltoids], secondary: [chest, triceps, abs, gluteal] }

@@ -114,7 +114,7 @@ service cloud.firestore {
 
       // Coleções com regra própria abaixo (e nada abaixo delas): a regra genérica não vale para elas.
       function hasOwnRules(collection) {
-        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition', 'intake', 'supplements', 'supplementDays'];
+        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition', 'intake', 'supplements', 'supplementDays', 'skills'];
       }
 
       // Dados do aluno (comida, metas...). Qualquer profundidade abaixo da subcoleção.
@@ -663,6 +663,100 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create, update: if isOwner(uid) && isValidSupplementDay(request.resource.data);
         allow delete: if isOwner(uid);
+      }
+
+      // ---------- users/{uid}/skills/progress ----------
+      // Árvore de skills (fase 11): o mapa inteiro num documento, 1 leitura para o mapa, o Hoje e o painel.
+      // skills = { skillId: { status, best, attempts (até 20), achievedAt?, validatedBy? } }; xp e level são o resumo
+      // que o app calcula. A regra não percorre o mapa: cada gravação muda uma skill só e diz qual em `lastSkill`;
+      // é essa entrada que a regra confere. O dono grava (merge só na entrada) e nunca se valida: não cria nem troca
+      // `validatedBy`, só o tira ao desfazer a conquista. O personal com vínculo ativo lê e só grava `validatedBy`
+      // (ele mesmo, o nome do perfil dele, a hora do servidor) numa skill já conquistada, ou tira a validação dele.
+      match /skills/{docId} {
+        function isValidSkillBest(best) {
+          return best == null
+            || (best is map
+              && best.keys().hasAll(['value', 'sets', 'unit', 'date'])
+              && best.keys().hasOnly(['value', 'sets', 'unit', 'date'])
+              && best.value is int && best.value >= 1 && best.value <= 3600
+              && best.sets is int && best.sets >= 1 && best.sets <= 20
+              && best.unit in ['s', 'reps']
+              && isDateKey(best.date));
+        }
+
+        function isValidSkillEntry(entry) {
+          return entry is map
+            && entry.keys().hasAll(['status', 'best', 'attempts'])
+            && entry.keys().hasOnly(['status', 'best', 'attempts', 'achievedAt', 'validatedBy'])
+            && entry.status in ['em_progresso', 'conquistada']
+            && isValidSkillBest(entry.best)
+            && entry.attempts is list && entry.attempts.size() <= 20
+            && (entry.status == 'conquistada') == ('achievedAt' in entry)
+            && (!('achievedAt' in entry) || isDateKey(entry.achievedAt))
+            && (!('validatedBy' in entry) || entry.status == 'conquistada');
+        }
+
+        function isValidSkillProgress(data) {
+          return data.keys().hasAll(['skills', 'xp', 'level', 'lastSkill', 'updatedAt'])
+            && data.keys().hasOnly(['skills', 'xp', 'level', 'lastSkill', 'updatedAt'])
+            && data.skills is map && data.skills.size() <= 150
+            && data.xp is int && data.xp >= 0 && data.xp <= 100000
+            && data.level is int && data.level >= 1 && data.level <= 100
+            && data.lastSkill is string && data.lastSkill.size() <= 48
+            && data.lastSkill.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+            && data.updatedAt == request.time;
+        }
+
+        // Dono: só a skill de `lastSkill` muda, a entrada (se ficou) é válida e a validação fica como estava, ou
+        // sai junto quando a conquista é desfeita (ou a entrada inteira é apagada).
+        function isOwnerSkillWrite() {
+          let after = request.resource.data;
+          let before = resource == null ? {} : resource.data.get('skills', {});
+          let id = after.lastSkill;
+          let entry = after.skills.get(id, null);
+          let entryBefore = before.get(id, null);
+          let validation = entry == null ? null : entry.get('validatedBy', null);
+          let validationBefore = entryBefore == null ? null : entryBefore.get('validatedBy', null);
+          return isOwner(uid)
+            && after.skills.diff(before).affectedKeys().hasOnly([id])
+            && (entry == null || isValidSkillEntry(entry))
+            && (validation == validationBefore || (validation == null && (entry == null || entry.status != 'conquistada')));
+        }
+
+        function isNewValidation(validation) {
+          return validation is map
+            && validation.keys().hasAll(['uid', 'name', 'at'])
+            && validation.keys().hasOnly(['uid', 'name', 'at'])
+            && validation.uid == request.auth.uid
+            && validation.at == request.time
+            && validation.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name;
+        }
+
+        // Personal: muda só `validatedBy` da skill de `lastSkill` (conquistada), mais o lastSkill e o updatedAt.
+        function isCoachValidation() {
+          let after = request.resource.data;
+          let id = after.lastSkill;
+          let entry = after.skills.get(id, null);
+          let entryBefore = resource.data.skills.get(id, null);
+          return isActiveCoachOf(uid)
+            && after.diff(resource.data).affectedKeys().hasOnly(['skills', 'lastSkill', 'updatedAt'])
+            && after.skills.diff(resource.data.skills).affectedKeys().hasOnly([id])
+            && entryBefore != null
+            && entry != null
+            && entryBefore.get('status', null) == 'conquistada'
+            && entry.diff(entryBefore).affectedKeys().hasOnly(['validatedBy'])
+            && (isNewValidation(entry.get('validatedBy', null))
+              || (!('validatedBy' in entry) && entryBefore.get('validatedBy', {}).get('uid', null) == request.auth.uid));
+        }
+
+        allow read: if docId == 'progress' && (isOwner(uid) || isActiveCoachOf(uid));
+        allow create: if docId == 'progress'
+          && isValidSkillProgress(request.resource.data)
+          && isOwnerSkillWrite();
+        allow update: if docId == 'progress'
+          && isValidSkillProgress(request.resource.data)
+          && (isOwnerSkillWrite() || isCoachValidation());
+        allow delete: if false;
       }
     }
 

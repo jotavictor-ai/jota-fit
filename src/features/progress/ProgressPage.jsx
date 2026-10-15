@@ -13,11 +13,12 @@ const TABS = [
   { id: 'musculos', label: 'Músculos' },
   { id: 'corpo', label: 'Corpo' },
   { id: 'dieta', label: 'Dieta' },
+  { id: 'skills', label: 'Skills' },
 ]
 
 const BACK = { '/treino': 'Treino', '/': 'Hoje' }
 
-// /progresso — relatórios da própria pessoa: Treino · Músculos · Corpo · Dieta, por Semana · Mês · Geral.
+// /progresso — relatórios da própria pessoa: Treino · Músculos · Corpo · Dieta, por Semana · Mês · Geral, e Skills.
 // Aba e período ficam no endereço (voltar e recarregar mantêm). Lê só os resumos, do cache primeiro.
 export function ProgressPage() {
   const { user } = useAuth()

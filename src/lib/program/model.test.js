@@ -14,6 +14,7 @@ import {
   formatSeconds,
   groupLabel,
   groupPosition,
+  includeExercise,
   isJoinedWithNext,
   isValidVideoUrl,
   joinWithNext,
@@ -316,6 +317,37 @@ describe('itens', () => {
     expect(timed.durationSec).toBe(5)
     expect(timed.repMin).toBeUndefined()
     expect('loadKg' in timed).toBe(false)
+  })
+})
+
+describe('adicionar ao treino pela skill', () => {
+  const pull = { ...bench, id: 'pull-up', name: 'Barra fixa', tracking: 'reps' }
+  const days = [
+    { id: 'dA', name: 'Treino A', focus: '', items: [item('a')] },
+    { id: 'dB', name: 'Treino B', focus: '', items: [item('pull-up')] },
+  ]
+
+  test('entra no fim do dia escolhido, com o esquema padrão; os outros dias não mudam', () => {
+    const out = includeExercise(days, pull, 'dA', (prefix) => `${prefix}9`)
+    expect(out.result).toBe('added')
+    expect(out.dayId).toBe('dA')
+    expect(ids(out.days[0].items)).toEqual(['a', 'i9'])
+    expect(out.days[0].items[1]).toMatchObject({ exerciseId: 'pull-up', sets: 3, repMin: 10, repMax: 12 })
+    expect(out.days[1]).toBe(days[1])
+  })
+
+  test('dia que já tem o exercício não repete; dia cheio não recebe; dia desconhecido vira o primeiro', () => {
+    expect(includeExercise(days, pull, 'dB').result).toBe('already')
+    const full = [{ id: 'dA', name: 'Treino A', focus: '', items: Array.from({ length: 30 }, (_, index) => item(`x${index}`)) }]
+    expect(includeExercise(full, pull, 'dA').result).toBe('full')
+    expect(includeExercise(days, pull, 'sumiu').dayId).toBe('dA')
+  })
+
+  test('programa sem dia: cria o Treino A com o exercício', () => {
+    const out = includeExercise([], pull, null, (prefix) => `${prefix}1`)
+    expect(out.days).toHaveLength(1)
+    expect(out.days[0]).toMatchObject({ id: 'd1', name: 'Treino A' })
+    expect(ids(out.days[0].items)).toEqual(['i1'])
   })
 })
 

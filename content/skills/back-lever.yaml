@@ -1,0 +1,130 @@
+# Trilha Back lever. Formato e como gerar o JSON: content/skills/LEIA-ME.md
+track:
+  id: back-lever
+  name: Back lever
+  short: Back lever
+  description: Pendurado de barriga para baixo, o corpo na horizontal atrás da barra.
+  order: 7
+  icon: back-lever
+  tone: "33 46% 54%"
+
+skills:
+  - id: skin-the-cat
+    name: Skin the cat
+    namePt: Volta na barra
+    tier: 3
+    prereqs: [dead-hang, elevacao-joelhos]
+    kind: reps
+    target: { sets: 1, value: 3 }
+    criterion: 3 voltas completas e lentas, ida e volta
+    cues:
+      - Pendurado, suba os joelhos e passe os pés por entre os braços.
+      - Desça devagar até sentir o alongamento nos ombros.
+      - Volte pelo mesmo caminho, controlando.
+    commonErrors:
+      - Despencar no fim da descida.
+      - Forçar além do que o ombro alonga.
+    progressions:
+      - exercise: skin-the-cat
+      - text: Elevar os joelhos até o quadril passar da barra
+    muscles: { primary: [abs, back-deltoids], secondary: [upper-back, biceps, chest] }
+
+  - id: german-hang
+    name: German hang
+    namePt: Pendurado alemão
+    tier: 3
+    prereqs: [skin-the-cat]
+    kind: hold
+    target: { sets: 1, value: 15 }
+    criterion: 15 s embaixo, ombros abertos, sem dor
+    cues:
+      - Saia do skin the cat e pare quando os pés apontarem para baixo.
+      - Deixe os ombros abrirem aos poucos.
+      - Respire fundo e saia pelo mesmo caminho.
+    commonErrors:
+      - Insistir com dor no ombro.
+      - Soltar o corpo de uma vez para entrar.
+    progressions:
+      - exercise: skin-the-cat
+      - text: German hang com os pés apoiados no chão (argolas baixas)
+    muscles: { primary: [chest, front-deltoids], secondary: [biceps] }
+
+  - id: tuck-back-lever
+    name: Tuck back lever
+    namePt: Back lever grupado
+    tier: 4
+    prereqs: [german-hang]
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s de costas para cima, corpo na horizontal e joelhos no peito
+    cues:
+      - Saia do german hang e suba o quadril até as costas ficarem paralelas ao chão.
+      - Braços esticados e joelhos no peito.
+      - Peito aberto, olhando para o chão.
+    commonErrors:
+      - Dobrar os cotovelos.
+      - Quadril alto demais.
+    progressions:
+      - exercise: skin-the-cat
+      - text: Do german hang até o tuck, devagar
+    muscles: { primary: [chest, biceps], secondary: [front-deltoids, abs, upper-back] }
+
+  - id: advanced-tuck-back-lever
+    name: Advanced tuck back lever
+    namePt: Back lever grupado avançado
+    tier: 5
+    prereqs: [tuck-back-lever]
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com as costas retas e o quadril na linha dos ombros
+    cues:
+      - Costas retas e quadril aberto, joelhos dobrados.
+      - Corpo paralelo ao chão.
+      - Ombros firmes e braços esticados.
+    commonErrors:
+      - Costas arredondando.
+      - Quadril caindo.
+    progressions:
+      - exercise: back-lever
+      - text: Back lever com uma perna esticada
+    muscles: { primary: [chest, biceps], secondary: [front-deltoids, abs, lower-back] }
+
+  - id: straddle-back-lever
+    name: Straddle back lever
+    namePt: Back lever afastado
+    tier: 6
+    prereqs: [advanced-tuck-back-lever]
+    kind: hold
+    target: { sets: 1, value: 10 }
+    criterion: 10 s com as pernas abertas e esticadas, corpo na horizontal
+    cues:
+      - Pernas abertas e esticadas.
+      - Quadril alinhado com os ombros e glúteo apertado.
+      - Braços travados.
+    commonErrors:
+      - Quadril caindo.
+      - Joelhos dobrando.
+    progressions:
+      - exercise: back-lever
+      - text: Half lay back lever
+    muscles: { primary: [chest, biceps], secondary: [front-deltoids, abs, lower-back, gluteal] }
+
+  - id: back-lever
+    name: Back lever
+    namePt: Back lever completo
+    tier: 7
+    prereqs: [straddle-back-lever]
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s com as pernas juntas e o corpo reto, paralelo ao chão
+    cues:
+      - Corpo reto e pernas juntas.
+      - Peito aberto e braços esticados.
+      - Glúteo e abdômen travados.
+    commonErrors:
+      - Quadril caindo ou corpo em banana.
+      - Cotovelos dobrando.
+    progressions:
+      - exercise: back-lever
+      - text: Negativa do back lever, descendo em 5 s
+    muscles: { primary: [chest, biceps], secondary: [front-deltoids, abs, lower-back, gluteal] }

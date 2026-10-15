@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { BackLink } from '@/components/BackLink'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { getStudentLink } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
-import { createDraft } from '@/lib/program/model'
+import { createDraft, includeExercise } from '@/lib/program/model'
 import { newProgramId } from '@/lib/program/programs'
 import { firstName } from '@/lib/utils'
 import { ProgramEditor } from './ProgramEditor'
-import { useActiveProgram, useHasCoach, useProgram } from './queries'
+import { useActiveProgram, useHasCoach, useLibrary, useProgram } from './queries'
 
 function Notice({ back, title, text, action }) {
   return (
@@ -24,10 +24,21 @@ function Notice({ back, title, text, action }) {
   )
 }
 
-// /treino/novo e /treino/editar/:programId, com ?aluno=<uid> quando o personal monta para um aluno.
+// O exercício que veio de "Adicionar ao meu treino" (árvore de skills) no dia pedido: { days, dayId, text }.
+function includedStart(initial, exercise, dayId) {
+  const { days, dayId: target, result } = includeExercise(initial.days, exercise, dayId)
+  const dayName = days.find((day) => day.id === target)?.name ?? 'dia'
+  if (result === 'already') return { days, dayId: target, text: `${exercise.name} já está no ${dayName}.` }
+  if (result === 'full') return { days, dayId: target, text: `O ${dayName} já tem o máximo de exercícios. Tire um para incluir ${exercise.name}.` }
+  return { days, dayId: target, text: `${exercise.name} entrou no fim do ${dayName}. Ajuste as séries e salve.` }
+}
+
+// /treino/novo e /treino/editar/:programId, com ?aluno=<uid> quando o personal monta para um aluno e
+// ?incluir=<exercício>&dia=<dia> quando vem de "Adicionar ao meu treino" (a skill que treina para ele).
 export function ProgramEditorPage() {
   const { programId: routeId } = useParams()
   const [params] = useSearchParams()
+  const location = useLocation()
   const { user, profile, role } = useAuth()
   const uid = user.uid
   const alunoId = params.get('aluno')
@@ -35,6 +46,10 @@ export function ProgramEditorPage() {
   const isNew = !routeId
   const [generatedId] = useState(() => newProgramId(owner))
   const programId = routeId ?? generatedId
+  const include = alunoId ? null : params.get('incluir')
+  const library = useLibrary()
+  // De onde veio (a skill): o voltar leva para lá, mesmo depois da primeira gravação trocar o endereço.
+  const [from] = useState(() => (location.state?.from?.startsWith('/skills/') ? location.state.from : null))
 
   const existing = useProgram(owner, routeId, { enabled: !isNew })
   const active = useActiveProgram(owner, { enabled: isNew && !alunoId })
@@ -46,13 +61,15 @@ export function ProgramEditorPage() {
   })
 
   const studentName = link.data?.alunoName
-  const back = alunoId ? { to: `/alunos/${alunoId}`, label: firstName(studentName) || 'Aluno' } : { to: '/treino', label: 'Treino' }
+  let back = alunoId ? { to: `/alunos/${alunoId}`, label: firstName(studentName) || 'Aluno' } : { to: '/treino', label: 'Treino' }
+  if (from) back = { to: from, label: 'Skill' }
 
   if (alunoId && role !== 'personal') {
     return <Notice back={{ to: '/treino', label: 'Treino' }} title="Só o personal edita" text="O programa de um aluno é montado pelo personal dele." />
   }
 
-  const loading = (alunoId && link.isPending) || (!isNew && existing.isPending) || (isNew && !alunoId && (active.isPending || coaches.isPending))
+  const loading =
+    (alunoId && link.isPending) || (!isNew && existing.isPending) || (isNew && !alunoId && (active.isPending || coaches.isPending)) || (include && library.isPending)
   if (loading) {
     return (
       <>
@@ -119,6 +136,8 @@ export function ProgramEditorPage() {
   }
 
   const initial = program ? { name: program.name, goal: program.goal ?? '', days: program.days ?? [] } : createDraft()
+  const exercise = include ? library.data?.byId.get(include) : null
+  const start = exercise ? includedStart(initial, exercise, params.get('dia')) : null
 
   return (
     <ProgramEditor
@@ -127,6 +146,7 @@ export function ProgramEditorPage() {
       programId={programId}
       isNew={isNew}
       initial={initial}
+      start={start}
       author={{ uid, name: profile.name }}
       title={isNew ? 'Novo programa' : 'Editar programa'}
       subtitle={alunoId ? `Para ${studentName}` : 'Seu treino'}

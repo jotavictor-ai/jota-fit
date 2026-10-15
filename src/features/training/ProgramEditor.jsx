@@ -6,6 +6,7 @@ import { BackLink } from '@/components/BackLink'
 import { MuscleThumb } from '@/components/BodyMap'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { CtaBar } from '@/components/CtaBar'
+import { Notice } from '@/components/Notice'
 import { Sheet } from '@/components/Sheet'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
@@ -134,16 +135,21 @@ function EditorRow({ items, index, onOpen, onMove }) {
 }
 
 // Editor: rascunho local; "Salvar" grava o documento inteiro. Abrir a biblioteca empilha ?adicionar=<dia>
-// no histórico: o voltar do celular fecha o seletor sem sair do editor.
-export function ProgramEditor({ ownerUid, programId, isNew, initial, author, title, subtitle, back }) {
+// no histórico: o voltar do celular fecha o seletor sem sair do editor. `start`: o rascunho já com o exercício
+// de "Adicionar ao meu treino" ({ days, dayId, text }), ainda não salvo.
+export function ProgramEditor({ ownerUid, programId, isNew, initial, start = null, author, title, subtitle, back }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState(initial)
+  const [draft, setDraft] = useState(() => (start ? { ...initial, days: start.days } : initial))
   const [baseline, setBaseline] = useState(isNew ? null : initial)
   const [saving, setSaving] = useState(null) // rascunho que está sendo gravado
-  const [dayIndex, setDayIndex] = useState(() => Math.max(0, initial.days.findIndex((day) => day.id === params.get('dia'))))
+  const [dayIndex, setDayIndex] = useState(() => {
+    const days = start?.days ?? initial.days
+    return Math.max(0, days.findIndex((day) => day.id === (start?.dayId ?? params.get('dia'))))
+  })
+  const [included, setIncluded] = useState(() => start?.text ?? null)
   const [editing, setEditing] = useState(null) // índice do item aberto na folha
   // "Salvo" sobrevive à troca de /treino/novo para /treino/editar/:id depois da primeira gravação.
   const [status, setStatus] = useState(() => location.state?.saved ?? null) // saved | queued
@@ -176,6 +182,19 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, author, tit
       mountedRef.current = false
     }
   }, [])
+
+  // O ?incluir= já entrou no rascunho: sai do endereço (recarregar não inclui de novo).
+  useEffect(() => {
+    if (!params.has('incluir')) return
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('incluir')
+        return next
+      },
+      { replace: true },
+    )
+  }, [params, setParams])
 
   // Sair (outra tela) com alteração pendente pede confirmação; mudar só a busca (?adicionar) não.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
@@ -363,6 +382,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, author, tit
         <h1 className="jf-display text-[2.75rem] leading-[0.95]">{title}</h1>
         {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
       </header>
+      {included && <Notice onClose={() => setIncluded(null)}>{included}</Notice>}
 
       <div className="jf-surface grid gap-4 rounded-3xl p-5">
         <div>

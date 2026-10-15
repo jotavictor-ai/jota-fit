@@ -1,0 +1,183 @@
+# Trilha Puxada. Formato e como gerar o JSON: content/skills/LEIA-ME.md
+track:
+  id: puxada
+  name: Puxada
+  short: Puxada
+  description: Da décima barra à barra com um braço, passando pelo muscle-up.
+  order: 4
+  icon: puxada
+  tone: "43 58% 70%"
+
+skills:
+  - id: barra-10
+    name: 10 barras
+    namePt: 10 pull-ups
+    tier: 4
+    prereqs: [barra]
+    kind: reps
+    target: { sets: 1, value: 10 }
+    criterion: 10 seguidas, limpas e sem balanço
+    cues:
+      - A mesma barra limpa, do braço esticado ao queixo acima da barra.
+      - Ritmo constante, sem pausa longa pendurado.
+      - Corpo firme, pernas juntas e um pouco à frente.
+    commonErrors:
+      - As últimas repetições pela metade.
+      - Usar o balanço (kipping) para completar.
+    progressions:
+      - exercise: pull-up
+      - exercise: chin-up
+      - exercise: wide-grip-pull-up
+    muscles: { primary: [upper-back], secondary: [biceps, forearm, back-deltoids] }
+
+  - id: barra-explosiva
+    name: Barra explosiva
+    namePt: Chest-to-bar
+    tier: 5
+    prereqs: [barra-10]
+    kind: reps
+    target: { sets: 1, value: 5 }
+    criterion: 5 seguidas, o peito encostando na barra
+    cues:
+      - Puxe rápido e forte desde o braço esticado.
+      - Leve o peito até a barra, cotovelos para baixo e para trás.
+      - Incline o corpo um pouco para trás na subida.
+    commonErrors:
+      - Parar com o queixo na barra.
+      - Balançar as pernas para ganhar impulso.
+    progressions:
+      - exercise: puxada-explosiva-muscle-up
+      - exercise: pull-up
+      - text: Barra com pausa de 2 s no topo
+    muscles: { primary: [upper-back], secondary: [biceps, back-deltoids, abs] }
+
+  - id: barra-l
+    name: L-sit pull-up
+    namePt: Barra em L
+    tier: 5
+    prereqs: [barra-10, l-sit]
+    kind: reps
+    target: { sets: 1, value: 5 }
+    criterion: 5 seguidas com as pernas esticadas à frente, em L
+    cues:
+      - Faça o L antes da primeira subida.
+      - Pernas esticadas e juntas, na altura do quadril.
+      - Suba sem deixar as pernas caírem.
+    commonErrors:
+      - Pernas caindo durante a subida.
+      - Dobrar os joelhos para facilitar.
+    progressions:
+      - exercise: l-pull-up
+      - exercise: hanging-leg-raise
+      - text: Barra com os joelhos no peito
+    muscles: { primary: [upper-back, abs], secondary: [biceps, quadriceps] }
+
+  - id: muscle-up
+    name: Muscle-up
+    namePt: Muscle-up na barra
+    tier: 6
+    prereqs: [barra-explosiva, paralela]
+    kind: reps
+    target: { sets: 1, value: 1 }
+    criterion: 1 na barra, limpo, sem balanço (sem kipping)
+    cues:
+      - Pegada um pouco mais fechada que a da barra comum.
+      - Puxe explosivo, levando a barra até o peito baixo.
+      - Na transição, jogue o peito por cima da barra rapidamente.
+      - Termine com uma paralela na barra até esticar os braços.
+    commonErrors:
+      - Subir um braço de cada vez.
+      - Balançar muito as pernas (kipping).
+      - Puxar só para cima, em vez de para trás e por cima da barra.
+    progressions:
+      - exercise: puxada-explosiva-muscle-up
+      - exercise: chest-dip-on-straight-bar
+      - exercise: muscle-up
+      - text: Transição na barra baixa, com os pés no chão
+    muscles: { primary: [upper-back, triceps], secondary: [chest, biceps, abs] }
+    review: true
+    reviewNote: Conta 1 muscle-up limpo. Vale pedir 3 seguidos?
+
+  - id: archer-barra
+    name: Archer pull-up
+    namePt: Barra arqueira
+    tier: 6
+    prereqs: [barra-10]
+    kind: reps
+    target: { sets: 1, value: 3, perSide: true }
+    criterion: 3 de cada lado, o braço de apoio quase esticado
+    cues:
+      - Pegada bem aberta.
+      - Suba na direção de uma mão; a outra vai esticando na barra.
+      - Desça controlando e troque de lado.
+    commonErrors:
+      - Dobrar o braço de apoio (vira barra aberta comum).
+      - Girar o tronco.
+    progressions:
+      - exercise: archer-pull-up
+      - exercise: wide-grip-pull-up
+      - text: Segurar 5 s em archer no topo, de cada lado
+    muscles: { primary: [upper-back], secondary: [biceps, forearm, back-deltoids] }
+
+  - id: barra-typewriter
+    name: Typewriter pull-up
+    namePt: Barra máquina de escrever
+    tier: 7
+    prereqs: [archer-barra]
+    kind: reps
+    target: { sets: 1, value: 3 }
+    criterion: 3 idas e voltas de um lado a outro no topo, sem descer
+    cues:
+      - Suba até o queixo passar da barra, com pegada aberta.
+      - Deslize de um lado para o outro sem descer.
+      - O braço do lado oposto fica esticado.
+    commonErrors:
+      - Descer no meio da passagem.
+      - Encurtar o movimento para os lados.
+    progressions:
+      - exercise: archer-pull-up
+      - text: Archer com pausa de 3 s em cada lado
+    muscles: { primary: [upper-back], secondary: [biceps, forearm] }
+
+  - id: barra-um-braco-assistida
+    name: One arm pull-up assistida
+    namePt: Barra com um braço assistida
+    tier: 8
+    prereqs: [barra-typewriter]
+    kind: reps
+    target: { sets: 1, value: 3, perSide: true }
+    criterion: 3 de cada lado, a outra mão só numa toalha baixa ou no punho
+    cues:
+      - Uma mão na barra, a outra numa toalha ou no punho, o mais baixo que der.
+      - O braço de cima faz quase todo o trabalho.
+      - Corpo de lado e ombro encaixado.
+    commonErrors:
+      - Puxar com força pela toalha.
+      - Girar o corpo para subir.
+    progressions:
+      - exercise: archer-pull-up
+      - text: Negativa com um braço, descendo em 5 s
+    muscles: { primary: [upper-back, biceps], secondary: [forearm, abs] }
+    review: true
+    reviewNote: A altura da mão de apoio é difícil de medir. O critério serve assim?
+
+  - id: barra-um-braco
+    name: One arm pull-up
+    namePt: Barra com um braço
+    tier: 10
+    prereqs: [barra-um-braco-assistida]
+    kind: reps
+    target: { sets: 1, value: 1, perSide: true }
+    criterion: 1 de cada lado, saindo do braço esticado, sem ajuda
+    cues:
+      - Pegada firme, polegar fechado.
+      - Encaixe o ombro antes de puxar.
+      - Puxe com o cotovelo junto ao corpo, girando um pouco para dentro.
+    commonErrors:
+      - Chutar ou girar o corpo para ganhar impulso.
+      - Começar com o braço dobrado.
+    progressions:
+      - exercise: one-arm-chin-up
+      - exercise: archer-pull-up
+      - text: Negativa com um braço, descendo em 5 s
+    muscles: { primary: [upper-back, biceps], secondary: [forearm, abs] }

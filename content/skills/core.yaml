@@ -1,0 +1,215 @@
+# Trilha Compressão e core. Formato e como gerar o JSON: content/skills/LEIA-ME.md
+track:
+  id: core
+  name: Compressão e core
+  short: Core
+  description: Abdômen forte e pernas que sobem, do hollow body ao manna.
+  order: 3
+  icon: core
+  tone: "36 78% 55%"
+
+skills:
+  - id: hollow-body
+    name: Hollow body
+    namePt: Canoa
+    tier: 2
+    prereqs: [prancha]
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s com a lombar colada no chão, braços e pernas esticados
+    cues:
+      - Deitado de barriga para cima, lombar colada no chão.
+      - Tire ombros e pernas do chão, braços esticados atrás da cabeça.
+      - Pernas juntas e baixas, sem a lombar descolar.
+    commonErrors:
+      - Lombar saindo do chão.
+      - Queixo grudado no peito com o pescoço tenso.
+    progressions:
+      - text: Canoa com os joelhos dobrados
+      - text: Canoa com os braços ao lado do corpo
+    muscles: { primary: [abs], secondary: [obliques, quadriceps] }
+
+  - id: elevacao-joelhos
+    name: Elevação de joelhos na barra
+    namePt: Hanging knee raise
+    tier: 2
+    prereqs: [dead-hang]
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 com os joelhos na altura do quadril, sem balançar
+    cues:
+      - Pendurado, com os ombros encaixados.
+      - Suba os joelhos até a altura do quadril ou mais.
+      - Desça devagar sem balançar o corpo.
+    commonErrors:
+      - Usar o balanço para subir as pernas.
+      - Soltar as pernas de uma vez na descida.
+    progressions:
+      - exercise: lying-leg-raise-flat-bench
+      - text: Elevação de joelhos apoiado na paralela
+    muscles: { primary: [abs], secondary: [obliques, forearm] }
+
+  - id: tuck-l-sit
+    name: Tuck L-sit
+    namePt: L-sit grupado
+    tier: 2
+    prereqs: [apoio-paralela]
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com os joelhos no peito e o quadril fora do chão
+    cues:
+      - Mãos ao lado do quadril, no chão ou na paralela, braços esticados.
+      - Empurre o chão para tirar o quadril.
+      - Joelhos no peito e pés fora do chão.
+    commonErrors:
+      - Braços dobrados.
+      - Ombros subindo até as orelhas.
+    progressions:
+      - text: Tuck L-sit na paralela ou em dois blocos
+      - text: Tirar um pé de cada vez do chão
+    muscles: { primary: [abs, triceps], secondary: [front-deltoids, quadriceps] }
+
+  - id: l-sit
+    name: L-sit
+    namePt: Esquadro
+    tier: 3
+    prereqs: [tuck-l-sit, hollow-body]
+    kind: hold
+    target: { sets: 1, value: 15 }
+    criterion: 15 s com as pernas esticadas e paralelas ao chão
+    cues:
+      - Braços travados, ombros longe das orelhas.
+      - Pernas juntas e esticadas, com a ponta do pé esticada.
+      - Pernas na altura do quadril, sem deixar cair.
+    commonErrors:
+      - Joelhos dobrando.
+      - Pernas caindo abaixo da linha do quadril.
+      - Inclinar demais o tronco para trás.
+    progressions:
+      - exercise: l-sit-on-floor
+      - text: L-sit com uma perna dobrada
+      - text: Sentado, levantar as pernas esticadas do chão
+    muscles: { primary: [abs, quadriceps], secondary: [triceps, front-deltoids] }
+
+  - id: elevacao-pernas
+    name: Elevação de pernas na barra
+    namePt: Hanging leg raise
+    tier: 3
+    prereqs: [elevacao-joelhos]
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 com as pernas esticadas até a altura do quadril
+    cues:
+      - Pendurado, com os ombros encaixados.
+      - Pernas esticadas e juntas.
+      - Suba até a altura do quadril e desça devagar.
+    commonErrors:
+      - Dobrar os joelhos.
+      - Balançar.
+    progressions:
+      - exercise: hanging-leg-raise
+      - exercise: lying-leg-raise-flat-bench
+    muscles: { primary: [abs], secondary: [obliques, quadriceps, forearm] }
+
+  - id: toes-to-bar
+    name: Toes to bar
+    namePt: Pés na barra
+    tier: 4
+    prereqs: [elevacao-pernas]
+    kind: reps
+    target: { sets: 1, value: 10 }
+    criterion: 10 seguidas, os pés encostam na barra, sem balanço
+    cues:
+      - Comece com o corpo parado e os braços esticados.
+      - Suba as pernas esticadas e role o quadril para trás.
+      - Toque a barra com a ponta dos pés.
+      - Desça controlando para não embalar.
+    commonErrors:
+      - Usar o balanço para chegar.
+      - Encostar só um pé ou os joelhos.
+    progressions:
+      - exercise: hanging-leg-raise
+      - exercise: hanging-pike
+    muscles: { primary: [abs], secondary: [obliques, upper-back, forearm] }
+
+  - id: straddle-l
+    name: Straddle L-sit
+    namePt: L-sit afastado
+    tier: 5
+    prereqs: [l-sit]
+    kind: hold
+    target: { sets: 1, value: 10 }
+    criterion: 10 s com as pernas abertas, esticadas e fora do chão
+    cues:
+      - Pernas abertas e esticadas, mãos entre elas.
+      - Empurre o chão e leve os ombros à frente.
+      - Puxe as pernas para cima com o abdômen.
+    commonErrors:
+      - Joelhos dobrando.
+      - Calcanhar arrastando no chão.
+    progressions:
+      - exercise: straddle-leg-lift
+      - text: Sentado de pernas abertas, levantar as pernas do chão
+    muscles: { primary: [abs, quadriceps], secondary: [adductor, triceps, front-deltoids] }
+
+  - id: dragon-flag
+    name: Dragon flag
+    tier: 6
+    prereqs: [elevacao-pernas, hollow-body]
+    kind: reps
+    target: { sets: 1, value: 5 }
+    criterion: 5 descidas controladas, corpo reto, só os ombros no banco
+    cues:
+      - Deitado no banco, segure firme atrás da cabeça.
+      - Suba o corpo reto até a vertical, apoiado nos ombros.
+      - Desça devagar sem dobrar o quadril.
+    commonErrors:
+      - Dobrar no quadril na descida.
+      - Apoiar a lombar no banco.
+    progressions:
+      - exercise: dragon-flag
+      - text: Dragon flag grupado, com os joelhos dobrados
+      - text: Só a descida, em 5 s
+    muscles: { primary: [abs], secondary: [obliques, lower-back, upper-back] }
+
+  - id: v-sit
+    name: V-sit
+    tier: 7
+    prereqs: [straddle-l, toes-to-bar]
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s com as pernas acima da linha dos ombros
+    cues:
+      - Comece no L-sit e empurre o chão com força.
+      - Leve os ombros para trás das mãos e as pernas para cima.
+      - Pernas juntas e esticadas, apontando para cima.
+    commonErrors:
+      - Dobrar os joelhos para subir as pernas.
+      - Braços dobrados.
+    progressions:
+      - exercise: v-sit-on-floor
+      - text: L-sit com as pernas o mais alto possível
+    muscles: { primary: [abs, quadriceps], secondary: [triceps, front-deltoids, adductor] }
+    review: true
+    reviewNote: O V-sit conta com as pernas acima dos ombros (como está) ou só com elas na vertical?
+
+  - id: manna
+    name: Manna
+    tier: 10
+    prereqs: [v-sit]
+    kind: hold
+    target: { sets: 1, value: 3 }
+    criterion: 3 s com o quadril atrás das mãos e as pernas acima do quadril
+    cues:
+      - Mãos no chão atrás do quadril, dedos para trás.
+      - Empurre o chão com os ombros bem para trás.
+      - Feche o corpo, pernas esticadas subindo na direção do rosto.
+    commonErrors:
+      - Dobrar os cotovelos.
+      - Pernas abaixo da linha do quadril.
+    progressions:
+      - text: V-sit cada vez mais alto
+      - text: Mobilidade de ombro com as mãos atrás, sentado
+    muscles: { primary: [abs, triceps], secondary: [back-deltoids, quadriceps, upper-back] }
+    review: true
+    reviewNote: Critério difícil de conferir sozinho. Pedir vídeo ou o olho do personal?

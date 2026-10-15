@@ -81,19 +81,36 @@ export function MissingPill({ card, className }) {
 
 // Selo do painel: o aluno ainda não respondeu a ficha (só quando se sabe; carregando ou sem rede, nada).
 function IntakePill() {
-  return <span className="mt-1.5 inline-flex h-6 items-center rounded-full bg-primary/[0.14] px-2.5 text-[12px] font-semibold text-primary">Ficha pendente</span>
+  return <span className="inline-flex h-6 items-center rounded-full bg-primary/[0.14] px-2.5 text-[12px] font-semibold text-primary">Ficha pendente</span>
 }
 
-// Card do painel: foto, nome, último treino e a semana. Toque abre o aluno.
-export function StudentCard({ card, intakePending = false }) {
+// Selo do painel: skills que o aluno conquistou e esperam a validação do personal.
+function SkillsPill({ count }) {
   return (
-    <Link to={`/alunos/${card.id}`} className="jf-surface jf-press block rounded-3xl p-4 hover:bg-card-raised focus-visible:outline-offset-2">
+    <span className="inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-[12px] font-bold text-primary-foreground">
+      {count === 1 ? '1 skill para validar' : `${count} skills para validar`}
+    </span>
+  )
+}
+
+// Card do painel: foto, nome, último treino e a semana. Toque abre o aluno (com skill para validar, na aba Skills).
+export function StudentCard({ card, intakePending = false, skillsPending = 0 }) {
+  return (
+    <Link
+      to={skillsPending > 0 ? `/alunos/${card.id}?aba=skills` : `/alunos/${card.id}`}
+      className="jf-surface jf-press block rounded-3xl p-4 hover:bg-card-raised focus-visible:outline-offset-2"
+    >
       <div className="flex items-center gap-3">
         <Avatar name={card.name} photoURL={card.photoURL} className="size-12" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[17px] font-semibold leading-snug">{card.name}</p>
           <p className={cn('text-[13px] leading-snug', card.missing ? 'text-destructive' : 'text-muted-foreground')}>{lastText(card)}</p>
-          {intakePending && <IntakePill />}
+          {(intakePending || skillsPending > 0) && (
+            <p className="mt-1.5 flex flex-wrap gap-1.5">
+              {skillsPending > 0 && <SkillsPill count={skillsPending} />}
+              {intakePending && <IntakePill />}
+            </p>
+          )}
         </div>
         <MissingPill card={card} />
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
