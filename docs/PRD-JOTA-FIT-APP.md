@@ -1,6 +1,6 @@
 # PRD: Jota Fit como app próprio
 
-Data: 2026-10-14. Status: **salvo para depois**. A implementação começa quando o João mandar, depois das fases visuais da Praxis.
+Data: 2026-10-14 (revisado em 2026-10-15 com o benchmark Fitfolio e Fitness Online). Status: **em execução**: fases 0 e 1 no ar.
 Substitui: a decisão de 2026-08-25 ("Jota Fit fica dentro da Praxis", em `apps/praxis/docs/PLANO-JOTA-FIT-2-CONVERGENCIA.md`) e todo o legado Base44 deste repositório.
 
 ## 1. Promessa
@@ -14,6 +14,22 @@ O Jota Fit é o app de treino e alimentação dos alunos do João como personal.
 
 ## 2.1 Gamificação (proposta do João)
 Progressão por **skills de calistenia**: árvore de habilidades (ex.: flexão → flexão diamante → archer → uma mão; barra → muscle-up; L-sit; parada de mão), cada skill com pré-requisitos, critério de desbloqueio verificável (ex.: 3×8 limpas) e XP. O personal define e valida as skills do aluno. Entra depois do treino básico funcionando (fase 3+), desenhada do zero; nada do Base44 é reaproveitado.
+
+## 2.2 Referências: Fitness Online e Fitfolio (auditoria de 2026-10-15)
+Auditoria completa em `docs/BENCHMARK-FITFOLIO-FITNESS-ONLINE.md`. O **Fitness Online** é a referência de execução do treino; o **Fitfolio** é a referência de visual escuro e de sensação de progresso. O Jota Fit junta os dois, com o personal no centro.
+
+**Padrões de interface adotados (valem para todas as fases):**
+- **Cards e abas.** Cada tela é um conjunto de cards escuros com raio grande, um assunto por card. Abas em pílula no topo quando a tela tem visões (ex.: Exercício = Como fazer · Músculos · Histórico; Relatórios = Treino · Músculos · Medidas). Período em segmentado (Semana · Mês · Geral).
+- **Número grande.** Carga, reps, tempo e % sempre em tipografia display; o rótulo pequeno embaixo.
+- **Anel de progresso** para o dia, para a sessão e para cada exercício, só com dado real.
+- **Esquema compacto** nas listas: `3 × 8–10 · 40 kg`, `20 min`, `4 × 30 s`.
+- **Thumb visual em toda linha de exercício:** mapa muscular próprio (SVG, frente/costas, músculo-alvo em ouro). Ver "Mídia" na seção 8.
+- **Um CTA ouro fixo** por tela de ação ("Começar treino", "Continuar", "Concluir").
+- **Celebração com dado:** recorde, fim de programa, sequência. Sem confete gratuito.
+
+**Dores dos usuários dos dois apps que o Jota Fit resolve de saída** (das 358 avaliações lidas): descanso separado do contador de séries, com som/vibração; semana inteira visível (nada de liberar o próximo treino só 12 h depois); registrar treino de dia passado; série nova pré-preenchida com a última carga feita; meta em faixa (`8–10`); bi-set, drop-set e tipos de série; busca por apelido do exercício; trocar exercício quando o aparelho está ocupado; funcionar sem internet.
+
+**Não copiar:** rede social, feed, ranking, clubes, chat, IA de foto do prato, treino automático genérico, pedido de avaliação, paywall, teal e laranja.
 
 ## 3. Fora do escopo (por enquanto)
 Pagamento e assinatura de alunos, chat, vídeo próprio de exercício, app nativo de loja (o começo é PWA), marketplace de personais. Fases de uso real (piloto com aluno, divulgação) ficam com o João e não entram neste plano.
@@ -64,16 +80,18 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 | Fase | Entrega | Pronto quando |
 |---|---|---|
 | **0. Fundação** | Limpar o Base44, novo projeto Vite/React/Tailwind/shadcn, tokens visuais da Praxis, Firebase (Auth + Firestore + Security Rules), login, PWA | Login funciona, Rules testadas no emulador com 2 alunos que não se veem |
-| **1. Personal e alunos** | Papéis, convite de aluno por link, lista de alunos, perfil | Personal convida, aluno aceita, personal vê só os seus |
-| **2. Treino: programa** | Catálogo de exercícios, programa e dias, editor, personal monta para o aluno | Personal cria programa e o aluno vê no app dele |
-| **3. Treino: sessão** | Sessão ativa com séries, descanso, histórico, progresso, mapa muscular | Sessão completa grava e aparece no progresso |
+| **1. Personal e alunos** ✅ (15/10, `01d372d`) | Papéis, convite de aluno por link, lista de alunos, perfil, sair limpa o cache | Personal convida, aluno aceita, personal vê só os seus |
+| **1.5 Onboarding do aluno** | Ao aceitar o convite: perguntas uma por tela, em ritmo de conversa (objetivo, nível, dias por semana, local e equipamento, lesões ou limitações, peso atual e desejado). Resultado vira a ficha que o personal vê antes de montar o programa | Aluno novo termina em menos de 2 min e o personal vê a ficha no perfil do aluno |
+| **2. Treino: programa** | **Biblioteca** por grupo muscular em cards grandes com mapa muscular, busca com apelidos, filtros em chips (local, músculo, equipamento). **Exercício** em abas: Como fazer (passos numerados) · Músculos · Histórico; link de vídeo opcional do personal. Tipo de registro por exercício (reps, carga+reps, tempo, distância). **Programa** = semana inteira em cards de dia; em cada dia, lista com thumb, esquema `3 × 8–10 · 40 kg`, bi-set ligado por linha vertical, descanso e observação do personal. Editor do personal em 2 toques (buscar, tocar, pronto), reordenar, duplicar dia. Aluno vê a semana toda | Personal monta a semana em minutos, o aluno vê no app dele com a mesma organização do Fitness Online |
+| **3. Treino: sessão** | **Hoje** com card do treino do dia (anel, duração estimada) e CTA fixo. **Sessão**: "3/8 · Costas" e cronômetro no topo; mapa muscular; número gigante da última carga com selo de evolução e mini-gráfico (padrão Fitfolio); séries em pílulas (kg, reps) com tipo (aquecimento, trabalho, drop, falha), pré-preenchidas com a última vez; **descanso como tela própria** com anel, som e vibração; trocar exercício. **Resumo pós-treino**: volume, duração, comparação com a última vez, recordes e músculos trabalhados. Registrar sessão de dia passado. Funciona sem internet | Sessão completa grava offline, sincroniza, e o resumo compara com a anterior |
 | **4. Alimentação** | Diário, refeições, catálogo, código de barras, macros, água, peso, metas pelo personal | Registro do dia bate macros com a meta |
-| **5. Visão do personal** | Painel por aluno: aderência de treino e dieta, última sessão, alertas de quem sumiu | Personal vê a semana de cada aluno |
+| **5. Visão do personal e relatórios** | Painel por aluno: aderência de treino e dieta, última sessão, alertas de quem sumiu. **Relatórios** para aluno e personal em abas (Treino · Músculos · Medidas) e período (Semana · Mês · Geral): calendário do mês com % por dia, volume por músculo no mapa, melhor resultado por exercício, peso com tendência semanal e meta. Fim de programa com celebração e "próximo nível" | Personal vê a semana de cada aluno; aluno vê a própria evolução sem planilha |
 | **6. Migração do João** | Script que leva os dados da SQLite da Praxis para o Firestore, com contagem conferida | Contagens do item 4 batem no Jota Fit |
 | **7. Integração Praxis** | Endpoint de resumo, token, card no Hoje da Praxis, link que abre logado | Card mostra o dia real e abre o Jota Fit |
 | **8. Saída da Praxis** | Remover rotas, telas e API de treino e alimentação da Praxis; redirecionar `/jota-fit` para o app novo | Praxis sem o módulo, nada quebrado, smoke verde |
 
 ## 8. Riscos
+- **Mídia de exercício com direito autoral:** as animações bonitas dos apps de referência são pagas. Sem OK de gasto, o Jota Fit usa mapa muscular próprio e texto de domínio livre (MIT).
 - **Custo do Firestore** é por leitura: com muitos alunos, revisar; crédito mensal do AI Pro cobre o Blaze.
 - **Dois logins** confundem: resolvido com link mágico e sessão persistente.
 - **Migração:** rodar primeiro numa cópia e comparar contagens antes de apontar o card.
@@ -82,3 +100,4 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 ## 9. Decisões em aberto (perguntar ao João na Fase 0)
 - Nome do domínio do app.
 - Se o aluno pode montar o próprio treino ou só o personal.
+- **Mídia dos exercícios** (fase 2): mapa muscular próprio em SVG, sem custo (padrão), ou comprar animações com licença comercial (Gym visual ~US$ 0,90/GIF a partir de 10; MoveKit US$ 299 por 582 exercícios 3D). Os GIFs que a Praxis usa hoje são © Gym visual e **não podem** ser reaproveitados sem licença.
