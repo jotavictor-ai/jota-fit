@@ -20,7 +20,7 @@ Pagamento e assinatura de alunos, chat, vídeo próprio de exercício, app nativ
 
 ## 3.1 Estado da infraestrutura (feito em 2026-10-14)
 - Repositório `joaovsgoncalves/jota-fit` **privado**, histórico mantido, código Base44 removido (commit 1d81472, sem backup por decisão do João).
-- Site antigo `jota-fit.vercel.app` fora do ar (deploys removidos, Git desconectado da Vercel). O projeto Vercel `jota-fit` continua existindo com as variáveis; religar o Git na fase 0.
+- **App no ar em https://jota-fit.web.app (Firebase Hosting, site `jota-fit`)**. Publicar: `scripts/deploy-hosting.sh` (build com config de `/root/.hermes/secrets/jota-fit-vite.env` + `firebase deploy --only hosting`). Login Google por popup via `jota-fitnessapp.firebaseapp.com` (único retorno autorizado no cliente OAuth; sem passo manual no console). `jota-fit.vercel.app` redireciona pro web.app; a Vercel fica só para rotas `/api` de servidor (fases 1 e 7), grátis.
 - Firebase `jota-fitnessapp`: Firestore `(default)` **Standard em southamerica-east1** (fixo), regras fechadas por padrão. App web `JotaAPP Web`.
 - Segredos: chave Admin em `/root/.hermes/secrets/jota-fit-firebase-admin.json` (600) e na Vercel como `FIREBASE_SERVICE_ACCOUNT_B64` (secret); config web em `VITE_FIREBASE_*` (config pública por natureza) e em `/root/.hermes/secrets/jota-fit-vite.env`.
 - Faturamento: o projeto está na conta de cobrança `My Billing Account` (BRL). Alerta de orçamento "Jota Fit - alerta R$10" com avisos em 1%, 50% e 100% (só avisa, não corta). Banco antigo do AI Studio (Enterprise, us-west2, vazio) apagado em 14/10. Nenhum gasto novo sem OK do João.

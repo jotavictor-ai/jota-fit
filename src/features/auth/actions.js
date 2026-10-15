@@ -9,7 +9,6 @@ import {
   signOut as firebaseSignOut,
 } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { prefersRedirect } from '@/lib/utils'
 
 const EMAIL_KEY = 'jotafit:emailForSignIn'
 
@@ -19,12 +18,10 @@ function googleProvider() {
   return provider
 }
 
-// Popup no desktop, redirect no celular. Popup bloqueado cai pro redirect.
+// Popup em todos os aparelhos: o login roda em jota-fitnessapp.firebaseapp.com
+// (único retorno autorizado no cliente OAuth) e popup funciona entre domínios.
+// Redirect só se o navegador bloquear o popup.
 export async function signInWithGoogle() {
-  if (prefersRedirect()) {
-    await signInWithRedirect(auth, googleProvider())
-    return
-  }
   try {
     await signInWithPopup(auth, googleProvider())
   } catch (error) {
