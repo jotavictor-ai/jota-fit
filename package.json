@@ -20,11 +20,13 @@
     "@fontsource/barlow-condensed": "^5.3.0",
     "@radix-ui/react-slot": "^1.5.0",
     "@tanstack/react-query": "^5.104.2",
+    "@tanstack/react-virtual": "^3.14.19",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "firebase": "^13.0.0",
     "lucide-react": "^1.57.0",
     "react": "^19.3.1",
+    "react-body-highlighter": "^2.0.5",
     "react-dom": "^19.3.1",
     "react-router": "^8.4.0",
     "tailwind-merge": "^2.6.1"

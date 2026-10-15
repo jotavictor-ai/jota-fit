@@ -5,6 +5,7 @@ import { EmptyState, PageHeader } from '@/components/EmptyState'
 import { Notice } from '@/components/Notice'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { firstName, greeting, todayLabel } from '@/lib/utils'
+import { TodayTraining } from './TodayTraining'
 
 export function TodayPage() {
   const { profile } = useAuth()
@@ -22,11 +23,12 @@ export function TodayPage() {
     <>
       <PageHeader title={name ? `${greeting()}, ${name}` : greeting()} subtitle={todayLabel()} />
       {flash && <Notice onClose={() => setFlash(null)}>{flash}</Notice>}
+      <TodayTraining />
       <EmptyState
         icon={CalendarCheck2}
-        title="Seu dia aparece aqui"
-        description="O treino de hoje, as refeições e a água ficam nesta tela, com o que já foi feito e o que falta."
-        upcoming={['Treino do dia com séries e descanso', 'Calorias e macros contra a meta', 'Sequência de dias treinados']}
+        title="O que foi feito hoje"
+        description="Marcar as séries do treino, ver o que falta e a sequência de dias treinados também vai ficar nesta tela."
+        upcoming={['Sessão com séries e descanso, direto daqui', 'Treino do dia seguindo a ordem que você faz', 'Sequência de dias treinados']}
         phase={3}
       />
     </>

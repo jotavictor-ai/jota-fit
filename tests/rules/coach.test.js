@@ -28,6 +28,7 @@ import {
   createEnv,
   newInvite,
   newLink,
+  newProgram,
   personal,
   seed,
   token,
@@ -83,8 +84,7 @@ describe('personal e aluno', () => {
 
   test('personal ativo escreve em programs e goals, mas não em foodLogs', async () => {
     const db = personal(env, JOAO)
-    await assertSucceeds(setDoc(doc(db, 'users', ANA, 'programs', 'p2'), { name: 'Força B' }))
-    await assertSucceeds(setDoc(doc(db, 'users', ANA, 'programs', 'p2', 'days', 'd1'), { name: 'Dia 1' }))
+    await assertSucceeds(setDoc(doc(db, 'users', ANA, 'programs', 'p2'), newProgram(JOAO, { name: 'Força B' })))
     await assertSucceeds(setDoc(doc(db, 'users', ANA, 'goals', 'nutrition'), { kcal: 2200 }))
     await assertFails(setDoc(doc(db, 'users', ANA, 'foodLogs', 'f9'), { kcal: 100 }))
     await assertFails(deleteDoc(doc(db, 'users', ANA, 'foodLogs', 'f1')))

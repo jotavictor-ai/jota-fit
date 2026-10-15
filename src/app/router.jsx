@@ -10,6 +10,11 @@ import { WelcomePage } from '@/features/profile/WelcomePage'
 import { StudentPage } from '@/features/students/StudentPage'
 import { StudentsPage } from '@/features/students/StudentsPage'
 import { TodayPage } from '@/features/today/TodayPage'
+import { DayPage } from '@/features/training/DayPage'
+import { ExercisePage } from '@/features/training/ExercisePage'
+import { LibraryPage } from '@/features/training/LibraryPage'
+import { ProgramEditorPage } from '@/features/training/ProgramEditorPage'
+import { SessionPage } from '@/features/training/SessionPage'
 import { TrainingPage } from '@/features/training/TrainingPage'
 
 export const router = createBrowserRouter([
@@ -25,6 +30,13 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <TodayPage /> },
           { path: 'treino', element: <TrainingPage /> },
+          { path: 'treino/biblioteca', element: <LibraryPage /> },
+          // Telas de foco (empilhadas): sem a navegação em ilha, com a ação principal fixa no pé.
+          { path: 'treino/dia/:dayId', element: <DayPage />, handle: { focused: true } },
+          { path: 'treino/exercicio/:exerciseId', element: <ExercisePage />, handle: { focused: true } },
+          { path: 'treino/sessao/:dayId', element: <SessionPage />, handle: { focused: true } },
+          { path: 'treino/novo', element: <ProgramEditorPage />, handle: { focused: true } },
+          { path: 'treino/editar/:programId', element: <ProgramEditorPage />, handle: { focused: true } },
           { path: 'comida', element: <FoodPage /> },
           { path: 'perfil', element: <ProfilePage /> },
           {

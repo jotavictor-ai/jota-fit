@@ -80,11 +80,104 @@ service cloud.firestore {
       allow update: if isOwner(uid) && isValidUserUpdate();
       allow delete: if false;
 
-      // Dados do aluno (treino, comida, metas...). Qualquer profundidade abaixo da subcoleção.
+      // Dados do aluno (comida, metas...). Qualquer profundidade abaixo da subcoleção.
+      // programs e exercises têm regras próprias abaixo (e nada abaixo deles).
       match /{collection}/{rest=**} {
+        allow read: if !(collection in ['programs', 'exercises'])
+          && (isOwner(uid) || isActiveCoachOf(uid));
+        allow write: if !(collection in ['programs', 'exercises'])
+          && (isOwner(uid) || (collection == 'goals' && isActiveCoachOf(uid)));
+      }
+
+      // ---------- users/{uid}/programs/{programId} ----------
+      // Um documento por programa: dias e itens dentro dele (com o snapshot do exercício).
+      // Escreve: o personal com vínculo ativo, ou o dono quando foi ele quem montou.
+      match /programs/{programId} {
+        // Regra não percorre listas aninhadas: os links de vídeo dos itens são espelhados em
+        // `videoUrls`, validados aqui por prefixo; o app só abre link que está nessa lista.
+        function isValidVideoUrls(urls) {
+          return urls is list
+            && urls.size() <= 100
+            && urls.join('\n').matches('(https://((www|m)[.])?(youtube[.]com|youtu[.]be|instagram[.]com)/[^\\s]{0,280}\n?)*');
+        }
+
+        function isValidProgram(data) {
+          let goal = data.get('goal', null);
+          return data.keys().hasAll(['name', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['name', 'goal', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt'])
+            && isValidName(data.name, 1)
+            && (goal == null || (goal is string && goal.size() <= 80))
+            && data.active is bool
+            && data.createdBy is string
+            && isValidName(data.createdByName, 0)
+            && data.days is list
+            && data.days.size() <= 14
+            && isValidVideoUrls(data.videoUrls)
+            && data.updatedAt == request.time;
+        }
+
+        function isCreator() {
+          return isSignedIn() && resource.data.createdBy == request.auth.uid;
+        }
+
+        // Quem montou não é mais personal do aluno (sem vínculo nenhum): o aluno só pode desativar.
+        function isArchivingOrphan() {
+          return isOwner(uid)
+            && !isCreator()
+            && !exists(linkPath(resource.data.createdBy, uid))
+            && changedOnly(['active', 'updatedAt'])
+            && request.resource.data.active == false
+            && request.resource.data.updatedAt == request.time;
+        }
+
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
-        allow write: if isOwner(uid)
-          || (collection in ['programs', 'goals'] && isActiveCoachOf(uid));
+
+        allow create: if (isOwner(uid) || isActiveCoachOf(uid))
+          && isValidProgram(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if isArchivingOrphan()
+          || ((isActiveCoachOf(uid) || (isOwner(uid) && isCreator()))
+            && isValidProgram(request.resource.data)
+            && request.resource.data.createdBy == resource.data.createdBy
+            && request.resource.data.createdByName == resource.data.createdByName
+            && request.resource.data.createdAt == resource.data.createdAt);
+
+        allow delete: if isActiveCoachOf(uid) || (isOwner(uid) && isCreator());
+      }
+
+      // ---------- users/{uid}/exercises/{exerciseId} ----------
+      // Exercício próprio (fora do catálogo): só o dono. O aluno vê pelo snapshot no programa.
+      match /exercises/{exerciseId} {
+        function isValidExercise(data) {
+          let nameEn = data.get('nameEn', null);
+          return data.keys().hasAll(['name', 'aliases', 'group', 'primary', 'secondary', 'view', 'focus', 'equipment', 'place', 'tracking', 'steps', 'custom', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['name', 'nameEn', 'aliases', 'group', 'primary', 'secondary', 'view', 'focus', 'equipment', 'place', 'tracking', 'steps', 'custom', 'createdAt', 'updatedAt'])
+            && isValidName(data.name, 1)
+            && (nameEn == null || (nameEn is string && nameEn.size() <= 80))
+            && data.aliases is list && data.aliases.size() <= 10
+            && data.group in ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço', 'Abdômen', 'Quadríceps', 'Posterior de coxa', 'Glúteos', 'Panturrilha', 'Cardio', 'Calistenia e skills']
+            && data.primary is list && data.primary.size() <= 6
+            && data.secondary is list && data.secondary.size() <= 10
+            && data.view in ['anterior', 'posterior']
+            && data.focus in ['upper', 'mid', 'lower']
+            && data.equipment in ['Peso corporal', 'Halter', 'Barra', 'Barra EZ', 'Máquina', 'Polia', 'Elástico', 'Kettlebell', 'Smith', 'Banco', 'Argolas', 'Paralelas', 'Outro']
+            && data.place in ['casa', 'academia', 'ambos']
+            && data.tracking in ['reps', 'weight_reps', 'duration', 'distance']
+            && data.steps is list && data.steps.size() <= 20
+            && data.custom == true
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && isValidExercise(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid)
+          && isValidExercise(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(uid);
       }
     }
 

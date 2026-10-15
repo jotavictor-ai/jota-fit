@@ -6,7 +6,7 @@ App de treino e alimentação dos alunos do personal João Victor, com progress�
 - Stack: Vite + React 19 + Tailwind 3 + shadcn (PWA), Firebase (Auth + Firestore em `southamerica-east1`, projeto `jota-fitnessapp`), deploy na Vercel.
 - Segredos só nas variáveis da Vercel (`FIREBASE_SERVICE_ACCOUNT_B64`, `VITE_FIREBASE_*`). Nunca no repositório.
 
-Status: fase 0 (fundação) pronta: login, perfil com papel, regras do Firestore testadas, PWA e shell.
+Status: fases 0, 1 e 2 prontas: login, convite de aluno, biblioteca de exercícios com mapa muscular, programa de treino e editor.
 
 ## Rodar
 
@@ -25,6 +25,7 @@ Sem projeto real, com emuladores: `firebase emulators:start --project demo-jotaf
 | `npm test` | Testes de lógica (vitest) |
 | `npm run test:rules` | Regras do Firestore no emulador (`demo-jotafit`, sem login) |
 | `npm run icons` | Gera os PNGs do PWA a partir do monograma JF |
+| `node scripts/build-catalog.mjs <praxis-exercises.json>` | Regera `public/catalog/exercises.v1.json` a partir do export do catálogo da Praxis |
 
 ## Papéis
 
@@ -42,6 +43,9 @@ A pessoa precisa ter entrado no app uma vez; o papel vale no próximo token (sai
 - `src/features`: telas por área (`auth`, `profile`, `today`, `training`, `food`, `students`)
 - `src/components`: marca, avatar, estados vazios, aviso de versão; `ui/` = shadcn
 - `src/lib`: Firebase, perfil, erros em PT-BR, utilidades
+- `src/lib/catalog`: catálogo de exercícios (build, músculos, apelidos curados, busca)
+- `src/lib/program`: regras do programa de treino (esquema, duração, bi-set, editor) e gravação no Firestore
+- `public/catalog`: catálogo estático (`exercises.v1.json`, no precache do PWA) e `NOTICE.md` com a licença do texto
 - `firestore.rules` + `tests/rules`: permissões (nega tudo por padrão)
 
 ## Login do Google no celular (redirect)

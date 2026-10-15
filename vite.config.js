@@ -32,7 +32,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Catálogo de exercícios no precache: a biblioteca abre sem internet.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'catalog/*.json'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
         // /__/auth é o handler do Firebase Auth (proxy na Vercel); nunca servir o app ali.
         navigateFallbackDenylist: [/^\/__\//, /^\/api\//],

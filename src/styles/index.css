@@ -215,9 +215,63 @@
     }
   }
 
+  /* Folha que sobe de baixo (<dialog> nativo) */
+  .jf-sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 560px;
+    max-height: min(92dvh, 52rem);
+    padding: 0;
+    border: 0;
+    border-radius: 1.75rem 1.75rem 0 0;
+    background-color: hsl(var(--card-raised));
+    background-image: var(--surface-sheen);
+    color: hsl(var(--foreground));
+    box-shadow: var(--elev-3), 0 0 0 1px hsl(0 0% 100% / 0.07);
+    overflow: hidden;
+  }
+  .jf-sheet[open] {
+    display: flex;
+    flex-direction: column;
+    animation: jf-sheet-in 300ms var(--ease-drawer) both;
+  }
+  .jf-sheet::backdrop {
+    background: hsl(240 10% 2% / 0.68);
+    animation: jf-fade-in 200ms var(--ease-out) both;
+  }
+  @keyframes jf-sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes jf-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  html.jf-lock {
+    overflow: hidden;
+  }
+
+  /* Faixa rolável na horizontal (chips, dias): sem barra, com respiro nas pontas */
+  .jf-scroll-x {
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .jf-scroll-x::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* CTA fixo no pé da tela (telas sem a navegação em ilha) */
+  .jf-cta-bar {
+    background-image: linear-gradient(180deg, hsl(var(--background) / 0), hsl(var(--background) / 0.92) 38%);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .jf-rise,
-    .jf-toast {
+    .jf-toast,
+    .jf-sheet[open],
+    .jf-sheet::backdrop {
       animation: none;
     }
     .jf-press:active:not(:disabled) {

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
-import { ANA, BETO, createEnv, newProfile, seed, aluno } from './setup.js'
+import { ANA, BETO, createEnv, newProfile, newProgram, seed, aluno } from './setup.js'
 
 let env
 
@@ -73,7 +73,7 @@ describe('users/{uid}', () => {
   test('dados do aluno: dono lê e escreve, outro aluno não', async () => {
     await assertSucceeds(getDoc(doc(aluno(env, ANA), 'users', ANA, 'foodLogs', 'f1')))
     await assertSucceeds(setDoc(doc(aluno(env, ANA), 'users', ANA, 'foodLogs', 'f2'), { kcal: 200 }))
-    await assertSucceeds(setDoc(doc(aluno(env, ANA), 'users', ANA, 'programs', 'p2'), { name: 'Próprio' }))
+    await assertSucceeds(setDoc(doc(aluno(env, ANA), 'users', ANA, 'programs', 'p2'), newProgram(ANA, { name: 'Próprio' })))
     await assertFails(getDoc(doc(aluno(env, BETO), 'users', ANA, 'foodLogs', 'f1')))
     await assertFails(setDoc(doc(aluno(env, BETO), 'users', ANA, 'foodLogs', 'f3'), { kcal: 1 }))
   })

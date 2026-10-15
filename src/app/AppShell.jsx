@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration, useMatches } from 'react-router'
 import { CalendarCheck2, Dumbbell, UserRound, Users, UtensilsCrossed } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { BrandMark } from '@/components/BrandMark'
@@ -53,11 +52,8 @@ function BottomNav({ isPersonal }) {
 
 export function AppShell() {
   const { user, profile, role } = useAuth()
-  const { pathname } = useLocation()
-
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+  // Tela de foco (dia, exercício, editor): some a navegação, a ação fica fixa no pé.
+  const focused = useMatches().some((match) => match.handle?.focused)
 
   return (
     <div className="min-h-dvh">
@@ -77,11 +73,20 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[720px] px-5 pb-[calc(var(--nav-height)+env(safe-area-inset-bottom,0px)+2.5rem)]">
+      <main
+        className={cn(
+          'mx-auto w-full max-w-[720px] px-5',
+          focused
+            ? 'pb-[calc(env(safe-area-inset-bottom,0px)+8rem)]'
+            : 'pb-[calc(var(--nav-height)+env(safe-area-inset-bottom,0px)+2.5rem)]',
+        )}
+      >
         <Outlet />
       </main>
 
-      <BottomNav isPersonal={role === 'personal'} />
+      {!focused && <BottomNav isPersonal={role === 'personal'} />}
+      {/* Ir para outra tela começa do topo; voltar devolve onde estava (lista do dia, biblioteca). */}
+      <ScrollRestoration />
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarRange, ChevronLeft, Dumbbell, Pause, Play, UserMinus } from 'lucide-react'
+import { CalendarRange, PencilLine, Pause, Play, Plus, UserMinus } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
+import { BackLink } from '@/components/BackLink'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { InfoRow } from '@/components/InfoRow'
@@ -9,25 +10,92 @@ import { Spinner } from '@/components/StatusScreen'
 import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { DayCard } from '@/features/training/display'
+import { useActiveProgram } from '@/features/training/queries'
 import { getStudentLink, getStudentProfile, removeLink, setLinkStatus } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
 import { toMillis } from '@/lib/invite-model'
-import { dayMonth, firstName } from '@/lib/utils'
+import { dayMonth, firstName, plural } from '@/lib/utils'
 import { keys } from './queries'
 
-const UPCOMING = [
-  { icon: Dumbbell, title: 'Programa de treino', text: 'Você monta os dias e os exercícios deste aluno.', phase: 2 },
-  { icon: CalendarRange, title: 'Semana', text: 'Treinos feitos e dieta da semana, contra a meta.', phase: 5 },
-]
+const UPCOMING = [{ icon: CalendarRange, title: 'Semana', text: 'Treinos feitos e dieta da semana, contra a meta.', phase: 5 }]
 
-function BackLink() {
+function BackToStudents() {
+  return <BackLink to="/alunos">Alunos</BackLink>
+}
+
+// Programa ativo do aluno: os dias como o aluno vê, e o caminho para montar ou editar.
+function StudentProgram({ alunoId, first, active }) {
+  const { user } = useAuth()
+  const query = useActiveProgram(alunoId, { enabled: active })
+  const program = query.data
+
+  let body
+  if (!active) {
+    body = (
+      <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">
+        Com o acompanhamento pausado, o programa fica fechado para você. Retome para ver e editar.
+      </p>
+    )
+  } else if (query.isPending) body = <LoadingLine>Carregando o programa</LoadingLine>
+  else if (query.isError) body = <ErrorBlock message={errorMessage(query.error)} onRetry={() => query.refetch()} />
+  else if (!program) {
+    body = (
+      <div className="jf-surface rounded-3xl p-6">
+        <p className="text-lg font-semibold">{first} ainda não tem programa</p>
+        <p className="mt-1 max-w-[60ch] text-muted-foreground">Monte a semana em dias e escolha os exercícios na biblioteca.</p>
+        <Button asChild className="mt-5">
+          <Link to={`/treino/novo?aluno=${alunoId}`}>
+            <Plus />
+            Montar programa
+          </Link>
+        </Button>
+      </div>
+    )
+  } else {
+    const days = program.days ?? []
+    let author = `montado por ${program.createdByName || 'outro personal'}`
+    if (program.createdBy === user.uid) author = 'montado por você'
+    else if (program.createdBy === alunoId) author = `montado por ${first}`
+    body = (
+      <>
+        <p className="mb-3 text-muted-foreground">
+          <span className="font-semibold text-foreground">{program.name}</span> · {author} · {plural(days.length, 'dia', 'dias')}
+        </p>
+        {days.length > 0 && (
+          <ul className="grid gap-3">
+            {days.map((day) => (
+              <li key={day.id}>
+                <DayCard day={day} to={`/treino/dia/${day.id}?aluno=${alunoId}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button asChild>
+            <Link to={`/treino/editar/${program.id}?aluno=${alunoId}`}>
+              <PencilLine />
+              Editar
+            </Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link to={`/treino/novo?aluno=${alunoId}`}>
+              <Plus />
+              Novo programa
+            </Link>
+          </Button>
+        </div>
+      </>
+    )
+  }
+
   return (
-    <Button asChild variant="ghost" size="sm" className="-ml-3 mt-2">
-      <Link to="/alunos">
-        <ChevronLeft />
-        Alunos
-      </Link>
-    </Button>
+    <section aria-labelledby="program-heading">
+      <h2 id="program-heading" className="jf-display mb-4 text-[1.75rem]">
+        Programa
+      </h2>
+      {body}
+    </section>
   )
 }
 
@@ -70,7 +138,7 @@ export function StudentPage() {
   if (linkQuery.isPending) {
     return (
       <>
-        <BackLink />
+        <BackToStudents />
         <LoadingLine>Abrindo aluno</LoadingLine>
       </>
     )
@@ -79,7 +147,7 @@ export function StudentPage() {
   if (linkQuery.isError) {
     return (
       <>
-        <BackLink />
+        <BackToStudents />
         <ErrorBlock message={errorMessage(linkQuery.error)} onRetry={() => linkQuery.refetch()} />
       </>
     )
@@ -88,7 +156,7 @@ export function StudentPage() {
   if (!link) {
     return (
       <>
-        <BackLink />
+        <BackToStudents />
         <h1 className="jf-display mt-4 text-[2.5rem]">Aluno não encontrado</h1>
         <p className="mt-2 text-muted-foreground">Esse aluno não está mais na sua lista.</p>
       </>
@@ -108,7 +176,7 @@ export function StudentPage() {
 
   return (
     <>
-      <BackLink />
+      <BackToStudents />
 
       <header className="mb-8 mt-4 flex items-center gap-4">
         <Avatar
@@ -123,6 +191,9 @@ export function StudentPage() {
         </div>
       </header>
 
+      <StudentProgram alunoId={alunoId} first={first} active={active} />
+
+      <h2 className="jf-display mb-4 mt-10 text-[1.75rem]">Dados</h2>
       <dl className="jf-surface divide-y divide-border/70 rounded-3xl">
         <InfoRow label="E-mail">{email}</InfoRow>
         <InfoRow label="Desde">{since || 'Agora'}</InfoRow>
