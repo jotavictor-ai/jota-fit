@@ -114,7 +114,7 @@ service cloud.firestore {
 
       // Coleções com regra própria abaixo (e nada abaixo delas): a regra genérica não vale para elas.
       function hasOwnRules(collection) {
-        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition'];
+        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition', 'intake'];
       }
 
       // Dados do aluno (comida, metas...). Qualquer profundidade abaixo da subcoleção.
@@ -542,6 +542,48 @@ service cloud.firestore {
         allow create, update: if docId == 'profile'
           && (isOwner(uid) || isActiveCoachOf(uid))
           && isValidNutritionProfile(request.resource.data);
+        allow delete: if false;
+      }
+
+      // ---------- users/{uid}/intake/main ----------
+      // Ficha do aluno (fase 1.5): o que ele respondeu ao entrar (objetivo, rotina, local, limitações, corpo e
+      // alimentação). Só o dono responde e edita; o personal com vínculo ativo lê antes de montar o programa.
+      // Um documento só, gravado inteiro no fim da conversa; editar uma resposta é update parcial.
+      match /intake/{docId} {
+        function isUniqueListOf(value, options, minSize, maxSize) {
+          return value is list
+            && value.size() >= minSize
+            && value.size() <= maxSize
+            && value.hasOnly(options)
+            && value.toSet().size() == value.size();
+        }
+
+        function isNoteUpTo(value, maxSize) {
+          return value == null || (value is string && value.size() >= 1 && value.size() <= maxSize);
+        }
+
+        function isValidIntake(data) {
+          return data.keys().hasAll(['goal', 'experience', 'daysPerWeek', 'sessionMin', 'setup', 'limitations', 'limitationsNote', 'sex', 'birthYear', 'heightCm', 'weightKg', 'targetWeightKg', 'food', 'foodNote', 'updatedAt'])
+            && data.keys().hasOnly(['goal', 'experience', 'daysPerWeek', 'sessionMin', 'setup', 'limitations', 'limitationsNote', 'sex', 'birthYear', 'heightCm', 'weightKg', 'targetWeightKg', 'food', 'foodNote', 'updatedAt'])
+            && data.goal in ['perder_gordura', 'ganhar_massa', 'forca', 'condicionamento', 'saude', 'calistenia']
+            && data.experience in ['iniciante', 'intermediario', 'avancado']
+            && data.daysPerWeek is int && data.daysPerWeek >= 2 && data.daysPerWeek <= 6
+            && data.sessionMin is int && data.sessionMin in [30, 45, 60, 90]
+            && isUniqueListOf(data.setup, ['academia', 'casa_halteres', 'peso_corporal', 'barra_paralelas'], 1, 4)
+            && isUniqueListOf(data.limitations, ['joelho', 'lombar', 'ombro', 'punho_cotovelo', 'quadril', 'tornozelo', 'pescoco', 'pressao_alta'], 0, 8)
+            && isNoteUpTo(data.limitationsNote, 280)
+            && data.sex in ['feminino', 'masculino']
+            && data.birthYear is int && data.birthYear >= 1920 && data.birthYear <= 2020
+            && inRange(data.heightCm, 100, 250)
+            && inRange(data.weightKg, 30, 300)
+            && (data.targetWeightKg == null || inRange(data.targetWeightKg, 30, 300))
+            && isUniqueListOf(data.food, ['sem_restricao', 'vegetariano', 'sem_lactose', 'sem_gluten', 'outro'], 0, 5)
+            && isNoteUpTo(data.foodNote, 140)
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create, update: if docId == 'main' && isOwner(uid) && isValidIntake(request.resource.data);
         allow delete: if false;
       }
     }

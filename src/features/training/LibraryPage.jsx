@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 import { BackLink } from '@/components/BackLink'
-import { PageHeader } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 import { LibraryView } from './LibraryView'
 
 export function LibraryPage() {

@@ -8,6 +8,7 @@ import { Spinner, StatusScreen } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { intakeQuery } from '@/features/intake/queries'
 import { keys } from '@/features/students/queries'
 import { acceptInvite, loadInvite } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
@@ -106,10 +107,15 @@ function SignedInInvite({ token }) {
 
   const mutation = useMutation({
     mutationFn: () => acceptInvite({ invite: query.data.invite, uid: user.uid, profile }),
-    onSuccess: () => {
+    onSuccess: async () => {
       const name = query.data.invite.personalName
+      const flash = `Pronto. Agora você treina com ${name}.`
       queryClient.invalidateQueries({ queryKey: keys.coaches(user.uid) })
-      navigate('/', { replace: true, state: { flash: `Pronto. Agora você treina com ${name}.` } })
+      // Sem ficha: a conversa da ficha logo em seguida (o personal vê antes de montar o programa). Sem saber
+      // (sem rede e sem cópia), vai para o Hoje: o card de completar aparece quando der para ler.
+      const intake = await queryClient.fetchQuery(intakeQuery(queryClient, user.uid)).catch(() => undefined)
+      if (intake === null) navigate('/ficha', { replace: true, state: { from: '/', flash, coach: firstName(name) } })
+      else navigate('/', { replace: true, state: { flash } })
     },
     onError: async (err) => {
       // Pode ter mudado no meio do caminho (revogado, usado, expirado): mostra o estado novo.

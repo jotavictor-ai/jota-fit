@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { ChartColumnIncreasing, History, Library, PencilLine, Play, Plus } from 'lucide-react'
-import { PageHeader } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'

@@ -6,6 +6,7 @@ import { BackLink } from '@/components/BackLink'
 import { Chip } from '@/components/Chip'
 import { CtaBar } from '@/components/CtaBar'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
+import { NumberField } from '@/components/NumberField'
 import { Spinner } from '@/components/StatusScreen'
 import { Stepper } from '@/components/Stepper'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,8 @@ import { ACTIVITIES, GOALS, LIMITS, SEXES, buildProfile, macroKcal, profileProbl
 import { formatKgValue } from '@/lib/food/weight'
 import { formatDayMonth } from '@/lib/training/dates'
 import { firstName } from '@/lib/utils'
+import { useIntake } from '@/features/intake/queries'
+import { activityFor, nutritionGoalFor } from '@/lib/intake/model'
 import { useSaveProfile } from './actions'
 import { useBodyStats, useNutritionProfile } from './queries'
 import { DISCLAIMER } from './shared'
@@ -38,58 +41,16 @@ function ChipGroup({ label, options, value, onChange, className }) {
   )
 }
 
-const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, useGrouping: false })
-
-// Número digitado uma vez (ano, altura, peso): campo largo com a unidade dentro, sem os botões − e +.
-function NumberField({ id, label, value, onChange, suffix, placeholder, decimal = false, hint, maxLength }) {
-  const [draft, setDraft] = useState(null)
-  const shown = draft ?? (value == null ? '' : NUMBER.format(value))
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="block text-sm font-medium text-secondary-foreground">
-        {label}
-      </label>
-      <div className="relative mt-2">
-        <input
-          id={id}
-          inputMode={decimal ? 'decimal' : 'numeric'}
-          autoComplete="off"
-          enterKeyHint="next"
-          placeholder={placeholder}
-          maxLength={maxLength}
-          value={shown}
-          aria-describedby={hint ? `${id}-dica` : undefined}
-          onFocus={(event) => event.target.select()}
-          onChange={(event) => setDraft(event.target.value.replace(decimal ? /[^\d.,]/g : /\D/g, ''))}
-          onBlur={() => {
-            if (draft != null) {
-              const number = Number(draft.replace(',', '.'))
-              onChange(draft.trim() && Number.isFinite(number) ? number : null)
-            }
-            setDraft(null)
-          }}
-          className="jf-num h-14 w-full rounded-2xl bg-background pl-4 pr-12 text-[1.5rem] leading-none text-foreground shadow-[inset_0_0_0_1px_hsl(var(--input))] placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:text-muted-foreground focus-visible:shadow-[inset_0_0_0_1px_hsl(var(--primary))] focus-visible:outline-none"
-        />
-        {suffix && <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{suffix}</span>}
-      </div>
-      {hint && (
-        <p id={`${id}-dica`} className="mt-1.5 text-[13px] leading-snug text-muted-foreground">
-          {hint}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function initialForm(profile, lastWeight) {
+// Sem meta ainda, o perfil parte da ficha do aluno (sexo, idade, altura, rotina, objetivo e pesos).
+function initialForm(profile, lastWeight, intake) {
   return {
-    sex: profile?.sex ?? null,
-    birthYear: profile?.birthYear ?? null,
-    heightCm: profile?.heightCm ?? null,
-    activity: profile?.activity ?? null,
-    goal: profile?.goal ?? 'manter',
-    targetWeightKg: profile?.targetWeightKg ?? null,
-    weightKg: lastWeight ?? null,
+    sex: profile?.sex ?? intake?.sex ?? null,
+    birthYear: profile?.birthYear ?? intake?.birthYear ?? null,
+    heightCm: profile?.heightCm ?? intake?.heightCm ?? null,
+    activity: profile?.activity ?? (intake ? activityFor(intake.daysPerWeek) : null),
+    goal: profile?.goal ?? (intake ? nutritionGoalFor(intake) : 'manter'),
+    targetWeightKg: profile?.targetWeightKg ?? intake?.targetWeightKg ?? null,
+    weightKg: lastWeight ?? intake?.weightKg ?? null,
     targetKcal: profile?.targetKcal ?? DEFAULT_TARGETS.targetKcal,
     targetProteinG: profile?.targetProteinG ?? DEFAULT_TARGETS.targetProteinG,
     targetCarbsG: profile?.targetCarbsG ?? DEFAULT_TARGETS.targetCarbsG,
@@ -99,12 +60,12 @@ function initialForm(profile, lastWeight) {
   }
 }
 
-function GoalsForm({ ownerUid, profile, body, isCoach, studentName, onSaved }) {
+function GoalsForm({ ownerUid, profile, body, intake, isCoach, studentName, onSaved }) {
   const { user, profile: me } = useAuth()
   const save = useSaveProfile(ownerUid)
   const formId = useId()
   const last = body?.last ?? null
-  const [form, setForm] = useState(() => initialForm(profile, last?.weightKg))
+  const [form, setForm] = useState(() => initialForm(profile, last?.weightKg, intake))
   const [error, setError] = useState(null)
   const [hint, setHint] = useState(null)
   const [pending, setPending] = useState(false)
@@ -243,6 +204,8 @@ export function GoalsPage() {
   const active = !alunoId || link.data?.status === 'active'
   const profile = useNutritionProfile(ownerUid, { enabled: active })
   const body = useBodyStats(ownerUid, { enabled: active })
+  // A ficha só preenche o perfil quando ainda não há meta: lida uma vez, do cache primeiro.
+  const intake = useIntake(ownerUid, { enabled: active })
   const back = alunoId ? { to: `/alunos/${alunoId}`, label: 'Aluno' } : { to: '/comida', label: 'Comida' }
   const studentName = link.data?.alunoName
 
@@ -250,7 +213,7 @@ export function GoalsPage() {
   if (alunoId && link.isPending) content = <LoadingLine>Abrindo o aluno</LoadingLine>
   else if (alunoId && (link.isError || !link.data)) content = <ErrorBlock message={link.isError ? errorMessage(link.error) : 'Esse aluno não está mais na sua lista.'} />
   else if (!active) content = <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">Com o acompanhamento pausado, a meta fica fechada para você. Retome para definir.</p>
-  else if (profile.isPending || (body.isPending && body.fetchStatus !== 'idle')) content = <LoadingLine>Carregando a meta</LoadingLine>
+  else if (profile.isPending || (body.isPending && body.fetchStatus !== 'idle') || (intake.isPending && intake.fetchStatus !== 'idle')) content = <LoadingLine>Carregando a meta</LoadingLine>
   else if (profile.isError) content = <ErrorBlock message={errorMessage(profile.error)} onRetry={() => profile.refetch()} />
   else {
     content = (
@@ -261,6 +224,7 @@ export function GoalsPage() {
         ownerUid={ownerUid}
         profile={profile.data}
         body={body.data}
+        intake={intake.data}
         isCoach={Boolean(alunoId)}
         studentName={studentName}
         onSaved={() => navigate(back.to, { replace: true })}

@@ -482,6 +482,37 @@ export function nutritionProfileData(setBy, overrides = {}) {
   }
 }
 
+// ---------- ficha do aluno (fase 1.5) ----------
+
+// Ficha como o app grava ao fim da conversa: todas as chaves, opcionais em null ou lista vazia.
+export function intakeData(overrides = {}) {
+  return {
+    goal: 'ganhar_massa',
+    experience: 'intermediario',
+    daysPerWeek: 4,
+    sessionMin: 60,
+    setup: ['academia', 'barra_paralelas'],
+    limitations: ['joelho'],
+    limitationsNote: 'Dor no joelho direito ao agachar fundo.',
+    sex: 'feminino',
+    birthYear: 1995,
+    heightCm: 165,
+    weightKg: 62.5,
+    targetWeightKg: 60,
+    food: ['sem_lactose'],
+    foodNote: null,
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Ana já respondeu a ficha (o João lê; o Beto não tem).
+export async function seedIntake(env) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'users', ANA, 'intake', 'main'), intakeData({ updatedAt: past }))
+  })
+}
+
 // Ana: dia de ontem com 1 item, alimento próprio, refeição salva, peso, stats/body e meta do João.
 export async function seedFood(env) {
   await env.withSecurityRulesDisabled(async (ctx) => {

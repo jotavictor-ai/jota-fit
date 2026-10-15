@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RateBadge } from '@/features/food/WeightPage'
@@ -20,6 +20,9 @@ function Kg({ value }) {
 
 // Aba Corpo: peso atual, variação no período, ritmo semanal e meta (o mesmo stats/body da tela /peso).
 export function BodyReport({ body, profile, period, today, own }) {
+  // O Peso volta para cá (mesma aba e período).
+  const location = useLocation()
+  const from = { from: `${location.pathname}${location.search}` }
   if (!body?.last) {
     return (
       <EmptyReport
@@ -27,7 +30,7 @@ export function BodyReport({ body, profile, period, today, own }) {
         action={
           own && (
             <Button asChild>
-              <Link to="/peso">
+              <Link to="/peso" state={from}>
                 <Plus />
                 Registrar peso
               </Link>
@@ -83,7 +86,7 @@ export function BodyReport({ body, profile, period, today, own }) {
 
       {own && (
         <Button asChild variant="secondary" className="w-full">
-          <Link to="/peso">
+          <Link to="/peso" state={from}>
             <Plus />
             Registrar peso
           </Link>

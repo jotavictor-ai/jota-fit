@@ -42,7 +42,7 @@ export function LastTime({ stats, status, tracking, today }) {
     return (
       <section aria-label="Última vez" className="jf-surface rounded-3xl px-5 py-4">
         <p className="font-semibold">Primeira vez neste exercício</p>
-        <p className="mt-1 text-sm text-muted-foreground">As séries vêm da meta do personal. Depois de hoje, a última carga feita aparece aqui.</p>
+        <p className="mt-1 text-sm text-muted-foreground">As séries vêm da meta do programa. Depois de hoje, a última carga feita aparece aqui.</p>
       </section>
     )
   }

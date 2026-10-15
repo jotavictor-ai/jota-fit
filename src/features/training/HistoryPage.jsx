@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { ChevronRight, Trophy } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
-import { PageHeader } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'

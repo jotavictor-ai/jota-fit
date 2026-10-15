@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { BackLink } from '@/components/BackLink'
-import { PageHeader } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useToday } from '@/features/food/shared'
 import { isPeriod, periodOf } from '@/lib/reports/training'

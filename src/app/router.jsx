@@ -1,70 +1,93 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AppShell } from '@/app/AppShell'
 import { RequireAuth, RequirePersonal } from '@/app/guards'
+import { RouteError } from '@/app/RouteError'
+import { StatusScreen } from '@/components/StatusScreen'
 import { EmailLinkPage } from '@/features/auth/EmailLinkPage'
 import { LoginPage } from '@/features/auth/LoginPage'
-import { AddFoodPage } from '@/features/food/AddFoodPage'
 import { FoodPage } from '@/features/food/FoodPage'
-import { GoalsPage } from '@/features/food/GoalsPage'
 import { WeightPage } from '@/features/food/WeightPage'
-import { WriteFoodPage } from '@/features/food/WriteFoodPage'
 import { InvitePage } from '@/features/invite/InvitePage'
-import { ProgressPage } from '@/features/progress/ProgressPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { WelcomePage } from '@/features/profile/WelcomePage'
-import { StudentPage } from '@/features/students/StudentPage'
-import { StudentsPage } from '@/features/students/StudentsPage'
 import { TodayPage } from '@/features/today/TodayPage'
 import { DayPage } from '@/features/training/DayPage'
 import { ExercisePage } from '@/features/training/ExercisePage'
 import { HistoryPage } from '@/features/training/HistoryPage'
 import { LibraryPage } from '@/features/training/LibraryPage'
-import { ProgramEditorPage } from '@/features/training/ProgramEditorPage'
 import { SessionEditPage, SessionPage } from '@/features/training/SessionPage'
 import { SummaryPage } from '@/features/training/SummaryPage'
 import { TrainingPage } from '@/features/training/TrainingPage'
 
+// Telas pesadas que não são a primeira (editor, relatórios, busca de comida com código de barras, metas,
+// ficha, painel do personal) vêm em arquivo próprio, carregado na hora de abrir: o Hoje abre com menos
+// JavaScript. O service worker guarda todos os arquivos, então abrem sem internet também. O treino do dia
+// (sessão, resumo) fica no arquivo principal de propósito: é o que a academia sem sinal não pode esperar.
+const lazyPage = (load, name) => async () => ({ Component: (await load())[name] })
+
+const IntakePage = lazyPage(() => import('@/features/intake/IntakePage'), 'IntakePage')
+const ProgramEditorPage = lazyPage(() => import('@/features/training/ProgramEditorPage'), 'ProgramEditorPage')
+const ProgressPage = lazyPage(() => import('@/features/progress/ProgressPage'), 'ProgressPage')
+const StudentsPage = lazyPage(() => import('@/features/students/StudentsPage'), 'StudentsPage')
+const StudentPage = lazyPage(() => import('@/features/students/StudentPage'), 'StudentPage')
+const AddFoodPage = lazyPage(() => import('@/features/food/AddFoodPage'), 'AddFoodPage')
+const WriteFoodPage = lazyPage(() => import('@/features/food/WriteFoodPage'), 'WriteFoodPage')
+const GoalsPage = lazyPage(() => import('@/features/food/GoalsPage'), 'GoalsPage')
+
 export const router = createBrowserRouter([
-  { path: '/entrar', element: <LoginPage /> },
-  { path: '/entrar/link', element: <EmailLinkPage /> },
-  { path: '/convite/:token', element: <InvitePage /> },
   {
-    element: <RequireAuth />,
+    errorElement: <RouteError />,
+    hydrateFallbackElement: <StatusScreen loading />,
     children: [
-      { path: '/bem-vindo', element: <WelcomePage /> },
+      { path: '/entrar', element: <LoginPage /> },
+      { path: '/entrar/link', element: <EmailLinkPage /> },
+      { path: '/convite/:token', element: <InvitePage /> },
       {
-        element: <AppShell />,
+        element: <RequireAuth />,
         children: [
-          { index: true, element: <TodayPage /> },
-          { path: 'treino', element: <TrainingPage /> },
-          { path: 'treino/biblioteca', element: <LibraryPage /> },
-          { path: 'treino/historico', element: <HistoryPage /> },
-          // Telas de foco (empilhadas): sem a navegação em ilha, com a ação principal fixa no pé.
-          { path: 'treino/dia/:dayId', element: <DayPage />, handle: { focused: true } },
-          { path: 'treino/exercicio/:exerciseId', element: <ExercisePage />, handle: { focused: true } },
-          // Sessão: tela imersiva (topo próprio com cronômetro, sem cabeçalho nem navegação do app).
-          { path: 'treino/sessao/:dayId', element: <SessionPage />, handle: { focused: true, immersive: true } },
-          { path: 'treino/sessoes/:sessionId/editar', element: <SessionEditPage />, handle: { focused: true, immersive: true } },
-          { path: 'treino/resumo/:sessionId', element: <SummaryPage />, handle: { focused: true } },
-          { path: 'treino/novo', element: <ProgramEditorPage />, handle: { focused: true } },
-          { path: 'treino/editar/:programId', element: <ProgramEditorPage />, handle: { focused: true } },
-          { path: 'comida', element: <FoodPage /> },
-          { path: 'comida/adicionar', element: <AddFoodPage />, handle: { focused: true } },
-          { path: 'comida/escrever', element: <WriteFoodPage />, handle: { focused: true } },
-          { path: 'comida/metas', element: <GoalsPage />, handle: { focused: true } },
-          { path: 'peso', element: <WeightPage /> },
-          { path: 'progresso', element: <ProgressPage /> },
-          { path: 'perfil', element: <ProfilePage /> },
+          { path: '/bem-vindo', element: <WelcomePage /> },
+          { path: '/ficha', lazy: IntakePage },
           {
-            element: <RequirePersonal />,
+            element: <AppShell />,
             children: [
-              { path: 'alunos', element: <StudentsPage /> },
-              { path: 'alunos/:alunoId', element: <StudentPage /> },
+              {
+                // Erro numa tela: a tela de erro aparece no lugar dela, com o cabeçalho e a navegação do app.
+                errorElement: <RouteError />,
+                children: [
+                  { index: true, element: <TodayPage /> },
+                  { path: 'treino', element: <TrainingPage /> },
+                  { path: 'treino/biblioteca', element: <LibraryPage /> },
+                  { path: 'treino/historico', element: <HistoryPage /> },
+                  // Telas de foco (empilhadas): sem a navegação em ilha, com a ação principal fixa no pé.
+                  { path: 'treino/dia/:dayId', element: <DayPage />, handle: { focused: true } },
+                  { path: 'treino/exercicio/:exerciseId', element: <ExercisePage />, handle: { focused: true } },
+                  // Sessão: tela imersiva (topo próprio com cronômetro, sem cabeçalho nem navegação do app).
+                  { path: 'treino/sessao/:dayId', element: <SessionPage />, handle: { focused: true, immersive: true } },
+                  { path: 'treino/sessoes/:sessionId/editar', element: <SessionEditPage />, handle: { focused: true, immersive: true } },
+                  { path: 'treino/resumo/:sessionId', element: <SummaryPage />, handle: { focused: true } },
+                  { path: 'treino/novo', lazy: ProgramEditorPage, handle: { focused: true } },
+                  { path: 'treino/editar/:programId', lazy: ProgramEditorPage, handle: { focused: true } },
+                  { path: 'comida', element: <FoodPage /> },
+                  { path: 'comida/adicionar', lazy: AddFoodPage, handle: { focused: true } },
+                  { path: 'comida/escrever', lazy: WriteFoodPage, handle: { focused: true } },
+                  { path: 'comida/metas', lazy: GoalsPage, handle: { focused: true } },
+                  { path: 'peso', element: <WeightPage /> },
+                  { path: 'progresso', lazy: ProgressPage },
+                  { path: 'perfil', element: <ProfilePage /> },
+                  {
+                    element: <RequirePersonal />,
+                    children: [
+                      { path: 'alunos', lazy: StudentsPage },
+                      { path: 'alunos/:alunoId', lazy: StudentPage },
+                    ],
+                  },
+                ],
+              },
             ],
           },
         ],
       },
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-  { path: '*', element: <Navigate to="/" replace /> },
 ])

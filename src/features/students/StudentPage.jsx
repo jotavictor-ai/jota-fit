@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useToday } from '@/features/food/shared'
 import { StudentDiet } from '@/features/food/StudentDiet'
+import { StudentIntake } from '@/features/intake/StudentIntake'
 import { useReportData } from '@/features/progress/queries'
 import { PeriodControl, ReportPanel } from '@/features/progress/ReportsView'
 import { CoverageNote } from '@/features/progress/TrainingReport'
@@ -238,6 +239,7 @@ export function StudentPage() {
   const summary = (
     <>
       {active && <WeekSection link={link} data={data} today={today} />}
+      {active && <StudentIntake alunoId={alunoId} first={first} />}
       <StudentProgram alunoId={alunoId} first={first} active={active} />
       <StudentDiet alunoId={alunoId} first={first} active={active} />
 

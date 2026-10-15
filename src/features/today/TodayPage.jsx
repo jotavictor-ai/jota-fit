@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { PageHeader } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 import { Notice } from '@/components/Notice'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { IntakeCard } from '@/features/intake/IntakeCard'
+import { useMyCoaches } from '@/features/students/queries'
 import { firstName, greeting, todayLabel } from '@/lib/utils'
 import { TodayFood } from '@/features/food/TodayFood'
 import { TodayTraining } from './TodayTraining'
 
 export function TodayPage() {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
+  const coaches = useMyCoaches()
+  const coach = (coaches.data ?? []).find((link) => link.status === 'active')
   const location = useLocation()
   const navigate = useNavigate()
   const name = firstName(profile?.name)
@@ -23,6 +27,7 @@ export function TodayPage() {
     <>
       <PageHeader title={name ? `${greeting()}, ${name}` : greeting()} subtitle={todayLabel()} />
       {flash && <Notice onClose={() => setFlash(null)}>{flash}</Notice>}
+      <IntakeCard uid={user.uid} coachName={firstName(coach?.personalName)} />
       <TodayTraining between={<TodayFood />} />
     </>
   )

@@ -4,13 +4,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronRight, Copy, Link2, Share2, UserPlus, Users } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { ConfirmAction } from '@/components/ConfirmAction'
-import { PageHeader } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useToday } from '@/features/food/shared'
+import { useIntakeStatus } from '@/features/intake/queries'
 import { createInvite, deleteInvite, revokeInvite } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
 import { NOTE_MAX, inviteLink, isExpired, toMillis, validateNote } from '@/lib/invite-model'
@@ -191,7 +192,7 @@ function StudentRow({ link }) {
 }
 
 // Painel: um card por aluno ativo com a semana dele (sumidos primeiro, depois por nome).
-function PanelSection({ query, panel, today }) {
+function PanelSection({ query, panel, today, intakes }) {
   const links = query.data ?? []
   const paused = links.filter((link) => link.status !== 'active')
 
@@ -216,7 +217,7 @@ function PanelSection({ query, panel, today }) {
       <ul className="grid grid-cols-1 gap-3">
         {panel.cards.map((card) => (
           <li key={card.id}>
-            <StudentCard card={card} />
+            <StudentCard card={card} intakePending={intakes[card.id] === 'missing'} />
           </li>
         ))}
       </ul>
@@ -338,6 +339,8 @@ export function StudentsPage() {
   const invites = useOpenInvites()
   const today = useToday()
   const panel = useStudentPanel(students.data ?? [], today)
+  // Ficha de cada aluno ativo (1 leitura cada, do cache primeiro): o selo "Ficha pendente" não segura o painel.
+  const intakes = useIntakeStatus((students.data ?? []).filter((link) => link.status === 'active').map((link) => link.alunoId))
 
   let subtitle = 'Quem treina com você.'
   if (students.data?.length) {
@@ -352,7 +355,7 @@ export function StudentsPage() {
   return (
     <>
       <PageHeader title="Alunos" subtitle={subtitle} />
-      <PanelSection query={students} panel={panel} today={today} />
+      <PanelSection query={students} panel={panel} today={today} intakes={intakes} />
       <section aria-label="Convidar" className="mt-10">
         <InvitePanel uid={user.uid} personalName={profile.name} />
       </section>

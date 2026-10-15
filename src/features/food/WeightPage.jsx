@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { ChevronRight, Plus, TrendingDown, TrendingUp } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { Chip } from '@/components/Chip'
-import { PageHeader } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -55,6 +56,12 @@ export function RateBadge({ rate, className }) {
 // ritmo por semana; lista com editar e excluir. Lê só stats/body (+ a meta para o peso desejado).
 export function WeightPage() {
   const { user } = useAuth()
+  const location = useLocation()
+  // Volta para onde veio: a aba Corpo do Progresso (com o período) ou o Hoje.
+  const [back] = useState(() => {
+    const from = location.state?.from
+    return typeof from === 'string' && from.startsWith('/progresso') ? { to: from, label: 'Progresso' } : { to: '/', label: 'Hoje' }
+  })
   const uid = user.uid
   const today = useToday()
   const body = useBodyStats(uid)
@@ -170,7 +177,7 @@ export function WeightPage() {
 
   return (
     <>
-      <BackLink to="/">Hoje</BackLink>
+      <BackLink to={back.to}>{back.label}</BackLink>
       <PageHeader title="Peso" subtitle="Cada registro e a tendência da semana." />
       {content}
       <WeightSheet

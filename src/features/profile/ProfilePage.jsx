@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, LogOut, UserRoundX } from 'lucide-react'
+import { ChevronRight, ClipboardList, LogOut, Smartphone, UserRoundX } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
@@ -11,12 +11,20 @@ import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { signOut } from '@/features/auth/actions'
+import { useIntake } from '@/features/intake/queries'
 import { keys, useMyCoaches, useStudents } from '@/features/students/queries'
 import { removeLink } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
+import { STEPS, readDraft, remainingSteps } from '@/lib/intake/model'
 import { toMillis } from '@/lib/invite-model'
 import { ROLES } from '@/lib/profile-model'
+import { formatDayMonth } from '@/lib/training/dates'
 import { cn, dayMonth, firstName } from '@/lib/utils'
+import { InstallSheet } from './InstallSheet'
+
+const VERSION = import.meta.env.VITE_APP_VERSION ?? ''
+const BUILD = import.meta.env.VITE_APP_BUILD ?? ''
+const BUILT_AT = import.meta.env.VITE_APP_BUILT_AT ?? ''
 
 function CoachRow({ link, uid }) {
   const queryClient = useQueryClient()
@@ -116,6 +124,56 @@ function ActiveStudentsRow() {
   )
 }
 
+const ROW = 'flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left transition-colors duration-150 ease-out hover:bg-secondary/50 focus-visible:-outline-offset-2'
+
+function rowIcon(Icon) {
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-primary">
+      <Icon className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+    </span>
+  )
+}
+
+// "Minha ficha" (com o estado dela) e "Como instalar no celular".
+function MoreSection({ uid }) {
+  const intake = useIntake(uid)
+  const [installing, setInstalling] = useState(false)
+  const [left] = useState(() => remainingSteps(readDraft(globalThis.localStorage, uid) ?? {}))
+
+  let status = <Spinner className="size-4" />
+  if (intake.isError) status = 'Abre quando houver conexão'
+  else if (intake.data) status = `Atualizada em ${dayMonth(intake.data.updatedAtMs) || 'hoje'}`
+  else if (intake.isSuccess) status = left < STEPS.length ? `Em andamento: ${left === 1 ? 'falta 1 pergunta' : `faltam ${left} perguntas`}` : `Pendente: ${STEPS.length} perguntas rápidas`
+
+  return (
+    <>
+      <ul className="jf-surface mt-4 divide-y divide-border/70 overflow-hidden rounded-3xl">
+        <li>
+          <Link to="/ficha" state={{ from: '/perfil' }} className={ROW}>
+            {rowIcon(ClipboardList)}
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Minha ficha</span>
+              <span className={cn('block text-[13px]', intake.isSuccess && !intake.data ? 'text-primary' : 'text-muted-foreground')}>{status}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
+        </li>
+        <li>
+          <button type="button" className={ROW} onClick={() => setInstalling(true)}>
+            {rowIcon(Smartphone)}
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Como instalar no celular</span>
+              <span className="block text-[13px] text-muted-foreground">Android e iPhone, em 3 toques</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        </li>
+      </ul>
+      <InstallSheet open={installing} onClose={() => setInstalling(false)} />
+    </>
+  )
+}
+
 export function ProfilePage() {
   const { user, profile, role } = useAuth()
   const queryClient = useQueryClient()
@@ -169,6 +227,8 @@ export function ProfilePage() {
         {isPersonal && <ActiveStudentsRow />}
       </div>
 
+      <MoreSection uid={user.uid} />
+
       <MyCoachSection uid={user.uid} isPersonal={isPersonal} />
 
       <Button variant="danger" className="mt-10 w-full" onClick={handleSignOut} disabled={leaving}>
@@ -181,6 +241,10 @@ export function ProfilePage() {
           <ErrorLine>{leaveError}</ErrorLine>
         </div>
       )}
+      <p className="jf-tabular mt-10 text-center text-[13px] text-muted-foreground">
+        Jota Fit {VERSION}
+        {BUILD && ` (${BUILD}${BUILT_AT ? `, ${formatDayMonth(BUILT_AT)}` : ''})`}
+      </p>
     </>
   )
 }

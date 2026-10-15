@@ -221,6 +221,12 @@ export async function getNutritionProfile(uid, onServer) {
   return plain(await readCacheFirst(profileRef(uid), onServer && ((fresh) => onServer(plain(fresh)))))
 }
 
+// Antes de gravar uma meta sugerida: o servidor primeiro (prazo curto), o cache sem rede. Assim a sugestão não
+// desfaz a meta que o personal acabou de definir em outro aparelho.
+export async function getNutritionProfileFresh(uid) {
+  return plain(await docServerOrCache(profileRef(uid)))
+}
+
 export function saveNutritionProfileDoc(uid, profile) {
   return setDoc(profileRef(uid), { ...profile, updatedAt: serverTimestamp() })
 }

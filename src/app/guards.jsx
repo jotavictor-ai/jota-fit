@@ -2,8 +2,10 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { StatusScreen } from '@/components/StatusScreen'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
+import { entryRedirect } from '@/lib/intake/model'
 
-// Logado + perfil carregado. Sem nome, manda pro /bem-vindo.
+// Logado + perfil carregado. Sem nome, manda pro /bem-vindo; conta nova, depois do nome, para a ficha (uma vez).
+// Quem já tinha conta nunca é levado: o Hoje mostra o card para completar.
 export function RequireAuth() {
   const { status, profile, profileStatus, profileError, refetchProfile } = useAuth()
   const location = useLocation()
@@ -25,9 +27,8 @@ export function RequireAuth() {
     )
   }
   if (!profile) return <StatusScreen loading title="Abrindo seu perfil" />
-  if (!profile.name && location.pathname !== '/bem-vindo') {
-    return <Navigate to="/bem-vindo" replace state={{ from: here }} />
-  }
+  const redirect = entryRedirect(profile, location.pathname)
+  if (redirect) return <Navigate to={redirect} replace state={{ from: here }} />
 
   return <Outlet />
 }

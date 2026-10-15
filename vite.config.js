@@ -1,3 +1,5 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -8,7 +10,22 @@ const onEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST)
 
 const BLACK = '#0c0c0e'
 
+// Versão no Perfil: a do package.json, o commit e o dia do build (para saber se o deploy novo chegou no aparelho).
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+function gitShort() {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return ''
+  }
+}
+
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
+    'import.meta.env.VITE_APP_BUILD': JSON.stringify(gitShort()),
+    'import.meta.env.VITE_APP_BUILT_AT': JSON.stringify(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' })),
+  },
   plugins: [
     react(),
     VitePWA({

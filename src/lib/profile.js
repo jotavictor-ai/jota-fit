@@ -18,7 +18,9 @@ export async function ensureProfile(user) {
   }
   await setDoc(ref, buildNewProfile(user, serverTimestamp()))
   const now = new Date()
-  return buildNewProfile(user, now)
+  // isNew: só em memória (nunca vai para o Firestore). A conta acabou de nascer neste aparelho: depois do nome,
+  // a ficha abre uma vez (src/lib/intake/model.js, entryRedirect).
+  return { ...buildNewProfile(user, now), isNew: true }
 }
 
 export async function saveName(uid, name) {

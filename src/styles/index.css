@@ -303,15 +303,37 @@
     transition: transform 220ms var(--ease-out);
   }
 
+  /* Ficha em conversa: a pergunta nova entra de lado (a seguinte pela direita, a anterior pela esquerda) */
+  .jf-step {
+    animation: jf-step-in 260ms var(--ease-out) both;
+  }
+  .jf-step[data-direction='back'] {
+    --jf-step-from: -16px;
+  }
+  @keyframes jf-step-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--jf-step-from, 16px));
+    }
+  }
+
+  /* Barra de progresso fina: cresce por escala, a partir da esquerda */
+  .jf-progress-fill {
+    transform-origin: left center;
+    transition: transform 320ms var(--ease-out);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .jf-rise,
     .jf-toast,
     .jf-sheet[open],
     .jf-sheet::backdrop,
-    .jf-rest[open] {
+    .jf-rest[open],
+    .jf-step {
       animation: none;
     }
-    .jf-segment {
+    .jf-segment,
+    .jf-progress-fill {
       transition: none;
     }
     .jf-press:active:not(:disabled) {

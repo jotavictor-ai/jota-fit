@@ -79,8 +79,13 @@ export function MissingPill({ card, className }) {
   )
 }
 
+// Selo do painel: o aluno ainda não respondeu a ficha (só quando se sabe; carregando ou sem rede, nada).
+function IntakePill() {
+  return <span className="mt-1.5 inline-flex h-6 items-center rounded-full bg-primary/[0.14] px-2.5 text-[12px] font-semibold text-primary">Ficha pendente</span>
+}
+
 // Card do painel: foto, nome, último treino e a semana. Toque abre o aluno.
-export function StudentCard({ card }) {
+export function StudentCard({ card, intakePending = false }) {
   return (
     <Link to={`/alunos/${card.id}`} className="jf-surface jf-press block rounded-3xl p-4 hover:bg-card-raised focus-visible:outline-offset-2">
       <div className="flex items-center gap-3">
@@ -88,6 +93,7 @@ export function StudentCard({ card }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-[17px] font-semibold leading-snug">{card.name}</p>
           <p className={cn('text-[13px] leading-snug', card.missing ? 'text-destructive' : 'text-muted-foreground')}>{lastText(card)}</p>
+          {intakePending && <IntakePill />}
         </div>
         <MissingPill card={card} />
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />

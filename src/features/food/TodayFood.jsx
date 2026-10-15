@@ -91,7 +91,7 @@ export function TodayFood() {
                 <span className="text-[15px]">Sem registro</span>
               )}
             </span>
-            <span className="mt-1 block truncate text-[12px] text-muted-foreground">{last ? (rate ?? shortDay(last.date, today)) : 'Registre para ver o ritmo'}</span>
+            <span className="mt-1 block truncate text-[12px] text-muted-foreground">{last ? (rate ?? shortDay(last.date, today)) : 'Registre o primeiro'}</span>
           </Link>
           <Button variant="secondary" className="mt-auto h-12 w-full" onClick={() => setWeighing(true)}>
             <Scale />
