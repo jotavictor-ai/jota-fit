@@ -16,6 +16,7 @@ import {
   programData,
   seed,
   sessionData,
+  supplementData,
 } from './setup.js'
 
 // Ids `praxis_*` são dos documentos que a migração da Praxis grava (scripts/migrate-praxis.mjs, Admin SDK).
@@ -44,6 +45,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'users', ANA, 'exercises', 'praxis_e'), exerciseData(at))
     await setDoc(doc(db, 'users', ANA, 'foods', 'praxis_f'), foodData(at))
     await setDoc(doc(db, 'users', ANA, 'meals', 'praxis_m'), mealData(at))
+    await setDoc(doc(db, 'users', ANA, 'supplements', 'praxis_regimen_creatina'), supplementData(at))
   })
 })
 
@@ -54,13 +56,14 @@ afterAll(async () => {
 const ref = (db, collection, id, owner = ANA) => doc(db, 'users', owner, collection, id)
 
 describe('prefixo praxis_ (migração da Praxis)', () => {
-  test('o app não cria programa, sessão, exercício, alimento nem refeição com id praxis_*', async () => {
+  test('o app não cria programa, sessão, exercício, alimento, refeição nem suplemento com id praxis_*', async () => {
     const db = aluno(env, ANA)
     await assertFails(setDoc(ref(db, 'programs', 'praxis_novo'), newProgram(ANA)))
     await assertFails(setDoc(ref(db, 'sessions', 'praxis_novo'), newSession()))
     await assertFails(setDoc(ref(db, 'exercises', 'praxis_novo'), exerciseData()))
     await assertFails(setDoc(ref(db, 'foods', 'praxis_novo'), foodData()))
     await assertFails(setDoc(ref(db, 'meals', 'praxis_novo'), mealData()))
+    await assertFails(setDoc(ref(db, 'supplements', 'praxis_novo'), supplementData()))
     // O personal também não.
     await assertFails(setDoc(ref(personal(env, JOAO), 'programs', 'praxis_novo'), newProgram(JOAO)))
   })
@@ -72,6 +75,7 @@ describe('prefixo praxis_ (migração da Praxis)', () => {
     await assertSucceeds(setDoc(ref(db, 'exercises', 'e9'), exerciseData()))
     await assertSucceeds(setDoc(ref(db, 'foods', 'bc-7891000100103'), foodData({ barcode: '7891000100103', source: 'off' })))
     await assertSucceeds(setDoc(ref(db, 'meals', 'm9'), mealData()))
+    await assertSucceeds(setDoc(ref(db, 'supplements', 's9'), supplementData()))
     await assertSucceeds(setDoc(ref(personal(env, JOAO), 'programs', 'p10'), newProgram(JOAO, { active: false })))
   })
 
@@ -82,12 +86,14 @@ describe('prefixo praxis_ (migração da Praxis)', () => {
     await assertSucceeds(updateDoc(ref(db, 'exercises', 'praxis_e'), { name: 'Remada na máquina nova', updatedAt: serverTimestamp() }))
     await assertSucceeds(updateDoc(ref(db, 'foods', 'praxis_f'), { favorite: true, updatedAt: serverTimestamp() }))
     await assertSucceeds(updateDoc(ref(db, 'meals', 'praxis_m'), { name: 'Café de sempre', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(ref(db, 'supplements', 'praxis_regimen_creatina'), { active: false, updatedAt: serverTimestamp() }))
     for (const [collection, id] of [
       ['programs', 'praxis_p'],
       ['sessions', 'praxis_s'],
       ['exercises', 'praxis_e'],
       ['foods', 'praxis_f'],
       ['meals', 'praxis_m'],
+      ['supplements', 'praxis_regimen_creatina'],
     ]) {
       await assertSucceeds(deleteDoc(ref(db, collection, id)))
     }

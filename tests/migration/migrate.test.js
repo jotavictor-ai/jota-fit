@@ -7,10 +7,11 @@ import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { assertSucceeds } from '@firebase/rules-unit-testing'
-import { arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { pickActive } from '../../src/lib/program/model.js'
 import { sumTotals } from '../../src/lib/food/totals.js'
 import { windowStart } from '../../src/lib/reports/nutrition.js'
+import { windowStartMonth } from '../../src/lib/supplements/history.js'
 import { localDateKey } from '../../src/lib/training/dates.js'
 import { todayPlan } from '../../src/lib/training/today.js'
 import { createEnv } from '../rules/setup.js'
@@ -22,10 +23,13 @@ const FIXTURE = resolve(ROOT, 'tests/migration/praxis-mini.json')
 const UID = 'joao'
 const NAME = 'João Victor'
 const PROGRAM = 'praxis_14343269-f65e-4cf1-9e51-eda8eff40431'
-const COLLECTIONS = ['programs', 'sessions', 'exercises', 'foods', 'meals', 'foodDays', 'weights', 'exerciseStats', 'stats', 'nutrition']
+const COLLECTIONS = ['programs', 'sessions', 'exercises', 'foods', 'meals', 'foodDays', 'weights', 'exerciseStats', 'stats', 'nutrition', 'supplements', 'supplementDays']
 const past = Timestamp.fromDate(new Date('2026-10-14T21:00:00Z'))
 // A aderência guarda os últimos 120 dias contados de hoje: os dias do recorte (julho de 2026) saem dela com o tempo.
 const inNutritionWindow = (dates) => dates.filter((date) => date >= windowStart(localDateKey(Date.now(), 'America/Fortaleza')))
+// O resumo do regime guarda 12 meses: os meses do recorte (agosto de 2026) também saem dele com o tempo.
+const inSupplementWindow = (months) => months.filter((month) => month >= windowStartMonth(localDateKey(Date.now(), 'America/Fortaleza')))
+const monthsOf = (item) => Object.keys(item?.monthDays ?? {}).sort()
 
 let env
 
@@ -150,6 +154,12 @@ describe('migrate-praxis no emulador', () => {
     // Relatórios e aderência (fase 5) refeitos junto, com as sessões e os dias do app.
     expect(first['stats/reports'].total).toMatchObject({ sessions: 5 })
     expect(Object.keys(first['stats/nutrition']?.days ?? {}).sort()).toEqual(inNutritionWindow(['2026-07-09', '2026-07-20']))
+    // Regime (fase 10): 3 itens (o arquivado fica fora), 4 marcações em 2 dias e o resumo do mês.
+    expect(praxis(first, 'supplements')).toEqual(['supplements/praxis_regimen_cha', 'supplements/praxis_regimen_creatina', 'supplements/praxis_regimen_remedio'])
+    expect(first['supplements/praxis_regimen_remedio']).toMatchObject({ kind: 'medicamento', moment: 'noite', schedule: { type: 'diario' }, active: true })
+    expect(Object.keys(first).filter((path) => path.startsWith('supplementDays/')).sort()).toEqual(['supplementDays/2026-08-21', 'supplementDays/2026-08-22'])
+    expect(Object.keys(first['supplementDays/2026-08-22'].taken).sort()).toEqual(['praxis_regimen_cha', 'praxis_regimen_remedio'])
+    expect(monthsOf(first['stats/supplements']?.items?.praxis_regimen_remedio)).toEqual(inSupplementWindow(['2026-08']))
     await migrate(['--apply'])
     expect(await dump()).toEqual(first)
   })
@@ -177,6 +187,10 @@ describe('migrate-praxis no emulador', () => {
     await assertSucceeds(getDoc(doc(db, 'users', UID, 'nutrition', 'profile')))
     await assertSucceeds(getDocs(collection(db, 'users', UID, 'meals')))
     await assertSucceeds(getDocs(collection(db, 'users', UID, 'foods')))
+    const supplements = await assertSucceeds(getDocs(collection(db, 'users', UID, 'supplements')))
+    expect(supplements.docs.map((snap) => snap.data().name).sort()).toEqual(['Chá calmante', 'Creatina', 'Remédio de uso contínuo'])
+    await assertSucceeds(getDoc(doc(db, 'users', UID, 'supplementDays', '2026-08-21')))
+    await assertSucceeds(getDoc(doc(db, 'users', UID, 'stats', 'supplements')))
   })
 
   test('cada documento gravado passa nas regras de escrita do app (regravado pelo dono)', async () => {
@@ -185,7 +199,7 @@ describe('migrate-praxis no emulador', () => {
     const db = owner()
     for (const path of Object.keys(written)) {
       const [name, id] = path.split('/')
-      if (!path.includes('praxis_') && !['foodDays', 'weights', 'exerciseStats', 'stats', 'nutrition'].includes(name)) continue
+      if (!path.includes('praxis_') && !['foodDays', 'weights', 'exerciseStats', 'stats', 'nutrition', 'supplementDays'].includes(name)) continue
       const ref = doc(db, 'users', UID, name, id)
       const data = (await getDoc(ref)).data()
       await assertSucceeds(setDoc(ref, { ...data, updatedAt: serverTimestamp() }))
@@ -208,6 +222,13 @@ describe('migrate-praxis no emulador', () => {
     const program = doc(db, 'users', UID, 'programs', PROGRAM)
     await assertSucceeds(updateDoc(program, { name: 'PPL (bloco 2)', updatedAt: serverTimestamp() }))
     await assertSucceeds(deleteDoc(session))
+    // Marcar hoje um item migrado, como o Hoje faz: o dia e o resumo por delta, no mesmo batch.
+    const today = localDateKey(Date.now(), 'America/Fortaleza')
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'users', UID, 'supplementDays', today), { date: today, taken: { praxis_regimen_creatina: { at: Date.now() } }, updatedAt: serverTimestamp() }, { merge: true })
+    batch.set(doc(db, 'users', UID, 'stats', 'supplements'), { items: { praxis_regimen_creatina: { monthDays: { [today.slice(0, 7)]: arrayUnion(today.slice(8)) } } }, updatedAt: serverTimestamp() }, { merge: true })
+    await assertSucceeds(batch.commit())
+    await assertSucceeds(updateDoc(doc(db, 'users', UID, 'supplements', 'praxis_regimen_cha'), { active: true, updatedAt: serverTimestamp() }))
   })
 
   test('--undo apaga só os praxis_*, devolve os dias e os resumos ao que o app tinha', async () => {
@@ -225,12 +246,48 @@ describe('migrate-praxis no emulador', () => {
     expect(Object.keys(after['stats/nutrition']?.days ?? {})).toEqual(inNutritionWindow(['2026-07-09']))
     expect(after['exerciseStats/dumbbell-lateral-raise']).toMatchObject({ count: 1 })
     expect(after['exerciseStats/front-lever-press']).toBeUndefined()
+    // Regime: itens e marcações praxis_* saem; o resumo fica vazio (o app não tinha nada).
+    expect(praxis(after, 'supplements')).toEqual([])
+    expect(Object.keys(after).filter((path) => path.startsWith('supplementDays/'))).toEqual([])
+    expect(after['stats/supplements']).toEqual({ items: {} })
     // Sem prefixo: peso e meta ficam (o relatório avisa).
     expect(after['weights/2026-07-09']).toBeTruthy()
     expect(after['nutrition/profile']).toBeTruthy()
     // E dá para migrar de novo depois do undo.
     await migrate(['--apply'])
     expect(praxis(await dump(), 'sessions')).toHaveLength(4)
+  })
+})
+
+describe('--only regime (trazer o regime para quem já migrou o resto)', () => {
+  test('grava e desfaz só o regime: o programa editado no app depois da primeira rodada fica', async () => {
+    await migrate(['--apply'])
+    // Depois da primeira rodada, o João editou o programa migrado no app (e o regime ainda não existia).
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await updateDoc(doc(db, 'users', UID, 'programs', PROGRAM), { name: 'PPL editado no app' })
+      for (const id of ['praxis_regimen_creatina', 'praxis_regimen_remedio', 'praxis_regimen_cha']) await deleteDoc(doc(db, 'users', UID, 'supplements', id))
+      for (const date of ['2026-08-21', '2026-08-22']) await deleteDoc(doc(db, 'users', UID, 'supplementDays', date))
+      await deleteDoc(doc(db, 'users', UID, 'stats', 'supplements'))
+    })
+    const before = await dump()
+    const dry = await migrate(['--only', 'regime'])
+    expect(dry).toContain('só o regime')
+    expect(await dump()).toEqual(before)
+    await migrate(['--apply', '--only', 'regime'])
+    const after = await dump()
+    expect(after[`programs/${PROGRAM}`].name).toBe('PPL editado no app')
+    expect(praxis(after, 'supplements')).toHaveLength(3)
+    expect(Object.keys(after).filter((path) => path.startsWith('supplementDays/'))).toHaveLength(2)
+    const regime = (path) => /^(supplements|supplementDays)\//.test(path) || path === 'stats/supplements'
+    for (const path of Object.keys(before)) if (!regime(path)) expect(after[path]).toEqual(before[path])
+    // E o undo só do regime tira só ele.
+    await migrate(['--undo', '--only', 'regime'])
+    const undone = await dump()
+    expect(praxis(undone, 'supplements')).toEqual([])
+    expect(Object.keys(undone).filter((path) => path.startsWith('supplementDays/'))).toEqual([])
+    expect(undone[`programs/${PROGRAM}`].name).toBe('PPL editado no app')
+    expect(praxis(undone, 'sessions')).toHaveLength(4)
   })
 })
 
@@ -259,6 +316,11 @@ describe.skipIf(!EXPORT || !existsSync(EXPORT))('export inteiro da Praxis', () =
     expect(praxis(first, 'meals')).toHaveLength(source.food_meals.filter((meal) => meal.status === 'active').length)
     const program = { id: programs[0].split('/')[1], ...first[programs[0]] }
     expect(todayPlan({ program, stats: first['stats/training'], activeSession: null, today: '2026-10-15' }).day.name).toBe('Legs — Principal')
+    // Regime: 5 itens → 5, 12 marcações → 12.
+    expect(praxis(first, 'supplements')).toHaveLength(source.nutrition_regimen_items.length)
+    const markDays = Object.keys(first).filter((path) => path.startsWith('supplementDays/'))
+    expect(markDays).toHaveLength(new Set(source.nutrition_regimen_logs.map((log) => log.date)).size)
+    expect(markDays.reduce((sum, path) => sum + Object.keys(first[path].taken).length, 0)).toBe(source.nutrition_regimen_logs.filter((log) => log.taken === 1).length)
     await migrate(['--apply'], EXPORT)
     expect(await dump()).toEqual(first)
   }, 60_000)

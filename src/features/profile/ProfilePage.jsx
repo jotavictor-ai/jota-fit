@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, ClipboardList, LogOut, Smartphone, UserRoundX } from 'lucide-react'
+import { ChevronRight, ClipboardList, LogOut, Pill, Smartphone, UserRoundX } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { signOut } from '@/features/auth/actions'
 import { useIntake } from '@/features/intake/queries'
 import { keys, useMyCoaches, useStudents } from '@/features/students/queries'
+import { useSupplements } from '@/features/supplements/queries'
 import { removeLink } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
 import { STEPS, readDraft, remainingSteps } from '@/lib/intake/model'
@@ -134,9 +135,20 @@ function rowIcon(Icon) {
   )
 }
 
-// "Minha ficha" (com o estado dela) e "Como instalar no celular".
+// "3 ativos · 1 pausado", ou o convite quando não há nenhum.
+function supplementsStatus(query) {
+  if (query.isError) return 'Abre quando houver conexão'
+  if (!query.data) return null
+  const active = query.data.filter((item) => item.active).length
+  const paused = query.data.length - active
+  if (!query.data.length) return 'O que você toma, com o check do dia'
+  return [active ? `${active} ${active === 1 ? 'ativo' : 'ativos'}` : null, paused ? `${paused} ${paused === 1 ? 'pausado' : 'pausados'}` : null].filter(Boolean).join(' · ')
+}
+
+// "Minha ficha" (com o estado dela), "Suplementos e remédios" e "Como instalar no celular".
 function MoreSection({ uid }) {
   const intake = useIntake(uid)
+  const supplements = useSupplements(uid)
   const [installing, setInstalling] = useState(false)
   const [left] = useState(() => remainingSteps(readDraft(globalThis.localStorage, uid) ?? {}))
 
@@ -154,6 +166,16 @@ function MoreSection({ uid }) {
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Minha ficha</span>
               <span className={cn('block text-[13px]', intake.isSuccess && !intake.data ? 'text-primary' : 'text-muted-foreground')}>{status}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
+        </li>
+        <li>
+          <Link to="/suplementos" state={{ from: '/perfil' }} className={ROW}>
+            {rowIcon(Pill)}
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Suplementos e remédios</span>
+              <span className="block text-[13px] text-muted-foreground">{supplementsStatus(supplements) ?? <Spinner className="size-4" />}</span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>

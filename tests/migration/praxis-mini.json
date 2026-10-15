@@ -110,10 +110,18 @@
     {"id":"w-1","date":"2026-07-09","weight_kg":80,"note":"","created_at":"2026-07-09 18:57:40"}
   ],
   "nutrition_regimen_items": [
-    {"id":"regimen_creatina","kind":"supplement","name":"Creatina","dose_label":"5 g","timing":"morning","frequency":"daily","notes":"","sort_order":0,"status":"active","created_at":"2026-08-13 16:47:34","updated_at":"2026-08-13 16:47:34"}
+    {"id":"regimen_creatina","kind":"supplement","name":"Creatina","dose_label":"5 g","timing":"morning","frequency":"daily","notes":"","sort_order":0,"status":"active","created_at":"2026-08-13 16:47:34","updated_at":"2026-08-13 16:47:34"},
+    {"id":"regimen_remedio","kind":"medication","name":"Remédio de uso contínuo","dose_label":"dose do médico","timing":"night","frequency":"daily","notes":"Não pular sem falar com o médico.","sort_order":1,"status":"active","created_at":"2026-08-13 16:47:34","updated_at":"2026-08-13 16:47:34"},
+    {"id":"regimen_cha","kind":"supplement","name":"Chá calmante","dose_label":"","timing":"afternoon","frequency":"as_needed","notes":"","sort_order":2,"status":"paused","created_at":"2026-08-14 10:00:00","updated_at":"2026-08-14 10:00:00"},
+    {"id":"regimen_antigo","kind":"supplement","name":"Termogênico","dose_label":"1 dose","timing":"morning","frequency":"daily","notes":"","sort_order":3,"status":"archived","created_at":"2026-07-01 10:00:00","updated_at":"2026-08-01 10:00:00"}
   ],
   "nutrition_regimen_logs": [
-    {"id":"rl-1","item_id":"regimen_creatina","date":"2026-08-21","taken":1,"note":"","created_at":"2026-08-21 22:14:36"}
+    {"id":"rl-1","item_id":"regimen_creatina","date":"2026-08-21","taken":1,"note":"","created_at":"2026-08-21 22:14:36"},
+    {"id":"rl-2","item_id":"regimen_remedio","date":"2026-08-21","taken":1,"note":"","created_at":"2026-08-21 23:05:00"},
+    {"id":"rl-3","item_id":"regimen_creatina","date":"2026-08-22","taken":0,"note":"","created_at":"2026-08-22 12:00:00"},
+    {"id":"rl-4","item_id":"regimen_antigo","date":"2026-08-22","taken":1,"note":"","created_at":"2026-08-22 12:01:00"},
+    {"id":"rl-5","item_id":"regimen_remedio","date":"2026-08-22","taken":1,"note":"","created_at":"2026-08-22 22:40:00"},
+    {"id":"rl-6","item_id":"regimen_cha","date":"2026-08-22","taken":1,"note":"noite difícil","created_at":"2026-08-22 23:50:00"}
   ],
   "nutrition_water_logs": []
 }

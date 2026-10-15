@@ -97,13 +97,15 @@ export function useDayActions(uid, date) {
         const before = (await queryClient.ensureQueryData(foodDayQuery(queryClient, uid, date))) ?? emptyDay(date)
         const { next, commit } = prepare(before)
         if (next) setDay(next)
-        return commit
+        // Num objeto: a promessa devolvida direto seria adotada e a fila esperaria o servidor (sem internet, o
+        // segundo toque só apareceria quando a rede voltasse).
+        return { commit }
       })
       queues.set(
         id,
         job.catch(() => {}),
       )
-      return job.then((commit) =>
+      return job.then(({ commit }) =>
         commit
           ? settleWrite(commit, { onLateError: resync }).catch((error) => {
               resync()

@@ -7,6 +7,7 @@ import { IntakeCard } from '@/features/intake/IntakeCard'
 import { useMyCoaches } from '@/features/students/queries'
 import { firstName, greeting, todayLabel } from '@/lib/utils'
 import { TodayFood } from '@/features/food/TodayFood'
+import { TodaySupplements } from '@/features/supplements/TodaySupplements'
 import { TodayTraining } from './TodayTraining'
 
 export function TodayPage() {
@@ -28,7 +29,14 @@ export function TodayPage() {
       <PageHeader title={name ? `${greeting()}, ${name}` : greeting()} subtitle={todayLabel()} />
       {flash && <Notice onClose={() => setFlash(null)}>{flash}</Notice>}
       <IntakeCard uid={user.uid} coachName={firstName(coach?.personalName)} />
-      <TodayTraining between={<TodayFood />} />
+      <TodayTraining
+        between={
+          <>
+            <TodayFood />
+            <TodaySupplements />
+          </>
+        }
+      />
     </>
   )
 }

@@ -6,7 +6,7 @@ App de treino, calistenia, dieta e evolução para quem treina, com ou sem perso
 - Stack: Vite + React 19 + Tailwind 3 + shadcn (PWA), Firebase (Auth + Firestore em `southamerica-east1`, projeto `jota-fitnessapp`), publicado no Firebase Hosting em https://jota-fit.web.app (`scripts/deploy-hosting.sh`). A Vercel só redireciona para lá e fica para rotas `/api`.
 - Segredos fora do repositório: `/root/.hermes/secrets/` e variáveis da Vercel (`FIREBASE_SERVICE_ACCOUNT_B64`). A config web (`VITE_FIREBASE_*`) é pública por natureza, mas também não entra no git.
 
-Status: fases 0 a 6 prontas: login, convite de aluno, biblioteca com mapa muscular, programa e editor, treino registrado (sessão com descanso, resumo, histórico e progresso), alimentação (diário por refeição, busca, recentes, refeições salvas, texto livre, código de barras pelo Open Food Facts, macros contra a meta, água, peso e metas pelo personal), tudo funcionando sem internet; migração dos dados do João da Praxis (`scripts/migrate-praxis.mjs`); relatórios (`/progresso`: Treino · Músculos · Corpo · Dieta por Semana · Mês · Geral, marcos no Hoje, melhor resultado por exercício) e o painel do personal em `/alunos` (a semana de cada aluno, quem sumiu). Fase 9: login do Google no iPhone pelo próprio domínio e entrada aberta a qualquer pessoa (ver "Login do Google": a URI do cliente OAuth vem antes do deploy).
+Status: fases 0 a 6 prontas: login, convite de aluno, biblioteca com mapa muscular, programa e editor, treino registrado (sessão com descanso, resumo, histórico e progresso), alimentação (diário por refeição, busca, recentes, refeições salvas, texto livre, código de barras pelo Open Food Facts, macros contra a meta, água, peso e metas pelo personal), tudo funcionando sem internet; migração dos dados do João da Praxis (`scripts/migrate-praxis.mjs`); relatórios (`/progresso`: Treino · Músculos · Corpo · Dieta por Semana · Mês · Geral, marcos no Hoje, melhor resultado por exercício) e o painel do personal em `/alunos` (a semana de cada aluno, quem sumiu). Fase 9: login do Google no iPhone pelo próprio domínio e entrada aberta a qualquer pessoa (ver "Login do Google": a URI do cliente OAuth vem antes do deploy). Fase 10: suplementos e remédios com o check do dia no Hoje, lista, histórico por item, adesão da semana para o personal e a migração do regime da Praxis (ver "Suplementos e remédios").
 
 ## Rodar
 
@@ -32,7 +32,7 @@ Sem projeto real, com emuladores: `firebase emulators:start --project demo-jotaf
 
 ## Migração da Praxis (fase 6)
 
-`scripts/migrate-praxis.mjs` leva os dados do João (export JSON da SQLite da Praxis) para o Firestore com as mesmas funções do app (`src/lib/migration/praxis.js`): programa ativo, sessões concluídas (recordes recalculados em ordem), `exerciseStats`, `stats/training`, `stats/reports`, alimentos, refeições salvas, dias de comida, `stats/nutrition`, meta, peso e `stats/body` (o `--undo` refaz os mesmos resumos com o que sobra).
+`scripts/migrate-praxis.mjs` leva os dados do João (export JSON da SQLite da Praxis) para o Firestore com as mesmas funções do app (`src/lib/migration/praxis.js`): programa ativo, sessões concluídas (recordes recalculados em ordem), `exerciseStats`, `stats/training`, `stats/reports`, alimentos, refeições salvas, dias de comida, `stats/nutrition`, meta, peso, `stats/body` e o regime (`supplements/praxis_*`, as marcações em `supplementDays` e `stats/supplements`); o `--undo` refaz os mesmos resumos com o que sobra.
 
 ```bash
 # 1. Conferir (padrão: não grava nada)
@@ -43,7 +43,24 @@ GOOGLE_APPLICATION_CREDENTIALS=/caminho/da/chave.json node scripts/migrate-praxi
 GOOGLE_APPLICATION_CREDENTIALS=/caminho/da/chave.json node scripts/migrate-praxis.mjs --email joaovs.goncalves1@gmail.com --undo
 ```
 
+**Regime (fase 10) em quem já migrou o resto** (o João, em produção): `--only regime` grava (ou desfaz) só `supplements/praxis_*`, as marcações em `supplementDays` e `stats/supplements`. Rodar o `--apply` inteiro de novo regravaria programa, sessões e comida e desfaria o que foi editado no app desde a primeira rodada.
+
+```bash
+GOOGLE_APPLICATION_CREDENTIALS=/caminho/da/chave.json node scripts/migrate-praxis.mjs --input praxis-export.json --email joaovs.goncalves1@gmail.com --only regime
+GOOGLE_APPLICATION_CREDENTIALS=/caminho/da/chave.json node scripts/migrate-praxis.mjs --input praxis-export.json --email joaovs.goncalves1@gmail.com --only regime --apply
+```
+
 `--emulator` usa os emuladores (`FIRESTORE_EMULATOR_HOST`, projeto `demo-jotafit`). Ficam de fora as sessões abandonadas, a em andamento e o teste "smoke" (`--include-smoke` inclui); a meta que já existir no app fica (`--replace-profile` troca). Documento do app (dias, resumos, peso, meta) só é gravado se não mudou desde a leitura: se o app gravar no meio, o lote falha inteiro e basta rodar de novo. As regras reservam o prefixo `praxis_`: o app nunca cria um, então o `--undo` não alcança nada que o app gravou.
+
+## Suplementos e remédios (fase 10)
+
+O Hoje mostra os itens previstos para o dia por momento (manhã, noite...), com o check de 1 toque, o "3 de 5" e "Desfazer"; os "quando precisar" ficam numa linha à parte. `/suplementos` (pelo card e pelo Perfil) tem as abas Hoje · Todos: cadastrar e editar em folha (tipo, nome, dose em texto, momento, todo dia / dias da semana / quando precisar, observação), pausar, ordenar e excluir com confirmação. `/suplementos/:id` mostra a sequência, o % do mês, a última vez e o calendário, que também marca um dia que passou. O personal com vínculo ativo vê, no Resumo do aluno, a adesão da semana (só leitura). Remédio tem tom neutro e o aviso "Siga a orientação do seu médico."; o app não sugere dose.
+
+- `users/{uid}/supplements/{id}`: `{ kind, name, dose, moment, schedule: { type, days? }, note, active, order, createdAt, updatedAt }`. Dias da semana: 0 = segunda ... 6 = domingo (o mesmo `weekdayIndex` do resto do app).
+- `users/{uid}/supplementDays/{YYYY-MM-DD}`: `{ date, taken: { itemId: { at } } }`, 1 leitura para o Hoje.
+- `users/{uid}/stats/supplements`: `{ items: { itemId: { monthDays: { 'YYYY-MM': ['DD'] } } } }`, os últimos 12 meses. **Escolha:** o agregado, e não a consulta dos dias do mês: o histórico do item e o card do personal leem 1 documento (a consulta leria até 31 por mês, 7 por aluno no painel). O agregado não tem `last` (a última vez sai do próprio calendário) para que marcar e desmarcar sejam deltas puros: no mesmo batch, merge só na chave do item no dia e `arrayUnion`/`arrayRemove` no dia do mês. Sem internet e sem cópia do resumo, a marcação grava do mesmo jeito; com dois aparelhos, uma não apaga a outra. Os meses que saem da janela são tirados quando o aparelho conhece o resumo (ou às cegas, os 3 que acabaram de sair do próprio item).
+- Regras (`firestore.rules`): só o dono escreve, o personal com vínculo ativo lê; chaves fechadas, enums, nome até 80, dose até 60, observação até 140, até 60 marcações no dia e 60 itens no resumo, `updatedAt` do servidor; `taken` e `items` podem faltar (desmarcar num dia que o servidor ainda não tem cria o documento sem o mapa). Id `praxis_*` só pela migração.
+- **Publicar: regras antes do app.** As regras de hoje recusam `stats/supplements`, e o check grava os dois no mesmo batch.
 
 ## Relatórios e painel do personal (fase 5)
 
@@ -86,7 +103,9 @@ A pessoa precisa ter entrado no app uma vez; o papel vale no próximo token (sai
 - `src/lib/training`: treino registrado. Funções puras e testadas (datas locais e semana ISO, e1RM e recordes, pré-preenchimento, ordem do bi-set, descanso por timestamp, resumos `exerciseStats` e `stats/training`, rotação do dia) + `store.js` (Firestore) e `service.js` (concluir, editar e excluir num batch só; resumo pendente quando conclui sem internet e sem cópia no aparelho)
 - `src/features/training/session`: tela da sessão (séries, descanso em tela própria com vibração e bip por WebAudio, wake lock)
 - `src/lib/food`: alimentação. Funções puras e testadas (porção × gramas com a base guardada no item, totais, sugestão de metas, texto livre, Open Food Facts, tendência e ritmo do peso, copiar ontem, refeição salva, recentes, busca com apelidos) + `store.js` (Firestore: o dia só muda por deltas, `arrayUnion`/`arrayRemove` + `increment`, que não se apagam na fila offline nem com dois aparelhos) e `service.js` (peso + `stats/body` num batch, código de barras com cache)
-- `src/lib/migration`: migração da Praxis (fase 6), funções puras testadas com um recorte do export (`tests/migration/praxis-mini.json`)
+- `src/lib/migration`: migração da Praxis (fase 6, regime na fase 10), funções puras testadas com um recorte do export (`tests/migration/praxis-mini.json`)
+- `src/lib/supplements`: suplementos e remédios (fase 10), funções puras e testadas: itens do dia por frequência e dia da semana, grupos por momento, marcar e desfazer, ordem (`model.js`), o resumo por deltas, calendário, sequência, % do mês e a semana do personal (`history.js`) + `store.js` (Firestore)
+- `src/features/supplements`: o card do Hoje, `/suplementos`, `/suplementos/:id`, a folha de cadastro e o card do personal
 - `src/lib/reports`: relatórios (fase 5), funções puras e testadas: períodos e séries por músculo (`training.js`), aderência da dieta (`nutrition.js`), peso no período (`body.js`), painel do personal (`panel.js`), marcos (`milestones.js`) e o recálculo usado pelo script (`rebuild.js`)
 - `src/features/progress`: `/progresso` (abas, período, calendário do mês, gráficos em SVG próprio, mapa de calor muscular) e o card de marco do Hoje; os mesmos relatórios aparecem só leitura em `/alunos/:alunoId`
 - `src/features/food`: Comida, Adicionar (abas, busca, código de barras com `BarcodeDetector` ou `@zxing/browser` sob demanda), Escrever o que comi, Metas (do aluno e pelo personal), Peso e os cards do Hoje

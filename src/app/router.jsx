@@ -20,9 +20,10 @@ import { SummaryPage } from '@/features/training/SummaryPage'
 import { TrainingPage } from '@/features/training/TrainingPage'
 
 // Telas pesadas que não são a primeira (editor, relatórios, busca de comida com código de barras, metas,
-// ficha, painel do personal) vêm em arquivo próprio, carregado na hora de abrir: o Hoje abre com menos
-// JavaScript. O service worker guarda todos os arquivos, então abrem sem internet também. O treino do dia
-// (sessão, resumo) fica no arquivo principal de propósito: é o que a academia sem sinal não pode esperar.
+// ficha, painel do personal, lista e histórico dos suplementos) vêm em arquivo próprio, carregado na hora de
+// abrir: o Hoje abre com menos JavaScript. O service worker guarda todos os arquivos, então abrem sem internet
+// também. O treino do dia (sessão, resumo) e o check dos suplementos no Hoje ficam no arquivo principal de
+// propósito: é o que a academia sem sinal não pode esperar.
 const lazyPage = (load, name) => async () => ({ Component: (await load())[name] })
 
 const IntakePage = lazyPage(() => import('@/features/intake/IntakePage'), 'IntakePage')
@@ -33,6 +34,8 @@ const StudentPage = lazyPage(() => import('@/features/students/StudentPage'), 'S
 const AddFoodPage = lazyPage(() => import('@/features/food/AddFoodPage'), 'AddFoodPage')
 const WriteFoodPage = lazyPage(() => import('@/features/food/WriteFoodPage'), 'WriteFoodPage')
 const GoalsPage = lazyPage(() => import('@/features/food/GoalsPage'), 'GoalsPage')
+const SupplementsPage = lazyPage(() => import('@/features/supplements/SupplementsPage'), 'SupplementsPage')
+const SupplementPage = lazyPage(() => import('@/features/supplements/SupplementPage'), 'SupplementPage')
 
 export const router = createBrowserRouter([
   {
@@ -72,6 +75,8 @@ export const router = createBrowserRouter([
                   { path: 'comida/escrever', lazy: WriteFoodPage, handle: { focused: true } },
                   { path: 'comida/metas', lazy: GoalsPage, handle: { focused: true } },
                   { path: 'peso', element: <WeightPage /> },
+                  { path: 'suplementos', lazy: SupplementsPage },
+                  { path: 'suplementos/:itemId', lazy: SupplementPage },
                   { path: 'progresso', lazy: ProgressPage },
                   { path: 'perfil', element: <ProfilePage /> },
                   {

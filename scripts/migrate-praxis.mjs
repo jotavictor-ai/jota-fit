@@ -4,13 +4,17 @@
 //
 // Uso: node scripts/migrate-praxis.mjs --input <export.json> (--uid <uid> | --email <email>)
 //        [--dry-run | --apply | --undo] [--emulator] [--project <id>] [--include-smoke] [--replace-profile]
+//        [--only regime]
 //
 //   --dry-run (padrão)  lê o destino, calcula e imprime o relatório. Não grava nada.
 //   --apply             grava (lotes de até 400). Idempotente: ids praxis_<id da Praxis>.
-//   --undo              apaga só os documentos praxis_* (e os itens praxis_* dos dias) e refaz os resumos.
+//   --undo              apaga só os documentos praxis_* (e os itens e marcações praxis_* dos dias) e refaz os resumos.
 //   --emulator          FIRESTORE_EMULATOR_HOST (padrão 127.0.0.1:8080), projeto demo-jotafit.
 //   --include-smoke     migra também a sessão de teste "smoke" da A.N.A. (fica de fora por padrão).
 //   --replace-profile   troca a meta que já existe no app pela da Praxis (por padrão a do app fica).
+//   --only regime       só suplementos, remédios e marcações (supplements, supplementDays, stats/supplements),
+//                       com --dry-run, --apply ou --undo. Para quem já migrou o resto: regravar programa,
+//                       sessões e comida desfaria o que foi editado no app desde a primeira rodada.
 //
 // Credencial (fora do emulador): FIREBASE_SERVICE_ACCOUNT_B64 ou GOOGLE_APPLICATION_CREDENTIALS, como
 // scripts/set-role.mjs. Sem credencial, o dry-run calcula só pelo export (sem conferir o destino).
@@ -20,7 +24,7 @@ import { cert, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { CURATED } from '../src/lib/catalog/aliases.js'
-import { planMigration, planUndo } from '../src/lib/migration/praxis.js'
+import { planMigration, planUndo, regimeOnly } from '../src/lib/migration/praxis.js'
 import { formatDayMonth } from '../src/lib/training/dates.js'
 import { nextDay } from '../src/lib/training/today.js'
 
@@ -42,7 +46,7 @@ function parseArgs(argv) {
     else if (arg === '--emulator') args.emulator = true
     else if (arg === '--include-smoke') args.includeSmoke = true
     else if (arg === '--replace-profile') args.replaceProfile = true
-    else if (['--input', '--uid', '--email', '--project'].includes(arg)) {
+    else if (['--input', '--uid', '--email', '--project', '--only'].includes(arg)) {
       const value = argv[i + 1]
       if (!value || value.startsWith('--')) fail(`${arg} precisa de um valor.`)
       args[arg.slice(2)] = value
@@ -50,8 +54,9 @@ function parseArgs(argv) {
     } else fail(`argumento desconhecido: ${arg}`)
   }
   if (chosen.length > 1) fail('escolha um só: --dry-run, --apply ou --undo.')
+  if (args.only && args.only !== 'regime') fail('--only aceita só "regime".')
   if (chosen.length) args.mode = chosen[0]
-  if (!args.input && args.mode !== 'undo') fail('uso: node scripts/migrate-praxis.mjs --input <export.json> (--uid <uid> | --email <email>) [--dry-run | --apply | --undo] [--emulator]')
+  if (!args.input && args.mode !== 'undo') fail('uso: node scripts/migrate-praxis.mjs --input <export.json> (--uid <uid> | --email <email>) [--dry-run | --apply | --undo] [--emulator] [--only regime]')
   if (!args.uid && !args.email) fail('diga de quem são os dados: --uid <uid> ou --email <email>.')
   return args
 }
@@ -104,7 +109,7 @@ async function readExisting(db, uid) {
   const user = db.doc(`users/${uid}`)
   const all = (name) => user.collection(name).get()
   const ids = (name) => user.collection(name).select().get()
-  const [profileDoc, programs, sessions, exercises, foods, meals, days, weights, exerciseStats, training, body, nutrition, reports, nutritionStats] = await Promise.all([
+  const [profileDoc, programs, sessions, exercises, foods, meals, days, weights, exerciseStats, training, body, nutrition, reports, nutritionStats, supplements, supplementDays, supplementStats] = await Promise.all([
     user.get(),
     all('programs'),
     all('sessions'),
@@ -119,17 +124,22 @@ async function readExisting(db, uid) {
     user.collection('nutrition').doc('profile').get(),
     user.collection('stats').doc('reports').get(),
     user.collection('stats').doc('nutrition').get(),
+    ids('supplements'),
+    all('supplementDays'),
+    user.collection('stats').doc('supplements').get(),
   ])
   const versions = new Map()
   const track = (path, snap) => snap.exists && versions.set(path, snap.updateTime)
   for (const snap of days.docs) track(`foodDays/${snap.id}`, snap)
   for (const snap of weights.docs) track(`weights/${snap.id}`, snap)
   for (const snap of exerciseStats.docs) track(`exerciseStats/${snap.id}`, snap)
+  for (const snap of supplementDays.docs) track(`supplementDays/${snap.id}`, snap)
   track('stats/training', training)
   track('stats/body', body)
   track('nutrition/profile', nutrition)
   track('stats/reports', reports)
   track('stats/nutrition', nutritionStats)
+  track('stats/supplements', supplementStats)
   const existing = {
     sessions: sessions.docs.map((snap) => {
       const data = snap.data()
@@ -144,12 +154,15 @@ async function readExisting(db, uid) {
       ['exercises', exercises.docs.map((snap) => snap.id)],
       ['foods', foods.docs.map((snap) => snap.id)],
       ['meals', meals.docs.map((snap) => snap.id)],
+      ['supplements', supplements.docs.map((snap) => snap.id)],
     ]),
     exerciseStatsIds: exerciseStats.docs.map((snap) => snap.id),
     programs: programs.docs.map((snap) => ({ id: snap.id, name: snap.data().name, active: snap.data().active === true, days: (snap.data().days ?? []).length })),
     hasTrainingStats: training.exists,
     hasReportsStats: reports.exists,
     hasNutritionStats: nutritionStats.exists,
+    supplementDays: Object.fromEntries(supplementDays.docs.map((snap) => [snap.id, snap.data()])),
+    hasSupplementStats: supplementStats.exists,
   }
   return { existing, versions, user: profileDoc.exists ? profileDoc.data() : null }
 }
@@ -235,17 +248,52 @@ function foodLines(report) {
     row('peso', weights.source, weights.migrated, `${weights.kept ? `${n(weights.kept)} já existia no app (mantido) · ` : ''}stats/body refeito`),
     row('aderência da dieta', '', report.nutritionDays, 'dias em stats/nutrition (últimos 120), refeito'),
     row('água', report.water, report.water),
-    row('regime e suplementos', report.regimen.items, 0, `${n(report.regimen.logs)} marcações: o app ainda não tem regime`),
   ]
+}
+
+function supplementLines(report) {
+  const { supplements, marks } = report
+  const skipped = supplements.skipped.map((item) => `${item.name} (${item.reason})`)
+  const outMarks = [
+    marks.notTaken ? `${n(marks.notTaken)} "não tomou"` : null,
+    marks.missingItem ? `${plural(marks.missingItem, 'de item que ficou de fora', 'de itens que ficaram de fora')}` : null,
+    marks.invalidDate ? `${n(marks.invalidDate)} com data inválida` : null,
+    marks.repeated ? `${plural(marks.repeated, 'repetida no mesmo dia', 'repetidas no mesmo dia')}` : null,
+  ].filter(Boolean)
+  const lines = [
+    'Suplementos e remédios',
+    row('itens do regime', supplements.source, supplements.migrated, `supplements/praxis_* (${plural(supplements.medications, 'remédio', 'remédios')}, ${plural(supplements.migrated - supplements.medications, 'suplemento', 'suplementos')}; ${n(supplements.asNeeded)} quando precisar, ${plural(supplements.paused, 'pausado', 'pausados')})`),
+    row('marcações', marks.source, marks.marks, `em ${plural(marks.days, 'dia', 'dias')} (supplementDays)${marks.daysMerged ? ` · ${n(marks.daysMerged)} dias já tinham marcação do app` : ''} + stats/supplements refeito (${plural(report.supplementStatsItems, 'item', 'itens')})`),
+  ]
+  if (skipped.length) lines.push(`      fora: ${skipped.join('; ')}`)
+  if (outMarks.length) lines.push(`      marcações fora: ${outMarks.join(' · ')}`)
+  const unknown = [
+    supplements.unknownMoment ? `${n(supplements.unknownMoment)} sem momento conhecido viram "Qualquer hora"` : null,
+    supplements.unknownFrequency ? `${n(supplements.unknownFrequency)} sem frequência conhecida viram "Quando precisar"` : null,
+    supplements.clipped ? `${plural(supplements.clipped, 'item com texto cortado', 'itens com texto cortado')} no limite do app` : null,
+  ].filter(Boolean)
+  if (unknown.length) lines.push(`      ${unknown.join(' · ')}`)
+  return lines
+}
+
+function printWrites(writes) {
+  const counts = writes.reduce((acc, item) => ((acc[item.mode] = (acc[item.mode] ?? 0) + 1), acc), {})
+  console.log(`Gravações: ${n(writes.length)} (${n(counts.set ?? 0)} praxis_*, ${n(counts.guarded ?? 0)} sem prefixo e com guarda, ${n(counts.delete ?? 0)} apagadas) em ${Math.max(1, Math.ceil(writes.length / BATCH_LIMIT))} lote(s) de até ${BATCH_LIMIT}.`)
 }
 
 function printPlan({ args, label, uid, userName, report, writes }) {
   const title = { 'dry-run': 'DRY-RUN (nada foi gravado)', apply: 'APPLY' }[args.mode]
-  console.log(`Migração Praxis → Jota Fit · ${title}`)
+  console.log(`Migração Praxis → Jota Fit · ${title}${args.only ? ' · só o regime' : ''}`)
   console.log(`Origem: ${args.input}`)
   console.log(`Destino: ${label} · users/${uid}${userName ? ` (${userName})` : ''}`)
   console.log('')
-  for (const line of [...trainingLines(report, writes), ...foodLines(report)]) console.log(line)
+  if (args.only) {
+    for (const line of supplementLines(report)) console.log(line)
+    console.log('Só o regime (--only regime): programa, treinos, comida, peso e meta ficam como estão no app.')
+    printWrites(writes)
+    return
+  }
+  for (const line of [...trainingLines(report, writes), ...foodLines(report), ...supplementLines(report)]) console.log(line)
   const lost = [
     `${n(report.program.dayNotes)} notas de dia`,
     `${n(report.sessions.setNotes)} notas de série`,
@@ -259,24 +307,31 @@ function printPlan({ args, label, uid, userName, report, writes }) {
   if (!report.catalogMatches) console.log('Atenção: o catálogo publicado não bate com o export; exercício sem par no catálogo vira exercício próprio.')
   if (report.otherActive.length) console.log(`Atenção: outro programa ativo no app (${report.otherActive.join(', ')}). O app mostra o editado por último: o da Praxis.`)
   if (report.stale) console.log(`Rodada anterior: ${plural(report.stale, 'documento praxis_* que saiu do export é apagado', 'documentos praxis_* que saíram do export são apagados')}.`)
-  const counts = writes.reduce((acc, item) => ((acc[item.mode] = (acc[item.mode] ?? 0) + 1), acc), {})
-  console.log(`Gravações: ${n(writes.length)} (${n(counts.set ?? 0)} praxis_*, ${n(counts.guarded ?? 0)} sem prefixo e com guarda, ${n(counts.delete ?? 0)} apagadas) em ${Math.max(1, Math.ceil(writes.length / BATCH_LIMIT))} lote(s) de até ${BATCH_LIMIT}.`)
+  printWrites(writes)
 }
 
-function printUndo({ label, uid, report, writes }) {
+function printUndo({ args, label, uid, report, writes }) {
   const { counts } = report
-  console.log('Migração Praxis → Jota Fit · UNDO')
+  console.log(`Migração Praxis → Jota Fit · UNDO${args.only ? ' · só o regime' : ''}`)
   console.log(`Destino: ${label} · users/${uid}`)
   console.log('')
+  if (args.only) {
+    console.log(`Apagados (só praxis_*): ${plural(counts.supplements, 'suplemento ou remédio', 'suplementos e remédios')}.`)
+    console.log(`Marcações do regime: ${plural(report.marksRemoved, 'marcação praxis_* tirada', 'marcações praxis_* tiradas')}, ${plural(report.markDaysRemoved, 'dia vazio sai', 'dias vazios saem')}; stats/supplements refeito com o que é do app.`)
+    console.log('Só o regime (--only regime): programa, treinos, comida, peso e meta ficam como estão no app.')
+    return
+  }
   const removed = [
     plural(counts.programs, 'programa', 'programas'),
     plural(counts.sessions, 'sessão', 'sessões'),
     plural(counts.exercises, 'exercício próprio', 'exercícios próprios'),
     plural(counts.foods, 'alimento', 'alimentos'),
     plural(counts.meals, 'refeição', 'refeições'),
+    plural(counts.supplements, 'suplemento ou remédio', 'suplementos e remédios'),
   ]
   console.log(`Apagados (só praxis_*): ${removed.join(', ')}.`)
   console.log(`Dias de comida: ${plural(report.itemsRemoved, 'item praxis_* tirado', 'itens praxis_* tirados')}; ${plural(report.daysChanged, 'dia fica', 'dias ficam')} com os itens do app, ${plural(report.daysRemoved, 'dia vazio sai', 'dias vazios saem')}.`)
+  console.log(`Marcações do regime: ${plural(report.marksRemoved, 'marcação praxis_* tirada', 'marcações praxis_* tiradas')}, ${plural(report.markDaysRemoved, 'dia vazio sai', 'dias vazios saem')}; stats/supplements refeito com o que é do app.`)
   console.log(`Resumos refeitos com ${plural(report.remainingSessions, 'sessão que sobrou', 'sessões que sobraram')}: stats/training, stats/reports, stats/nutrition e ${n(writes.filter((item) => item.path.startsWith('exerciseStats/')).length)} exerciseStats (${n(report.statsRemoved)} apagados).`)
   console.log(`Ficam (sem prefixo praxis_): ${plural(report.keptWeights, 'peso', 'pesos')}, stats/body${report.keptProfile ? ' e a meta (nutrition/profile)' : ''}.`)
 }
@@ -304,8 +359,9 @@ const userName = read.user?.name ?? ''
 const now = Date.now()
 
 if (args.mode === 'undo') {
-  const { writes, report } = planUndo({ existing: read.existing, now })
-  printUndo({ label, uid, report, writes })
+  const plan = planUndo({ existing: read.existing, now })
+  const writes = args.only ? regimeOnly(plan.writes) : plan.writes
+  printUndo({ args, label, uid, report: plan.report, writes })
   try {
     const batches = await commit(db, uid, writes, read.versions)
     console.log(`Feito: ${n(writes.length)} gravações em ${n(batches)} lote(s).`)
@@ -316,7 +372,7 @@ if (args.mode === 'undo') {
   const data = readJson(args.input)
   const catalog = readJson(resolve(ROOT, 'public/catalog/exercises.v1.json')).items
   const foodCatalog = readJson(resolve(ROOT, 'public/catalog/foods.v1.json')).items
-  const { writes, report } = planMigration(data, {
+  const plan = planMigration(data, {
     uid,
     userName,
     catalog,
@@ -327,7 +383,9 @@ if (args.mode === 'undo') {
     includeSmoke: args.includeSmoke,
     replaceProfile: args.replaceProfile,
   })
-  if (db && !userName) fail(`users/${uid} não tem nome: o programa e a meta são assinados com ele.`)
+  const { report } = plan
+  const writes = args.only ? regimeOnly(plan.writes) : plan.writes
+  if (db && !userName && !args.only) fail(`users/${uid} não tem nome: o programa e a meta são assinados com ele.`)
   printPlan({ args, label, uid, userName, report, writes })
   if (args.mode === 'apply') {
     try {

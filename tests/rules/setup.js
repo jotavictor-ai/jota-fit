@@ -513,6 +513,49 @@ export async function seedIntake(env) {
   })
 }
 
+// ---------- suplementos e remédios (fase 10) ----------
+
+// Item como o app grava: tipo, nome, dose em texto, momento do dia, frequência, ativo e a ordem da lista.
+export function supplementData(overrides = {}) {
+  return {
+    kind: 'suplemento',
+    name: 'Creatina',
+    dose: '5 g',
+    moment: 'manha',
+    schedule: { type: 'diario' },
+    note: null,
+    active: true,
+    order: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Marcações de um dia: item -> quando marcou (ms). Um documento por dia.
+export function supplementDayData(date, overrides = {}) {
+  return { date, taken: { s1: { at: 1760522400000 } }, updatedAt: serverTimestamp(), ...overrides }
+}
+
+// stats/supplements: os dias tomados de cada item por mês (12 meses), o que o histórico e o personal leem.
+export function supplementStatsData(overrides = {}) {
+  return { items: { s1: { monthDays: { '2026-10': ['14'] } } }, updatedAt: serverTimestamp(), ...overrides }
+}
+
+// Ana: creatina (s1) e um remédio só em alguns dias (s2); marcou a creatina ontem; o resumo sabe disso.
+export async function seedSupplements(env) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'users', ANA, 'supplements', 's1'), supplementData({ createdAt: past, updatedAt: past }))
+    await setDoc(
+      doc(db, 'users', ANA, 'supplements', 's2'),
+      supplementData({ kind: 'medicamento', name: 'Remédio da pressão', dose: '', moment: 'noite', schedule: { type: 'dias', days: [0, 2, 4] }, order: 1, createdAt: past, updatedAt: past }),
+    )
+    await setDoc(doc(db, 'users', ANA, 'supplementDays', YESTERDAY), supplementDayData(YESTERDAY, { updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'stats', 'supplements'), supplementStatsData({ updatedAt: past }))
+  })
+}
+
 // Ana: dia de ontem com 1 item, alimento próprio, refeição salva, peso, stats/body e meta do João.
 export async function seedFood(env) {
   await env.withSecurityRulesDisabled(async (ctx) => {

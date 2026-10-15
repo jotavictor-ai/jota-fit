@@ -114,7 +114,7 @@ service cloud.firestore {
 
       // Coleções com regra própria abaixo (e nada abaixo delas): a regra genérica não vale para elas.
       function hasOwnRules(collection) {
-        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition', 'intake'];
+        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition', 'intake', 'supplements', 'supplementDays'];
       }
 
       // Dados do aluno (comida, metas...). Qualquer profundidade abaixo da subcoleção.
@@ -302,7 +302,7 @@ service cloud.firestore {
         allow delete: if isOwner(uid);
       }
 
-      // ---------- users/{uid}/stats/{training|body|reports|nutrition} ----------
+      // ---------- users/{uid}/stats/{training|body|reports|nutrition|supplements} ----------
       // training: base do Hoje (rotação, semana, sequência, calendário) e do painel do personal.
       // Fica pequeno de propósito: o painel lê um por aluno. Os relatórios leem stats/reports.
       match /stats/{statsId} {
@@ -388,12 +388,25 @@ service cloud.firestore {
             && data.updatedAt == request.time;
         }
 
+        // stats/supplements (fase 10): item -> { monthDays: { 'YYYY-MM': ['DD', ...] } }, os dias tomados nos
+        // últimos 12 meses. Muda no mesmo batch da marcação, por deltas (arrayUnion/arrayRemove em merge), e
+        // perde a linha do item que é apagado. O histórico do item e o personal leem só este documento.
+        // `items` pode faltar: apagar a linha (deleteField em merge) de quem ainda não tem resumo cria o
+        // documento sem o mapa.
+        function isValidSupplementStats(data) {
+          return data.keys().hasAll(['updatedAt'])
+            && data.keys().hasOnly(['items', 'updatedAt'])
+            && (!('items' in data) || (data.items is map && data.items.size() <= 60))
+            && data.updatedAt == request.time;
+        }
+
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create, update: if isOwner(uid)
           && ((statsId == 'training' && isValidTrainingStats(request.resource.data))
             || (statsId == 'body' && isValidBodyStats(request.resource.data))
             || (statsId == 'reports' && isValidReportsStats(request.resource.data))
-            || (statsId == 'nutrition' && isValidNutritionStats(request.resource.data)));
+            || (statsId == 'nutrition' && isValidNutritionStats(request.resource.data))
+            || (statsId == 'supplements' && isValidSupplementStats(request.resource.data)));
         allow delete: if false;
       }
 
@@ -585,6 +598,71 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create, update: if docId == 'main' && isOwner(uid) && isValidIntake(request.resource.data);
         allow delete: if false;
+      }
+
+      // ---------- users/{uid}/supplements/{supplementId} ----------
+      // Suplemento ou remédio (fase 10): dose em texto (o app não sugere dose), momento do dia, frequência
+      // (todo dia, dias da semana 0 = segunda ... 6 = domingo, ou quando precisar), ativo/pausado e a ordem da
+      // lista. Só o dono escreve; o personal com vínculo ativo lê.
+      match /supplements/{supplementId} {
+        function isValidSchedule(schedule) {
+          return schedule is map
+            && ((schedule.keys().hasOnly(['type'])
+                && schedule.get('type', null) in ['diario', 'quando_precisar'])
+              || (schedule.keys().hasOnly(['type', 'days'])
+                && schedule.get('type', null) == 'dias'
+                && schedule.get('days', null) is list
+                && schedule.days.size() >= 1
+                && schedule.days.size() <= 7
+                && schedule.days.hasOnly([0, 1, 2, 3, 4, 5, 6])
+                && schedule.days.toSet().size() == schedule.days.size()));
+        }
+
+        function isValidSupplement(data) {
+          let note = data.get('note', null);
+          return data.keys().hasAll(['kind', 'name', 'dose', 'moment', 'schedule', 'active', 'order', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['kind', 'name', 'dose', 'moment', 'schedule', 'note', 'active', 'order', 'createdAt', 'updatedAt'])
+            && data.kind in ['suplemento', 'medicamento']
+            && isValidName(data.name, 1)
+            && data.dose is string && data.dose.size() <= 60
+            && data.moment in ['acordar', 'manha', 'almoco', 'tarde', 'pre_treino', 'pos_treino', 'jantar', 'noite', 'livre']
+            && isValidSchedule(data.schedule)
+            && (note == null || (note is string && note.size() >= 1 && note.size() <= 140))
+            && data.active is bool
+            && data.order is int && data.order >= 0 && data.order <= 999
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create: if isOwner(uid)
+          && !isMigrationId(supplementId)
+          && isValidSupplement(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid)
+          && isValidSupplement(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- users/{uid}/supplementDays/{YYYY-MM-DD} ----------
+      // As marcações de um dia: taken = { itemId: { at (ms), note? } }, 1 leitura por dia. Marcar e desmarcar
+      // são merge só na chave do item (com o dia do mês em stats/supplements, no mesmo batch): na fila offline
+      // ou com dois aparelhos, uma marcação nunca apaga a outra. A regra não percorre o mapa: o app limpa cada
+      // marcação antes de gravar. `taken` pode faltar: desmarcar (deleteField em merge) num dia que o servidor
+      // ainda não tem cria o documento sem o mapa. Só o dono escreve; o personal com vínculo ativo lê.
+      match /supplementDays/{dayId} {
+        function isValidSupplementDay(data) {
+          return data.keys().hasAll(['date', 'updatedAt'])
+            && data.keys().hasOnly(['date', 'taken', 'updatedAt'])
+            && isDateKey(dayId)
+            && data.date == dayId
+            && (!('taken' in data) || (data.taken is map && data.taken.size() <= 60))
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create, update: if isOwner(uid) && isValidSupplementDay(request.resource.data);
+        allow delete: if isOwner(uid);
       }
     }
 

@@ -16,13 +16,17 @@ import {
   mapMeals,
   mapProfile,
   mapProgram,
+  mapRegimen,
+  mapRegimenLogs,
   mapSessions,
   mapWeights,
   mealSlotOf,
   mergeDay,
+  mergeSupplementDay,
   parseTime,
   planMigration,
   planUndo,
+  regimeOnly,
   rebuildTraining,
   sessionDoc,
   sessionTiming,
@@ -385,6 +389,13 @@ describe('plano (dry-run e apply)', () => {
     expect(count('meals/')).toBe(2)
     expect(count('foodDays/')).toBe(2)
     expect(count('weights/')).toBe(1)
+    // Regime (fase 10): 3 itens (o arquivado fica de fora) e as marcações em 2 dias, com o resumo.
+    expect(count('supplements/')).toBe(3)
+    expect(count('supplementDays/')).toBe(2)
+    expect(write(first, 'stats/supplements').mode).toBe('guarded')
+    expect(Object.keys(write(first, 'stats/supplements').data.items).sort()).toEqual(['praxis_regimen_cha', 'praxis_regimen_creatina', 'praxis_regimen_remedio'])
+    expect(first.report.supplements).toMatchObject({ source: 4, migrated: 3, medications: 1, asNeeded: 1, paused: 1 })
+    expect(first.report.marks).toMatchObject({ source: 6, marks: 4, days: 2, notTaken: 1, missingItem: 1 })
     expect(write(first, 'nutrition/profile').data.setByName).toBe(NAME)
     expect(write(first, 'stats/training').mode).toBe('guarded')
     expect(write(first, 'stats/body').data.last).toEqual({ date: '2026-07-09', weightKg: 80 })
@@ -399,7 +410,7 @@ describe('plano (dry-run e apply)', () => {
   test('documento praxis_* é regravado; documento do app só com guarda (gravado se ninguém mexeu)', () => {
     const { writes } = plan({})
     for (const item of writes) {
-      const own = /^(programs|sessions|exercises|foods|meals)\//.test(item.path)
+      const own = /^(programs|sessions|exercises|foods|meals|supplements)\//.test(item.path)
       expect(item.mode).toBe(own ? 'set' : 'guarded')
       if (own) expect(item.path.split('/')[1].startsWith('praxis_')).toBe(true)
     }
@@ -448,6 +459,123 @@ describe('plano (dry-run e apply)', () => {
   })
 })
 
+describe('suplementos e remédios (fase 10)', () => {
+  const regimen = () => mapRegimen(data, { now: NOW })
+  // Chaves que firestore.rules aceita num item (sem updatedAt, que o script põe na hora).
+  const SUPPLEMENT_KEYS = ['active', 'createdAt', 'dose', 'kind', 'moment', 'name', 'note', 'order', 'schedule']
+
+  test('itens do regime viram supplements/praxis_<id> no vocabulário do app; arquivado fica de fora', () => {
+    const { items, skipped, report } = regimen()
+    expect(items.map((item) => item.id)).toEqual(['praxis_regimen_creatina', 'praxis_regimen_remedio', 'praxis_regimen_cha'])
+    const [creatina, remedio, cha] = items.map((item) => item.doc)
+    expect(creatina).toEqual({ kind: 'suplemento', name: 'Creatina', dose: '5 g', moment: 'manha', schedule: { type: 'diario' }, note: null, active: true, order: 0, createdAt: new Date('2026-08-13T16:47:34Z') })
+    expect(remedio).toMatchObject({ kind: 'medicamento', dose: 'dose do médico', moment: 'noite', schedule: { type: 'diario' }, note: 'Não pular sem falar com o médico.', order: 1 })
+    expect(cha).toMatchObject({ kind: 'suplemento', dose: '', moment: 'tarde', schedule: { type: 'quando_precisar' }, active: false, order: 2 })
+    for (const item of items) expect(Object.keys(item.doc).sort()).toEqual(SUPPLEMENT_KEYS)
+    expect(skipped).toEqual([{ id: 'regimen_antigo', name: 'Termogênico', reason: 'arquivado' }])
+    expect(report).toMatchObject({ source: 4, migrated: 3, unknownMoment: 0, unknownFrequency: 0, clipped: 0 })
+  })
+
+  test('vocabulário que o app não conhece não inventa previsão; texto longo é cortado; sem nome fica de fora', () => {
+    const rows = {
+      nutrition_regimen_items: [
+        { id: 'x1', kind: 'vitamin', name: 'Vitamina D', dose_label: 'x'.repeat(70), timing: 'brunch', frequency: 'weekly', notes: '', sort_order: null, status: 'active', created_at: null },
+        { id: 'x2', kind: 'supplement', name: '   ', dose_label: '', timing: 'morning', frequency: 'daily', notes: '', sort_order: 1, status: 'active', created_at: null },
+      ],
+    }
+    const { items, skipped, report } = mapRegimen(rows, { now: NOW })
+    expect(items[0].doc).toMatchObject({ kind: 'suplemento', moment: 'livre', schedule: { type: 'quando_precisar' }, order: 0, createdAt: new Date(NOW) })
+    expect(items[0].doc.dose.length).toBeLessThanOrEqual(60)
+    expect(items[0].doc.dose.endsWith('…')).toBe(true)
+    expect(skipped).toEqual([{ id: 'x2', name: '   ', reason: 'sem nome' }])
+    expect(report).toMatchObject({ unknownMoment: 1, unknownFrequency: 1, clipped: 1, migrated: 1 })
+  })
+
+  test('marcações (taken = 1) por dia, com o horário; "não tomou", item de fora e repetida ficam de fora', () => {
+    const { days, report } = mapRegimenLogs(data, { ids: regimen().ids })
+    expect([...days.keys()]).toEqual(['2026-08-21', '2026-08-22'])
+    expect(days.get('2026-08-21')).toEqual({
+      praxis_regimen_creatina: { at: Date.parse('2026-08-21T22:14:36Z') },
+      praxis_regimen_remedio: { at: Date.parse('2026-08-21T23:05:00Z') },
+    })
+    expect(days.get('2026-08-22')).toEqual({
+      praxis_regimen_remedio: { at: Date.parse('2026-08-22T22:40:00Z') },
+      praxis_regimen_cha: { at: Date.parse('2026-08-22T23:50:00Z'), note: 'noite difícil' },
+    })
+    expect(report).toMatchObject({ source: 6, marks: 4, notTaken: 1, missingItem: 1, invalidDate: 0, repeated: 0, days: 2 })
+    const twice = {
+      nutrition_regimen_logs: [
+        { id: 'b', item_id: 'regimen_creatina', date: '2026-08-21', taken: 1, created_at: '2026-08-21 23:00:00' },
+        { id: 'a', item_id: 'regimen_creatina', date: '2026-08-21', taken: 1, created_at: '2026-08-21 09:00:00' },
+        { id: 'c', item_id: 'regimen_creatina', date: '21/08/2026', taken: 1, created_at: null },
+        { id: 'd', item_id: 'regimen_creatina', date: '2026-08-23', taken: 1, created_at: null },
+      ],
+    }
+    const result = mapRegimenLogs(twice, { ids: regimen().ids })
+    expect(result.days.get('2026-08-21')).toEqual({ praxis_regimen_creatina: { at: Date.parse('2026-08-21T09:00:00Z') } })
+    // Sem horário: meio-dia em Fortaleza.
+    expect(result.days.get('2026-08-23')).toEqual({ praxis_regimen_creatina: { at: Date.parse('2026-08-23T15:00:00Z') } })
+    expect(result.report).toMatchObject({ marks: 2, repeated: 1, invalidDate: 1 })
+  })
+
+  test('dia gravado: marcações do app intactas, as da Praxis no lugar das de antes', () => {
+    const before = { date: '2026-08-21', taken: { 's-app': { at: 5 }, praxis_regimen_velho: { at: 1 }, lixo: true } }
+    expect(mergeSupplementDay(before, '2026-08-21', { praxis_regimen_creatina: { at: 2 } })).toEqual({
+      date: '2026-08-21',
+      taken: { 's-app': { at: 5 }, praxis_regimen_creatina: { at: 2 } },
+    })
+    expect(mergeSupplementDay(undefined, '2026-08-22', {})).toEqual({ date: '2026-08-22', taken: {} })
+  })
+
+  test('app no destino: a marcação do app no mesmo dia fica; o resumo traz os itens do app e não ressuscita item apagado', () => {
+    const existing = {
+      ids: { supplements: ['s-app'] },
+      supplementDays: {
+        '2026-08-21': { date: '2026-08-21', taken: { 's-app': { at: 9 } } },
+        '2026-10-14': { date: '2026-10-14', taken: { 's-app': { at: 10 }, 's-apagado': { at: 11 } } },
+      },
+      hasSupplementStats: true,
+    }
+    const result = plan(existing)
+    expect(Object.keys(write(result, 'supplementDays/2026-08-21').data.taken).sort()).toEqual(['praxis_regimen_creatina', 'praxis_regimen_remedio', 's-app'])
+    expect(write(result, 'supplementDays/2026-10-14')).toBeUndefined()
+    const items = write(result, 'stats/supplements').data.items
+    expect(items['s-app']).toEqual({ monthDays: { '2026-08': ['21'], '2026-10': ['14'] } })
+    expect(items['s-apagado']).toBeUndefined()
+    expect(result.report.marks.daysMerged).toBe(1)
+  })
+
+  test('só o regime (--only regime): itens, marcações e o resumo deles; nada de treino, comida, peso ou meta', () => {
+    const paths = regimeOnly(plan({ ids: { supplements: ['praxis_regimen_velho'] } }).writes).map((item) => item.path)
+    expect(paths).toEqual([
+      'supplements/praxis_regimen_creatina',
+      'supplements/praxis_regimen_remedio',
+      'supplements/praxis_regimen_cha',
+      'supplementDays/2026-08-21',
+      'supplementDays/2026-08-22',
+      'stats/supplements',
+      'supplements/praxis_regimen_velho',
+    ])
+    expect(regimeOnly(plan({}).writes).every((item) => /^(supplements|supplementDays)\/|^stats\/supplements$/.test(item.path))).toBe(true)
+  })
+
+  test('rodada anterior: item praxis_* que saiu do export é apagado e as marcações dele saem dos dias', () => {
+    const existing = {
+      ids: { supplements: ['praxis_regimen_velho', 'praxis_regimen_creatina', 's-app'] },
+      supplementDays: {
+        '2026-08-30': { date: '2026-08-30', taken: { praxis_regimen_velho: { at: 1 } } },
+        '2026-08-31': { date: '2026-08-31', taken: { praxis_regimen_velho: { at: 2 }, 's-app': { at: 3 } } },
+      },
+    }
+    const result = plan(existing)
+    expect(result.writes.filter((item) => item.mode === 'delete').map((item) => item.path)).toEqual(['supplements/praxis_regimen_velho'])
+    expect(write(result, 'supplementDays/2026-08-30')).toMatchObject({ mode: 'guarded', data: null })
+    expect(write(result, 'supplementDays/2026-08-31').data.taken).toEqual({ 's-app': { at: 3 } })
+    expect(write(result, 'stats/supplements').data.items.praxis_regimen_velho).toBeUndefined()
+    expect(result.report.stale).toBe(1)
+  })
+})
+
 describe('undo', () => {
   test('apaga só praxis_*, tira os itens praxis_* dos dias e refaz os resumos com o que sobrou', () => {
     const migrated = plan({})
@@ -486,5 +614,26 @@ describe('undo', () => {
     expect(writes.find((item) => item.path === 'stats/nutrition').data.days).toEqual({ '2026-07-09': expect.objectContaining({ kcal: 200 }) })
     expect(writes.some((item) => item.path.startsWith('weights/') || item.path.startsWith('nutrition/'))).toBe(false)
     expect(report).toMatchObject({ daysChanged: 1, daysRemoved: 1, itemsRemoved: 9, remainingSessions: 1, keptWeights: 1, keptProfile: true })
+  })
+
+  test('regime: apaga os itens praxis_*, tira as marcações deles dos dias e refaz o resumo com o que é do app', () => {
+    const migrated = plan({})
+    const docs = Object.fromEntries(migrated.writes.map((item) => [item.path, item.data]))
+    const existing = {
+      ids: { supplements: ['praxis_regimen_creatina', 'praxis_regimen_remedio', 'praxis_regimen_cha', 's-app'] },
+      supplementDays: {
+        '2026-08-21': { ...docs['supplementDays/2026-08-21'], taken: { ...docs['supplementDays/2026-08-21'].taken, 's-app': { at: 7 } } },
+        '2026-08-22': docs['supplementDays/2026-08-22'],
+      },
+      hasSupplementStats: true,
+    }
+    const { writes, report } = planUndo({ existing, now: NOW })
+    const deletes = writes.filter((item) => item.mode === 'delete').map((item) => item.path)
+    expect(deletes).toEqual(['supplements/praxis_regimen_creatina', 'supplements/praxis_regimen_remedio', 'supplements/praxis_regimen_cha'])
+    expect(writes.find((item) => item.path === 'supplementDays/2026-08-21').data).toEqual({ date: '2026-08-21', taken: { 's-app': { at: 7 } } })
+    expect(writes.find((item) => item.path === 'supplementDays/2026-08-22')).toMatchObject({ mode: 'guarded', data: null })
+    expect(writes.find((item) => item.path === 'stats/supplements').data).toEqual({ items: { 's-app': { monthDays: { '2026-08': ['21'] } } } })
+    expect(report).toMatchObject({ marksRemoved: 4, markDaysRemoved: 1 })
+    expect(report.counts.supplements).toBe(3)
   })
 })

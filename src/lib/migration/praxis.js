@@ -1,7 +1,8 @@
 // Migração dos dados do João da Praxis para o Jota Fit (fase 6), sem Firebase: testada em praxis.test.js e
 // usada por scripts/migrate-praxis.mjs. O export da SQLite da Praxis vira os documentos do app com as mesmas
 // funções que o app usa ao salvar o programa, concluir a sessão (recordes, exerciseStats, stats/training),
-// lançar comida (porção, totais do dia), salvar refeição, metas e peso: o dado migrado fica igual ao do app.
+// lançar comida (porção, totais do dia), salvar refeição, metas, peso e, desde a fase 10, o regime
+// (suplementos e remédios, as marcações por dia e stats/supplements): o dado migrado fica igual ao do app.
 // Ids determinísticos `praxis_<id na Praxis>` (rodar de novo regrava os mesmos documentos). Horários em ms
 // aqui; datas de documento vão como Date (o Admin SDK grava como Timestamp).
 import { buildCatalog, equipmentFor, groupFor, musclesFor, stepsFor } from '../catalog/build.js'
@@ -21,6 +22,8 @@ import { SESSION_LIMITS, exerciseSnapshot, exercisesById, finishSession, sanitiz
 import { applyToExerciseStats, applyToTrainingStats, emptyTrainingStats, previousForDay } from '../training/stats.js'
 import { buildNutritionStats } from '../reports/nutrition.js'
 import { buildReports } from '../reports/training.js'
+import { buildSupplementStats } from '../supplements/history.js'
+import { LIMITS as SUPPLEMENT_LIMITS, buildSupplement, sanitizeMark, sanitizeSupplement, supplementForm, takenOf } from '../supplements/model.js'
 
 export const PREFIX = 'praxis_'
 // O João treina e come em Fortaleza: a data de cada registro é a local (UTC-3, sem horário de verão).
@@ -29,7 +32,7 @@ export const TIME_ZONE = 'America/Fortaleza'
 export const FREE_ID = `${PREFIX}livre`
 export const FREE_NAME = 'Treino livre'
 // Coleções com documentos `praxis_*` (as regras reservam o prefixo para esta migração).
-export const OWN_COLLECTIONS = ['programs', 'sessions', 'exercises', 'foods', 'meals']
+export const OWN_COLLECTIONS = ['programs', 'sessions', 'exercises', 'foods', 'meals', 'supplements']
 
 export const praxisId = (id) => `${PREFIX}${id}`
 export const isPraxisId = (id) => typeof id === 'string' && id.startsWith(PREFIX)
@@ -663,6 +666,124 @@ export function bodyStatsOf(weights) {
   return [...weights].sort((a, b) => (a.date < b.date ? -1 : 1)).reduce((stats, entry) => applyWeight(stats, entry), null)
 }
 
+// ---------- suplementos e remédios (fase 10) ----------
+
+// Vocabulário do regime da Praxis -> o do app. Momento ou frequência que o app não conhece vira "qualquer
+// hora" / "quando precisar": nada de previsão inventada (o relatório conta quantos).
+export const KIND_BY_PRAXIS = { medication: 'medicamento', supplement: 'suplemento' }
+export const MOMENT_BY_PRAXIS = {
+  wake: 'acordar',
+  wake_up: 'acordar',
+  waking: 'acordar',
+  morning: 'manha',
+  breakfast: 'manha',
+  lunch: 'almoco',
+  afternoon: 'tarde',
+  pre_workout: 'pre_treino',
+  post_workout: 'pos_treino',
+  dinner: 'jantar',
+  evening: 'noite',
+  night: 'noite',
+  bedtime: 'noite',
+  anytime: 'livre',
+}
+export const SCHEDULE_BY_PRAXIS = { daily: 'diario', as_needed: 'quando_precisar' }
+
+// nutrition_regimen_items -> supplements/praxis_<id> como o app grava (buildSupplement). Ativo e pausado
+// migram (status -> active); arquivado é apagado na Praxis e fica de fora.
+export function mapRegimen(data, { now }) {
+  const items = []
+  const skipped = []
+  const ids = new Map()
+  const report = { source: (data.nutrition_regimen_items ?? []).length, clipped: 0, unknownMoment: 0, unknownFrequency: 0 }
+  const rows = [...(data.nutrition_regimen_items ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+  for (const [index, row] of rows.entries()) {
+    const status = String(row.status ?? 'active')
+    if (!['active', 'paused'].includes(status)) {
+      skipped.push({ id: row.id, name: row.name, reason: status === 'archived' ? 'arquivado' : status })
+      continue
+    }
+    if (!cleanText(row.name)) {
+      skipped.push({ id: row.id, name: row.name, reason: 'sem nome' })
+      continue
+    }
+    if (!MOMENT_BY_PRAXIS[row.timing]) report.unknownMoment += 1
+    if (!SCHEDULE_BY_PRAXIS[row.frequency]) report.unknownFrequency += 1
+    const texts = [
+      [row.name, SUPPLEMENT_LIMITS.name],
+      [row.dose_label, SUPPLEMENT_LIMITS.dose],
+      [row.notes, SUPPLEMENT_LIMITS.note],
+    ]
+    if (texts.some(([text, max]) => cleanText(text).length > max)) report.clipped += 1
+    const form = {
+      ...supplementForm(),
+      kind: KIND_BY_PRAXIS[row.kind] ?? 'suplemento',
+      name: clip(row.name, SUPPLEMENT_LIMITS.name),
+      dose: clip(row.dose_label, SUPPLEMENT_LIMITS.dose),
+      moment: MOMENT_BY_PRAXIS[row.timing] ?? 'livre',
+      scheduleType: SCHEDULE_BY_PRAXIS[row.frequency] ?? 'quando_precisar',
+      note: clip(row.notes, SUPPLEMENT_LIMITS.note),
+    }
+    const order = Number.isInteger(row.sort_order) ? row.sort_order : index
+    const id = praxisId(row.id)
+    const doc = sanitizeSupplement({ ...buildSupplement(form), active: status === 'active', order })
+    items.push({ id, doc: { ...doc, createdAt: toDate(parseTime(row.created_at), now) } })
+    ids.set(row.id, id)
+  }
+  return { items, ids, skipped, report: { ...report, migrated: items.length } }
+}
+
+// Meio-dia em Fortaleza (UTC-3) da data: o horário da marcação que veio sem hora.
+const noonOf = (date) => Date.parse(`${date}T15:00:00Z`)
+
+// nutrition_regimen_logs (taken = 1) -> supplementDays/<data>.taken[praxis_<item>] = { at }. Duas marcações do
+// mesmo item no mesmo dia: vale a primeira. `ids`: id do item na Praxis -> id migrado.
+export function mapRegimenLogs(data, { ids }) {
+  const days = new Map()
+  const report = { source: (data.nutrition_regimen_logs ?? []).length, marks: 0, notTaken: 0, missingItem: 0, invalidDate: 0, repeated: 0 }
+  const logs = (data.nutrition_regimen_logs ?? []).map((log, index) => ({ log, index, at: parseTime(log.created_at) }))
+  logs.sort((a, b) => (a.at ?? 0) - (b.at ?? 0) || a.index - b.index)
+  for (const { log, at } of logs) {
+    if (Number(log.taken) !== 1) {
+      report.notTaken += 1
+      continue
+    }
+    if (!isDateKey(log.date)) {
+      report.invalidDate += 1
+      continue
+    }
+    const itemId = ids.get(log.item_id)
+    if (!itemId) {
+      report.missingItem += 1
+      continue
+    }
+    if (!days.has(log.date)) days.set(log.date, {})
+    const taken = days.get(log.date)
+    if (taken[itemId]) {
+      report.repeated += 1
+      continue
+    }
+    taken[itemId] = sanitizeMark({ at: at ?? noonOf(log.date), note: log.note })
+    report.marks += 1
+  }
+  report.days = days.size
+  return { days, report }
+}
+
+// O dia como fica gravado: as marcações do app intactas + as da Praxis (as praxis_* de antes saem).
+export function mergeSupplementDay(existing, date, praxisTaken) {
+  const kept = Object.fromEntries(Object.entries(takenOf(existing)).filter(([itemId]) => !isPraxisId(itemId)))
+  return { date, taken: { ...kept, ...praxisTaken } }
+}
+
+const REGIME_PATH = /^(supplements\/|supplementDays\/|stats\/supplements$)/
+
+// Só o regime (--only regime): suplementos, marcações e stats/supplements. É o jeito de trazer o regime para
+// quem já migrou o resto: regravar programa, sessões e comida desfaria o que a pessoa editou no app depois.
+export function regimeOnly(writes) {
+  return writes.filter((write) => REGIME_PATH.test(write.path))
+}
+
 // ---------- plano ----------
 
 // O que a migração grava (caminhos relativos a users/{uid}). mode: 'set' (documento praxis_*, regrava),
@@ -671,7 +792,8 @@ export function bodyStatsOf(weights) {
 //
 // existing (lido do Firestore pelo script): { sessions: [{ id, ...dados, startedAt/finishedAt em ms }],
 // days: { data: dia }, weights: [{ date, weightKg, note }], profile, ids: { coleção: [ids] },
-// exerciseStatsIds: [ids], programs: [{ id, name, active }] }.
+// exerciseStatsIds: [ids], programs: [{ id, name, active }], supplementDays: { data: { date, taken } },
+// hasSupplementStats }.
 export function planMigration(data, options) {
   const { uid, userName, catalog, curated = [], foodCatalog, existing = {}, now = Date.now(), includeSmoke = false, replaceProfile = false } = options
   const today = localDate(now)
@@ -761,6 +883,28 @@ export function planMigration(data, options) {
   })
   if (Object.keys(nutrition.days).length || existing.hasNutritionStats) guarded('stats/nutrition', nutrition)
 
+  // Suplementos e remédios (fase 10): os itens, as marcações por dia (as do app no mesmo dia ficam) e o resumo
+  // refeito com os dias como ficam, só dos itens que existem depois desta rodada.
+  const regimen = mapRegimen(data, { now })
+  for (const item of regimen.items) set(`supplements/${item.id}`, item.doc)
+  const marks = mapRegimenLogs(data, { ids: regimen.ids })
+  const existingMarks = existing.supplementDays ?? {}
+  let markDaysMerged = 0
+  for (const [date, taken] of marks.days) {
+    const before = existingMarks[date]
+    if (Object.keys(takenOf(before)).some((itemId) => !isPraxisId(itemId))) markDaysMerged += 1
+    guarded(`supplementDays/${date}`, mergeSupplementDay(before, date, taken))
+  }
+  // Dia com marcação praxis_* de uma rodada anterior que não está mais no export.
+  for (const [date, day] of Object.entries(existingMarks)) {
+    if (marks.days.has(date) || !Object.keys(takenOf(day)).some(isPraxisId)) continue
+    const merged = mergeSupplementDay(day, date, {})
+    guarded(`supplementDays/${date}`, Object.keys(merged.taken).length ? merged : null)
+  }
+  const supplementIds = [...(existing.ids?.supplements ?? []).filter((id) => !isPraxisId(id)), ...regimen.items.map((item) => item.id)]
+  const supplementStats = buildSupplementStats(Object.values(markDaysAfter(existingMarks, writes)), { today, itemIds: supplementIds })
+  if (Object.keys(supplementStats.items).length || existing.hasSupplementStats) guarded('stats/supplements', supplementStats)
+
   // praxis_* de uma rodada anterior que não está mais no plano (export novo ou teste incluído antes).
   const planned = new Set(writes.map((write) => write.path))
   let stale = 0
@@ -807,7 +951,15 @@ export function planMigration(data, options) {
     logs: { ...logs.report, daysMerged },
     profile: { status: profileStatus, problem: profile.problem },
     weights: { ...weights.report, migrated: weights.weights.length - weightsKept, kept: weightsKept },
-    regimen: { items: (data.nutrition_regimen_items ?? []).length, logs: (data.nutrition_regimen_logs ?? []).length },
+    supplements: {
+      ...regimen.report,
+      skipped: regimen.skipped,
+      medications: regimen.items.filter((item) => item.doc.kind === 'medicamento').length,
+      asNeeded: regimen.items.filter((item) => item.doc.schedule.type === 'quando_precisar').length,
+      paused: regimen.items.filter((item) => !item.doc.active).length,
+    },
+    marks: { ...marks.report, daysMerged: markDaysMerged },
+    supplementStatsItems: Object.keys(supplementStats.items).length,
     water: (data.nutrition_water_logs ?? []).length,
     nutritionDays: Object.keys(nutrition.days).length,
     stale,
@@ -823,17 +975,19 @@ function programDaysOf(programs = [], migrated = null) {
   return out
 }
 
-// Os dias de comida depois das gravações do plano (null = dia apagado).
-function daysAfter(existingDays, writes) {
+// Os dias (de comida ou de marcações) depois das gravações do plano (null = dia apagado).
+function daysAfter(existingDays, writes, collection = 'foodDays') {
   const days = { ...existingDays }
   for (const write of writes) {
-    if (!write.path.startsWith('foodDays/')) continue
-    const date = write.path.slice('foodDays/'.length)
+    if (!write.path.startsWith(`${collection}/`)) continue
+    const date = write.path.slice(collection.length + 1)
     if (write.data) days[date] = write.data
     else delete days[date]
   }
   return days
 }
+
+const markDaysAfter = (existingMarks, writes) => daysAfter(existingMarks, writes, 'supplementDays')
 
 function emptyAfterRemoval(day) {
   const kept = (day.items ?? []).filter((item) => !isPraxisId(item?.id))
@@ -845,8 +999,8 @@ function sameProfile(a, b) {
   return keys.every((key) => (a?.[key] ?? null) === (b?.[key] ?? null))
 }
 
-// --undo: apaga os praxis_*, tira os itens praxis_* dos dias (o dia que só tinha eles some) e refaz os
-// resumos com o que sobrou. Peso e meta (sem prefixo) ficam: o relatório avisa.
+// --undo: apaga os praxis_*, tira os itens e as marcações praxis_* dos dias (o dia que só tinha eles some) e
+// refaz os resumos com o que sobrou. Peso e meta (sem prefixo) ficam: o relatório avisa.
 export function planUndo({ existing = {}, now = Date.now() }) {
   const today = localDate(now)
   const writes = []
@@ -892,8 +1046,35 @@ export function planUndo({ existing = {}, now = Date.now() }) {
     const nutrition = buildNutritionStats(Object.values(daysAfter(existing.days ?? {}, writes)), { today, goal: goalOf(existing.profile) })
     writes.push({ path: 'stats/nutrition', mode: 'guarded', data: nutrition })
   }
+  // Marcações: saem as praxis_* (o dia que só tinha elas some) e o resumo é refeito com o que sobrou.
+  let marksRemoved = 0
+  let markDaysRemoved = 0
+  for (const [date, day] of Object.entries(existing.supplementDays ?? {})) {
+    const praxisMarks = Object.keys(takenOf(day)).filter(isPraxisId)
+    if (!praxisMarks.length) continue
+    marksRemoved += praxisMarks.length
+    const merged = mergeSupplementDay(day, date, {})
+    if (!Object.keys(merged.taken).length) markDaysRemoved += 1
+    writes.push({ path: `supplementDays/${date}`, mode: 'guarded', data: Object.keys(merged.taken).length ? merged : null })
+  }
+  if (counts.supplements || marksRemoved || existing.hasSupplementStats) {
+    const itemIds = (existing.ids?.supplements ?? []).filter((id) => !isPraxisId(id))
+    writes.push({ path: 'stats/supplements', mode: 'guarded', data: buildSupplementStats(Object.values(markDaysAfter(existing.supplementDays ?? {}, writes)), { today, itemIds }) })
+  }
   return {
     writes,
-    report: { today, counts, daysChanged, daysRemoved, itemsRemoved, statsRemoved, remainingSessions: remaining.length, keptWeights: (existing.weights ?? []).length, keptProfile: Boolean(existing.profile) },
+    report: {
+      today,
+      counts,
+      daysChanged,
+      daysRemoved,
+      itemsRemoved,
+      statsRemoved,
+      remainingSessions: remaining.length,
+      keptWeights: (existing.weights ?? []).length,
+      keptProfile: Boolean(existing.profile),
+      marksRemoved,
+      markDaysRemoved,
+    },
   }
 }
