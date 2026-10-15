@@ -30,6 +30,15 @@ service cloud.firestore {
         && get(linkPath(request.auth.uid, alunoId)).data.status == 'active';
     }
 
+    function invitePath(token) {
+      return /databases/$(database)/documents/invites/$(token);
+    }
+
+    // Mesmo formato do gerador do app: 24 bytes em base64url.
+    function isValidToken(token) {
+      return token is string && token.matches('^[A-Za-z0-9_-]{32}$');
+    }
+
     function changedOnly(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -79,7 +88,65 @@ service cloud.firestore {
       }
     }
 
+    // ---------- invites/{token} ----------
+    // O token (aleatório, 192 bits) é o segredo: quem tem o link lê o convite.
+    // Listar só o dono, para nunca vazar tokens.
+
+    match /invites/{token} {
+      function isValidNewInvite() {
+        let data = request.resource.data;
+        let note = data.get('note', null);
+        return isPersonal()
+          && isValidToken(token)
+          && data.keys().hasAll(['personalUid', 'personalName', 'status', 'createdAt', 'expiresAt', 'usedBy'])
+          && data.keys().hasOnly(['personalUid', 'personalName', 'note', 'status', 'createdAt', 'expiresAt', 'usedBy'])
+          && data.personalUid == request.auth.uid
+          && isValidName(data.personalName, 1)
+          && (note == null || (note is string && note.size() <= 80))
+          && data.status == 'open'
+          && data.usedBy == null
+          && data.createdAt == request.time
+          && data.expiresAt is timestamp
+          && data.expiresAt > request.time
+          && data.expiresAt <= request.time + duration.value(7, 'd');
+      }
+
+      function isOwnInvite() {
+        return isSignedIn() && resource.data.personalUid == request.auth.uid;
+      }
+
+      // Dono revoga um convite ainda aberto.
+      function isRevoke() {
+        return isOwnInvite()
+          && changedOnly(['status'])
+          && resource.data.status == 'open'
+          && request.resource.data.status == 'revoked';
+      }
+
+      // Aluno consome: só junto com a criação do vínculo, no mesmo batch.
+      function isConsume() {
+        let link = linkPath(resource.data.personalUid, request.auth.uid);
+        return isSignedIn()
+          && changedOnly(['status', 'usedBy'])
+          && resource.data.status == 'open'
+          && resource.data.expiresAt > request.time
+          && resource.data.personalUid != request.auth.uid
+          && request.resource.data.status == 'used'
+          && request.resource.data.usedBy == request.auth.uid
+          && !exists(link)
+          && existsAfter(link)
+          && getAfter(link).data.inviteToken == token;
+      }
+
+      allow get: if isSignedIn();
+      allow list: if isOwnInvite();
+      allow create: if isValidNewInvite();
+      allow update: if isRevoke() || isConsume();
+      allow delete: if isOwnInvite();
+    }
+
     // ---------- coachLinks/{personalUid}_{alunoId} ----------
+    // Nasce do lado do aluno, provado por um convite aberto que ele consome no mesmo batch.
 
     match /coachLinks/{linkId} {
       function isParty(data) {
@@ -93,35 +160,50 @@ service cloud.firestore {
           && (parts[0] == request.auth.uid || parts[1] == request.auth.uid);
       }
 
+      function isValidAccept() {
+        let data = request.resource.data;
+        let invite = invitePath(data.inviteToken);
+        let before = get(invite).data;
+        let after = getAfter(invite).data;
+        let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+        return isSignedIn()
+          && data.keys().hasAll(['personalUid', 'alunoId', 'status', 'inviteToken', 'personalName', 'alunoName', 'alunoPhotoURL', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['personalUid', 'alunoId', 'status', 'inviteToken', 'personalName', 'alunoName', 'alunoPhotoURL', 'createdAt', 'updatedAt'])
+          && data.alunoId == request.auth.uid
+          && data.personalUid is string
+          && data.personalUid != request.auth.uid
+          && linkId == data.personalUid + '_' + data.alunoId
+          && data.status == 'active'
+          && data.createdAt == request.time
+          && data.updatedAt == request.time
+          && isValidToken(data.inviteToken)
+          && exists(invite)
+          && before.status == 'open'
+          && before.expiresAt > request.time
+          && before.personalUid == data.personalUid
+          && data.personalName == before.personalName
+          && data.alunoName == me.name
+          && isValidName(data.alunoName, 1)
+          && data.alunoPhotoURL == me.photoURL
+          && after.status == 'used'
+          && after.usedBy == request.auth.uid;
+      }
+
       allow read: if resource == null ? isNamedInId() : isParty(resource.data);
 
-      // Personal convida. Nasce sempre `invited`: só o aluno ativa.
-      allow create: if isPersonal()
-        && request.resource.data.keys().hasOnly(['personalUid', 'alunoId', 'status', 'createdAt', 'updatedAt'])
-        && request.resource.data.personalUid == request.auth.uid
-        && request.resource.data.alunoId is string
-        && request.resource.data.alunoId != request.auth.uid
-        && linkId == request.auth.uid + '_' + request.resource.data.alunoId
-        && request.resource.data.status == 'invited'
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+      allow create: if isValidAccept();
 
-      // Personal pausa ou retoma um vínculo já aceito.
-      // Aluno só aceita: invited -> active.
-      allow update: if changedOnly(['status', 'updatedAt'])
+      // Só o personal pausa ou retoma. O aluno não mexe no status (sai apagando).
+      allow update: if isPersonal()
+        && request.auth.uid == resource.data.personalUid
+        && changedOnly(['status', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
-        && (
-          (isPersonal()
-            && request.auth.uid == resource.data.personalUid
-            && resource.data.status in ['active', 'paused']
-            && request.resource.data.status in ['active', 'paused'])
-          ||
-          (isOwner(resource.data.alunoId)
-            && resource.data.status == 'invited'
-            && request.resource.data.status == 'active')
-        );
+        && resource.data.status in ['active', 'paused']
+        && request.resource.data.status in ['active', 'paused'];
 
-      allow delete: if isPersonal() && request.auth.uid == resource.data.personalUid;
+      // Personal remove; aluno sai do acompanhamento.
+      allow delete: if (isPersonal() && request.auth.uid == resource.data.personalUid)
+        || isOwner(resource.data.alunoId);
     }
 
     // ---------- resto ----------

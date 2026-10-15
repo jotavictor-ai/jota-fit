@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { CircleAlert } from 'lucide-react'
 import { BrandMark } from '@/components/BrandMark'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/errors'
+import { safeNext } from '@/lib/invite-model'
 import { completeEmailLink, isEmailLink, storedEmail } from './actions'
 
 // Completa o login pelo link do e-mail. Sem e-mail guardado (outro aparelho), pede para confirmar.
 export function EmailLinkPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const next = safeNext(searchParams.get('next')) ?? '/'
   const [validLink] = useState(() => isEmailLink())
   const [savedEmail] = useState(() => storedEmail())
   const [email, setEmail] = useState('')
@@ -23,7 +26,7 @@ export function EmailLinkPage() {
     setError(null)
     try {
       await completeEmailLink(address)
-      navigate('/', { replace: true })
+      navigate(next, { replace: true })
     } catch (err) {
       setError(errorMessage(err))
       setPhase(err?.code === 'auth/invalid-email' ? 'ask' : 'error')

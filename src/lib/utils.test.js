@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { firstName, greeting, initials, prefersRedirect, todayLabel } from './utils.js'
+import { dayMonth, firstName, greeting, initials, plural, prefersRedirect, todayLabel } from './utils.js'
 import { errorMessage } from './errors.js'
 
 describe('initials', () => {
@@ -54,4 +54,22 @@ describe('errorMessage', () => {
     expect(errorMessage(new Error('x'))).toBe('Não deu certo agora. Tente de novo.')
     expect(errorMessage({ code: 'toString' })).toBe('Não deu certo agora. Tente de novo.')
   })
+})
+
+describe('dayMonth', () => {
+  const now = new Date(2026, 9, 15, 12)
+  test('mesmo ano, sem o ano', () => {
+    expect(dayMonth(new Date(2026, 9, 22, 9).getTime(), now)).toBe('22 de outubro')
+  })
+  test('outro ano, com o ano', () => {
+    expect(dayMonth(new Date(2027, 0, 3, 9).getTime(), now)).toBe('3 de janeiro de 2027')
+  })
+  test('sem data', () => {
+    expect(dayMonth(null, now)).toBe('')
+  })
+})
+
+test('plural', () => {
+  expect(plural(1, 'aluno ativo', 'alunos ativos')).toBe('1 aluno ativo')
+  expect(plural(0, 'aluno ativo', 'alunos ativos')).toBe('0 alunos ativos')
 })

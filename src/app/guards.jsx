@@ -9,7 +9,11 @@ export function RequireAuth() {
   const location = useLocation()
 
   if (status === 'loading') return <StatusScreen loading />
-  if (status === 'signedOut') return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
+  const here = location.pathname + location.search
+  // ?next= (e não só state) para o destino sobreviver ao redirect do Google.
+  if (status === 'signedOut') {
+    return <Navigate to={here === '/' ? '/entrar' : `/entrar?next=${encodeURIComponent(here)}`} replace />
+  }
   if (profileStatus === 'error') {
     return (
       <StatusScreen
@@ -21,7 +25,9 @@ export function RequireAuth() {
     )
   }
   if (!profile) return <StatusScreen loading title="Abrindo seu perfil" />
-  if (!profile.name && location.pathname !== '/bem-vindo') return <Navigate to="/bem-vindo" replace />
+  if (!profile.name && location.pathname !== '/bem-vindo') {
+    return <Navigate to="/bem-vindo" replace state={{ from: here }} />
+  }
 
   return <Outlet />
 }

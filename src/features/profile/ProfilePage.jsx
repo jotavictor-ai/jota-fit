@@ -1,37 +1,135 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
-import { useQueryClient } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
+import { Link } from 'react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ChevronRight, LogOut, UserRoundX } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
+import { ConfirmAction } from '@/components/ConfirmAction'
+import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
+import { InfoRow } from '@/components/InfoRow'
 import { Spinner } from '@/components/StatusScreen'
+import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { signOut } from '@/features/auth/actions'
+import { keys, useMyCoaches, useStudents } from '@/features/students/queries'
+import { removeLink } from '@/lib/coach'
+import { errorMessage } from '@/lib/errors'
+import { toMillis } from '@/lib/invite-model'
 import { ROLES } from '@/lib/profile-model'
-import { cn } from '@/lib/utils'
+import { cn, dayMonth, firstName } from '@/lib/utils'
 
-function Row({ label, children }) {
+function CoachRow({ link, uid }) {
+  const queryClient = useQueryClient()
+  const coach = firstName(link.personalName)
+  const since = dayMonth(toMillis(link.createdAt))
+
+  const mutation = useMutation({
+    mutationFn: () => removeLink(link.personalUid, uid),
+    onSuccess: () => {
+      queryClient.setQueryData(keys.coaches(uid), (old) => old?.filter((item) => item.id !== link.id))
+    },
+  })
+
   return (
-    <div className="flex min-h-14 items-center justify-between gap-4 px-5 py-3">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 truncate text-right text-[15px]">{children}</dd>
-    </div>
+    <li className="px-5 py-4">
+      <div className="flex items-center gap-3">
+        <Avatar name={link.personalName} className="size-11" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{link.personalName}</p>
+          {since && <p className="truncate text-sm text-muted-foreground">Desde {since}</p>}
+        </div>
+        {link.status === 'paused' && <StatusPill status="paused" />}
+      </div>
+      <ConfirmAction
+        size="sm"
+        className="mt-3 w-full"
+        panelClassName="mt-3"
+        icon={UserRoundX}
+        label="Sair do acompanhamento"
+        message={`Sair do acompanhamento? ${coach} deixa de ver seus treinos e sua alimentação. Para voltar, só com um convite novo.`}
+        confirmLabel="Sair"
+        pending={mutation.isPending}
+        onConfirm={() => mutation.mutate()}
+      />
+      {mutation.isError && (
+        <div className="mt-2">
+          <ErrorLine>{errorMessage(mutation.error)}</ErrorLine>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function MyCoachSection({ uid, isPersonal }) {
+  const query = useMyCoaches()
+
+  // Personal que não treina com ninguém não precisa desta seção.
+  if (isPersonal && !query.data?.length) return null
+
+  let body
+  if (query.isPending) body = <LoadingLine>Carregando</LoadingLine>
+  else if (query.isError) body = <ErrorBlock message={errorMessage(query.error)} onRetry={() => query.refetch()} />
+  else if (query.data.length === 0) {
+    body = (
+      <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">
+        Você ainda não treina com um personal. Quando receber o link de convite, é só abrir e aceitar.
+      </p>
+    )
+  } else {
+    body = (
+      <ul className="jf-surface divide-y divide-border/70 rounded-3xl">
+        {query.data.map((link) => (
+          <CoachRow key={link.id} link={link} uid={uid} />
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <section aria-labelledby="coach-heading" className="mt-10">
+      <h2 id="coach-heading" className="jf-display mb-4 text-[1.75rem]">
+        Meu personal
+      </h2>
+      {body}
+    </section>
+  )
+}
+
+function ActiveStudentsRow() {
+  const query = useStudents()
+  let value = <Spinner className="ml-auto size-4" />
+  if (query.isError) value = <span className="text-muted-foreground">Não carregou</span>
+  else if (query.data) {
+    value = <span className="jf-num text-lg">{query.data.filter((link) => link.status === 'active').length}</span>
+  }
+  return (
+    <Link
+      to="/alunos"
+      className="flex min-h-14 items-center justify-between gap-4 px-5 py-3 transition-colors duration-150 ease-out hover:bg-secondary/50 focus-visible:-outline-offset-2"
+    >
+      <span className="text-sm text-muted-foreground">Alunos ativos</span>
+      <span className="flex items-center gap-2">
+        {value}
+        <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
+      </span>
+    </Link>
   )
 }
 
 export function ProfilePage() {
   const { user, profile, role } = useAuth()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
+  const [leaveError, setLeaveError] = useState(null)
 
   async function handleSignOut() {
     setLeaving(true)
+    setLeaveError(null)
     try {
-      await signOut()
-      queryClient.clear()
-      navigate('/entrar', { replace: true })
-    } catch {
+      // Recarrega em /entrar no fim: não volta daqui com sucesso.
+      await signOut(queryClient)
+    } catch (err) {
+      setLeaveError(errorMessage(err))
       setLeaving(false)
     }
   }
@@ -53,25 +151,36 @@ export function ProfilePage() {
         </div>
       </header>
 
-      <dl className="jf-surface divide-y divide-border/70 rounded-3xl">
-        <Row label="Nome">{profile?.name}</Row>
-        <Row label="E-mail">{user?.email}</Row>
-        <Row label="Papel">
-          <span
-            className={cn(
-              'inline-flex rounded-full px-2.5 py-1 text-sm font-semibold',
-              isPersonal ? 'bg-primary/15 text-primary' : 'bg-secondary text-secondary-foreground',
-            )}
-          >
-            {ROLES[role]}
-          </span>
-        </Row>
-      </dl>
+      <div className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
+        <dl className="divide-y divide-border/70">
+          <InfoRow label="Nome">{profile?.name}</InfoRow>
+          <InfoRow label="E-mail">{user?.email}</InfoRow>
+          <InfoRow label="Papel">
+            <span
+              className={cn(
+                'inline-flex rounded-full px-2.5 py-1 text-sm font-semibold',
+                isPersonal ? 'bg-primary/15 text-primary' : 'bg-secondary text-secondary-foreground',
+              )}
+            >
+              {ROLES[role]}
+            </span>
+          </InfoRow>
+        </dl>
+        {isPersonal && <ActiveStudentsRow />}
+      </div>
 
-      <Button variant="danger" className="mt-8 w-full" onClick={handleSignOut} disabled={leaving}>
+      <MyCoachSection uid={user.uid} isPersonal={isPersonal} />
+
+      <Button variant="danger" className="mt-10 w-full" onClick={handleSignOut} disabled={leaving}>
         {leaving ? <Spinner className="size-[18px] text-destructive" /> : <LogOut />}
         Sair
       </Button>
+      <p className="mt-2 text-center text-sm text-muted-foreground">Sair apaga os dados guardados neste aparelho.</p>
+      {leaveError && (
+        <div className="mt-3">
+          <ErrorLine>{leaveError}</ErrorLine>
+        </div>
+      )}
     </>
   )
 }

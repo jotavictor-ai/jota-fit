@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation } from 'react-router'
-import { CircleAlert, Mail, MailCheck } from 'lucide-react'
+import { Navigate, useLocation, useSearchParams } from 'react-router'
+import { Mail, MailCheck } from 'lucide-react'
 import { BrandMark } from '@/components/BrandMark'
+import { ErrorLine } from '@/components/Feedback'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/errors'
+import { safeNext } from '@/lib/invite-model'
 import { useAuth } from './AuthProvider'
 import { completeGoogleRedirect, sendEmailLink, signInWithGoogle } from './actions'
 
@@ -17,19 +19,14 @@ function GoogleGlyph() {
   )
 }
 
-function ErrorLine({ children }) {
-  if (!children) return null
-  return (
-    <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      {children}
-    </p>
-  )
-}
-
-export function LoginPage() {
+// `next` (prop) é usado quando o login aparece dentro de outra tela pública, como o convite.
+export function LoginPage({ next: nextProp }) {
   const { status } = useAuth()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
+  // ?next= sobrevive ao redirect do Google; state.from vem do RequireAuth.
+  const next = safeNext(nextProp) ?? safeNext(searchParams.get('next')) ?? safeNext(location.state?.from)
+  const fromInvite = next?.startsWith('/convite/') ?? false
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState(null)
   const [pending, setPending] = useState(null) // 'google' | 'email' | null
@@ -41,7 +38,7 @@ export function LoginPage() {
   }, [])
 
   if (status === 'signedIn') {
-    return <Navigate to={location.state?.from ?? '/'} replace />
+    return <Navigate to={next ?? '/'} replace />
   }
 
   async function handleGoogle() {
@@ -66,7 +63,7 @@ export function LoginPage() {
     }
     setPending('email')
     try {
-      await sendEmailLink(value)
+      await sendEmailLink(value, next)
       setSentTo(value)
     } catch (err) {
       setError(errorMessage(err))
@@ -84,9 +81,13 @@ export function LoginPage() {
       </div>
 
       <div className="jf-rise mt-10" style={{ '--jf-delay': '80ms' }}>
-        <h1 className="jf-display text-[3.25rem] leading-[0.92]">Seu treino e sua dieta, num lugar só.</h1>
+        <h1 className="jf-display text-[3.25rem] leading-[0.92]">
+          {fromInvite ? 'Você foi convidado para treinar no Jota Fit.' : 'Seu treino e sua dieta, num lugar só.'}
+        </h1>
         <p className="mt-4 text-[17px] text-muted-foreground">
-          Para os alunos do João Victor: o que treinar hoje, o que comer e quanto você já evoluiu.
+          {fromInvite
+            ? 'Entre para ver quem te convidou e aceitar. Depois do login, você volta direto para o convite.'
+            : 'Para os alunos do João Victor: o que treinar hoje, o que comer e quanto você já evoluiu.'}
         </p>
       </div>
 

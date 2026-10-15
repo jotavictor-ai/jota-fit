@@ -19,6 +19,12 @@ const MESSAGES = {
   'auth/web-storage-unsupported': 'O navegador está bloqueando o armazenamento. Saia da aba anônima e tente de novo.',
   'auth/internal-error': 'O login falhou do lado do Google. Tente de novo.',
   'permission-denied': 'Sem permissão para isso.',
+  'not-found': 'Isso não existe mais. Atualize a tela.',
+  'already-exists': 'Isso já existe. Atualize a tela.',
+  'failed-precondition': 'O servidor ainda está se preparando para isso. Tente de novo em alguns minutos.',
+  aborted: 'Outra mudança chegou ao mesmo tempo. Tente de novo.',
+  'resource-exhausted': 'Limite de uso do app atingido por hoje. Avise o João.',
+  unauthenticated: 'Sua sessão expirou. Entre de novo.',
   unavailable: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
   'deadline-exceeded': 'O servidor demorou demais. Tente de novo.',
 }

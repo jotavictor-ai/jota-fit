@@ -36,3 +36,16 @@ export function prefersRedirect(env = globalThis) {
   const ua = env.navigator?.userAgent ?? ''
   return coarse || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
 }
+
+// "22 de outubro" (com o ano só se não for o ano corrente). Escrita pendente (sem data) vira ''.
+export function dayMonth(ms, now = new Date()) {
+  if (ms == null) return ''
+  const date = new Date(ms)
+  const options = { day: 'numeric', month: 'long' }
+  if (date.getFullYear() !== now.getFullYear()) options.year = 'numeric'
+  return new Intl.DateTimeFormat('pt-BR', options).format(date)
+}
+
+export function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`
+}

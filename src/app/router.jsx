@@ -4,8 +4,10 @@ import { RequireAuth, RequirePersonal } from '@/app/guards'
 import { EmailLinkPage } from '@/features/auth/EmailLinkPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { FoodPage } from '@/features/food/FoodPage'
+import { InvitePage } from '@/features/invite/InvitePage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { WelcomePage } from '@/features/profile/WelcomePage'
+import { StudentPage } from '@/features/students/StudentPage'
 import { StudentsPage } from '@/features/students/StudentsPage'
 import { TodayPage } from '@/features/today/TodayPage'
 import { TrainingPage } from '@/features/training/TrainingPage'
@@ -13,6 +15,7 @@ import { TrainingPage } from '@/features/training/TrainingPage'
 export const router = createBrowserRouter([
   { path: '/entrar', element: <LoginPage /> },
   { path: '/entrar/link', element: <EmailLinkPage /> },
+  { path: '/convite/:token', element: <InvitePage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -26,7 +29,10 @@ export const router = createBrowserRouter([
           { path: 'perfil', element: <ProfilePage /> },
           {
             element: <RequirePersonal />,
-            children: [{ path: 'alunos', element: <StudentsPage /> }],
+            children: [
+              { path: 'alunos', element: <StudentsPage /> },
+              { path: 'alunos/:alunoId', element: <StudentPage /> },
+            ],
           },
         ],
       },

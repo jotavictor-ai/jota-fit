@@ -9,10 +9,29 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
-import { ANA, BETO, JOAO, PAULA, aluno, createEnv, personal, seed } from './setup.js'
+import {
+  ANA,
+  BETO,
+  EXPIRED,
+  JOAO,
+  JOAO_OPEN,
+  OPEN,
+  PAULA,
+  REVOKED,
+  USED,
+  aluno,
+  createEnv,
+  newInvite,
+  newLink,
+  personal,
+  seed,
+  token,
+} from './setup.js'
 
 let env
 
@@ -29,15 +48,19 @@ afterAll(async () => {
   await env?.cleanup()
 })
 
-function invite(personalUid, alunoId, overrides = {}) {
-  return {
-    personalUid,
-    alunoId,
-    status: 'invited',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    ...overrides,
+const DAY = 24 * 60 * 60 * 1000
+const NEW = token('novoConvite')
+
+// Aceite como o app faz: cria o vínculo e marca o convite usado no mesmo batch.
+function accept(db, { personalUid, alunoId, inviteToken, link = {}, invite = {}, withLink = true, withInvite = true }) {
+  const batch = writeBatch(db)
+  if (withLink) {
+    batch.set(doc(db, 'coachLinks', `${personalUid}_${alunoId}`), newLink(personalUid, alunoId, inviteToken, link))
   }
+  if (withInvite) {
+    batch.update(doc(db, 'invites', inviteToken), { status: 'used', usedBy: alunoId, ...invite })
+  }
+  return batch.commit()
 }
 
 describe('personal e aluno', () => {
@@ -47,7 +70,7 @@ describe('personal e aluno', () => {
     await assertFails(getDoc(doc(db, 'users', ANA, 'foodLogs', 'f1')))
   })
 
-  test('personal com convite ainda não aceito não lê o aluno', async () => {
+  test('personal com convite aberto ainda não aceito não lê o aluno', async () => {
     await assertFails(getDoc(doc(personal(env, PAULA), 'users', BETO)))
   })
 
@@ -81,6 +104,163 @@ describe('personal e aluno', () => {
   })
 })
 
+describe('invites: criar', () => {
+  test('personal cria convite, com ou sem nota', async () => {
+    const db = personal(env, JOAO)
+    await assertSucceeds(setDoc(doc(db, 'invites', NEW), newInvite(JOAO, { note: 'Carla, da turma das 7h' })))
+    await assertSucceeds(setDoc(doc(db, 'invites', token('semNota')), newInvite(JOAO)))
+    const withoutNote = newInvite(JOAO)
+    delete withoutNote.note
+    await assertSucceeds(setDoc(doc(db, 'invites', token('semCampoNota')), withoutNote))
+  })
+
+  test('aluno não cria convite', async () => {
+    await assertFails(setDoc(doc(aluno(env, ANA), 'invites', NEW), newInvite(ANA)))
+  })
+
+  test('convite que vence depois de 7 dias falha', async () => {
+    const db = personal(env, JOAO)
+    const tooLong = Timestamp.fromMillis(Date.now() + 7 * DAY + 60 * 60 * 1000)
+    await assertFails(setDoc(doc(db, 'invites', NEW), newInvite(JOAO, { expiresAt: tooLong })))
+  })
+
+  test('convite já vencido, com data de criação do cliente ou nascendo usado falha', async () => {
+    const db = personal(env, JOAO)
+    const ref = doc(db, 'invites', NEW)
+    await assertFails(setDoc(ref, newInvite(JOAO, { expiresAt: Timestamp.fromMillis(Date.now() - 1000) })))
+    await assertFails(setDoc(ref, newInvite(JOAO, { createdAt: Timestamp.now() })))
+    await assertFails(setDoc(ref, newInvite(JOAO, { status: 'used', usedBy: ANA })))
+    await assertFails(setDoc(ref, newInvite(JOAO, { usedBy: ANA })))
+  })
+
+  test('personal não cria convite em nome de outro, com nota longa, campo extra ou token fraco', async () => {
+    const db = personal(env, JOAO)
+    await assertFails(setDoc(doc(db, 'invites', NEW), newInvite(PAULA)))
+    await assertFails(setDoc(doc(db, 'invites', NEW), newInvite(JOAO, { note: 'x'.repeat(81) })))
+    await assertFails(setDoc(doc(db, 'invites', NEW), newInvite(JOAO, { alunoId: ANA })))
+    await assertFails(setDoc(doc(db, 'invites', NEW), newInvite(JOAO, { personalName: '' })))
+    await assertFails(setDoc(doc(db, 'invites', 'curto'), newInvite(JOAO)))
+    await assertFails(setDoc(doc(db, 'invites', token('com.ponto')), newInvite(JOAO)))
+  })
+})
+
+describe('invites: ler', () => {
+  test('aluno lê convite pelo token, mas não lista', async () => {
+    const db = aluno(env, BETO)
+    await assertSucceeds(getDoc(doc(db, 'invites', OPEN)))
+    await assertSucceeds(getDoc(doc(db, 'invites', token('naoExiste'))))
+    await assertFails(getDocs(collection(db, 'invites')))
+    await assertFails(getDocs(query(collection(db, 'invites'), where('personalUid', '==', PAULA))))
+    await assertFails(getDocs(query(collection(db, 'invites'), where('status', '==', 'open'))))
+  })
+
+  test('personal lista só os próprios convites', async () => {
+    const db = personal(env, JOAO)
+    await assertSucceeds(
+      getDocs(query(collection(db, 'invites'), where('personalUid', '==', JOAO), where('status', '==', 'open'))),
+    )
+    await assertFails(getDocs(query(collection(db, 'invites'), where('personalUid', '==', PAULA))))
+    await assertFails(getDocs(collection(db, 'invites')))
+  })
+
+  test('anônimo não lê convite', async () => {
+    const anon = env.unauthenticatedContext().firestore()
+    await assertFails(getDoc(doc(anon, 'invites', OPEN)))
+  })
+})
+
+describe('invites: aceitar', () => {
+  test('aluno aceita convite válido e passa a ser lido pelo personal', async () => {
+    await assertFails(getDoc(doc(personal(env, PAULA), 'users', BETO)))
+    await assertSucceeds(accept(aluno(env, BETO), { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN }))
+    await assertSucceeds(getDoc(doc(personal(env, PAULA), 'users', BETO)))
+    await assertSucceeds(getDoc(doc(personal(env, PAULA), 'users', BETO, 'foodLogs', 'f1')))
+  })
+
+  test('aceitar sem marcar o convite usado falha', async () => {
+    await assertFails(
+      accept(aluno(env, BETO), { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN, withInvite: false }),
+    )
+  })
+
+  test('marcar o convite usado sem criar o vínculo falha', async () => {
+    await assertFails(
+      accept(aluno(env, BETO), { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN, withLink: false }),
+    )
+  })
+
+  test('aceitar convite expirado, revogado ou já usado falha', async () => {
+    const db = aluno(env, BETO)
+    for (const inviteToken of [EXPIRED, REVOKED, USED]) {
+      await assertFails(accept(db, { personalUid: PAULA, alunoId: BETO, inviteToken }))
+    }
+  })
+
+  test('aluno não cria vínculo com personal diferente do convite', async () => {
+    // Token da Paula, vínculo com o João
+    await assertFails(accept(aluno(env, BETO), { personalUid: JOAO, alunoId: BETO, inviteToken: OPEN }))
+  })
+
+  test('aluno não aceita em nome de outro nem marca usado por outro', async () => {
+    const db = aluno(env, BETO)
+    await assertFails(accept(db, { personalUid: PAULA, alunoId: ANA, inviteToken: OPEN }))
+    await assertFails(accept(db, { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN, invite: { usedBy: ANA } }))
+  })
+
+  test('personal não aceita o próprio convite', async () => {
+    await assertFails(accept(personal(env, PAULA), { personalUid: PAULA, alunoId: PAULA, inviteToken: OPEN }))
+  })
+
+  test('vínculo nasce ativo, com o nome real do aluno e o nome do convite', async () => {
+    const db = aluno(env, BETO)
+    const base = { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN }
+    await assertFails(accept(db, { ...base, link: { status: 'paused' } }))
+    await assertFails(accept(db, { ...base, link: { alunoName: 'Outro nome' } }))
+    await assertFails(accept(db, { ...base, link: { personalName: 'Fulano' } }))
+    await assertFails(accept(db, { ...base, link: { xp: 10 } }))
+    await assertFails(accept(db, { ...base, link: { createdAt: Timestamp.now() } }))
+    await assertSucceeds(accept(db, base))
+  })
+
+  test('mesmo convite não vale duas vezes', async () => {
+    await assertSucceeds(accept(aluno(env, BETO), { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN }))
+    await assertFails(accept(aluno(env, ANA), { personalUid: PAULA, alunoId: ANA, inviteToken: OPEN }))
+  })
+
+  test('quem já tem vínculo com o personal não aceita outro convite dele', async () => {
+    // Ana já treina com o João: o vínculo já existe, então o batch vira update e falha
+    await assertFails(accept(aluno(env, ANA), { personalUid: JOAO, alunoId: ANA, inviteToken: JOAO_OPEN }))
+  })
+
+  test('personal não cria mais vínculo pelo lado dele', async () => {
+    const db = personal(env, JOAO)
+    await assertFails(setDoc(doc(db, 'coachLinks', `${JOAO}_${BETO}`), newLink(JOAO, BETO, JOAO_OPEN)))
+    await assertFails(
+      setDoc(doc(db, 'coachLinks', `${JOAO}_${BETO}`), newLink(JOAO, BETO, JOAO_OPEN, { status: 'invited' })),
+    )
+  })
+})
+
+describe('invites: revogar e apagar', () => {
+  test('personal revoga convite e o aluno não aceita mais', async () => {
+    await assertSucceeds(updateDoc(doc(personal(env, PAULA), 'invites', OPEN), { status: 'revoked' }))
+    await assertFails(accept(aluno(env, BETO), { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN }))
+  })
+
+  test('aluno não revoga, outro personal não revoga, dono não reabre', async () => {
+    await assertFails(updateDoc(doc(aluno(env, BETO), 'invites', OPEN), { status: 'revoked' }))
+    await assertFails(updateDoc(doc(personal(env, JOAO), 'invites', OPEN), { status: 'revoked' }))
+    await assertFails(updateDoc(doc(personal(env, PAULA), 'invites', REVOKED), { status: 'open' }))
+    await assertFails(updateDoc(doc(personal(env, PAULA), 'invites', OPEN), { status: 'revoked', note: 'x' }))
+  })
+
+  test('dono apaga o próprio convite; aluno e outro personal não', async () => {
+    await assertFails(deleteDoc(doc(aluno(env, BETO), 'invites', OPEN)))
+    await assertFails(deleteDoc(doc(personal(env, JOAO), 'invites', OPEN)))
+    await assertSucceeds(deleteDoc(doc(personal(env, PAULA), 'invites', OPEN)))
+  })
+})
+
 describe('coachLinks', () => {
   test('os dois lados leem o vínculo, terceiro não', async () => {
     await assertSucceeds(getDoc(doc(personal(env, JOAO), 'coachLinks', `${JOAO}_${ANA}`)))
@@ -89,10 +269,13 @@ describe('coachLinks', () => {
     await assertFails(getDoc(doc(personal(env, PAULA), 'coachLinks', `${JOAO}_${ANA}`)))
   })
 
-  test('personal lista só os próprios vínculos', async () => {
+  test('personal lista só os próprios vínculos; aluno lista só os dele', async () => {
     const db = personal(env, JOAO)
     await assertSucceeds(getDocs(query(collection(db, 'coachLinks'), where('personalUid', '==', JOAO))))
     await assertFails(getDocs(collection(db, 'coachLinks')))
+    await assertFails(getDocs(query(collection(db, 'coachLinks'), where('personalUid', '==', PAULA))))
+    await assertSucceeds(getDocs(query(collection(aluno(env, ANA), 'coachLinks'), where('alunoId', '==', ANA))))
+    await assertFails(getDocs(query(collection(aluno(env, BETO), 'coachLinks'), where('alunoId', '==', ANA))))
   })
 
   test('consultar vínculo que não existe só se o id te cita', async () => {
@@ -100,50 +283,35 @@ describe('coachLinks', () => {
     await assertFails(getDoc(doc(aluno(env, ANA), 'coachLinks', `${PAULA}_${'carla'}`)))
   })
 
-  test('personal convida (status invited)', async () => {
-    await assertSucceeds(setDoc(doc(personal(env, JOAO), 'coachLinks', `${JOAO}_${BETO}`), invite(JOAO, BETO)))
-  })
-
-  test('personal não cria vínculo já ativo, em nome de outro ou com id trocado', async () => {
-    const db = personal(env, JOAO)
-    await assertFails(setDoc(doc(db, 'coachLinks', `${JOAO}_${BETO}`), invite(JOAO, BETO, { status: 'active' })))
-    await assertFails(setDoc(doc(db, 'coachLinks', `${PAULA}_${ANA}`), invite(PAULA, ANA)))
-    await assertFails(setDoc(doc(db, 'coachLinks', `${JOAO}_${ANA}x`), invite(JOAO, BETO)))
-    await assertFails(setDoc(doc(db, 'coachLinks', `${JOAO}_${JOAO}`), invite(JOAO, JOAO)))
-  })
-
-  test('aluno não cria vínculo', async () => {
-    const db = aluno(env, BETO)
-    await assertFails(setDoc(doc(db, 'coachLinks', `${JOAO}_${BETO}`), invite(JOAO, BETO)))
-    await assertFails(setDoc(doc(db, 'coachLinks', `${JOAO}_${BETO}`), invite(JOAO, BETO, { status: 'active' })))
-  })
-
-  test('aluno aceita convite: invited para active', async () => {
-    const ref = doc(aluno(env, BETO), 'coachLinks', `${PAULA}_${BETO}`)
-    await assertSucceeds(updateDoc(ref, { status: 'active', updatedAt: serverTimestamp() }))
-    // Depois do aceite a Paula passa a ler o Beto
-    await assertSucceeds(getDoc(doc(personal(env, PAULA), 'users', BETO)))
-  })
-
-  test('aluno não muda outra coisa no vínculo', async () => {
-    const ref = doc(aluno(env, BETO), 'coachLinks', `${PAULA}_${BETO}`)
-    await assertFails(updateDoc(ref, { status: 'paused', updatedAt: serverTimestamp() }))
-    await assertFails(updateDoc(ref, { status: 'active', personalUid: JOAO, updatedAt: serverTimestamp() }))
-    await assertFails(deleteDoc(ref))
-    // Vínculo de outra pessoa
-    await assertFails(
-      updateDoc(doc(aluno(env, BETO), 'coachLinks', `${JOAO}_${ANA}`), { status: 'paused', updatedAt: serverTimestamp() }),
-    )
-  })
-
-  test('personal não aceita o próprio convite, mas pausa e retoma vínculo aceito', async () => {
-    await assertFails(
-      updateDoc(doc(personal(env, PAULA), 'coachLinks', `${PAULA}_${BETO}`), { status: 'active', updatedAt: serverTimestamp() }),
-    )
+  test('personal pausa e, pausado, não lê o aluno; retoma e volta a ler', async () => {
     const ref = doc(personal(env, JOAO), 'coachLinks', `${JOAO}_${ANA}`)
     await assertSucceeds(updateDoc(ref, { status: 'paused', updatedAt: serverTimestamp() }))
     await assertFails(getDoc(doc(personal(env, JOAO), 'users', ANA)))
+    await assertFails(getDoc(doc(personal(env, JOAO), 'users', ANA, 'foodLogs', 'f1')))
     await assertSucceeds(updateDoc(ref, { status: 'active', updatedAt: serverTimestamp() }))
+    await assertSucceeds(getDoc(doc(personal(env, JOAO), 'users', ANA)))
+  })
+
+  test('personal não muda outro campo nem status inválido', async () => {
+    const ref = doc(personal(env, JOAO), 'coachLinks', `${JOAO}_${ANA}`)
+    await assertFails(updateDoc(ref, { status: 'invited', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(ref, { alunoName: 'Outra', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(ref, { status: 'paused' }))
+  })
+
+  test('aluno não pausa nem reativa o vínculo', async () => {
+    const ref = doc(aluno(env, ANA), 'coachLinks', `${JOAO}_${ANA}`)
+    await assertFails(updateDoc(ref, { status: 'paused', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(ref, { status: 'active', updatedAt: serverTimestamp() }))
+  })
+
+  test('aluno sai do vínculo e o personal deixa de ler', async () => {
+    await assertSucceeds(deleteDoc(doc(aluno(env, ANA), 'coachLinks', `${JOAO}_${ANA}`)))
+    await assertFails(getDoc(doc(personal(env, JOAO), 'users', ANA)))
+  })
+
+  test('aluno não apaga vínculo de outro', async () => {
+    await assertFails(deleteDoc(doc(aluno(env, BETO), 'coachLinks', `${JOAO}_${ANA}`)))
   })
 
   test('personal remove o próprio vínculo, não o de outro', async () => {

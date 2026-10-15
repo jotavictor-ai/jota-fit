@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleAlert } from 'lucide-react'
 import { BrandMark } from '@/components/BrandMark'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
+import { safeNext } from '@/lib/invite-model'
 import { saveName } from '@/lib/profile'
 import { cleanName, validateName } from '@/lib/profile-model'
 
@@ -15,6 +16,9 @@ export function WelcomePage() {
   const { user, profile } = useAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const location = useLocation()
+  // Quem chegou por um convite volta para ele depois de dizer o nome.
+  const next = safeNext(location.state?.from) ?? '/'
   const [name, setName] = useState('')
   const [error, setError] = useState(null)
 
@@ -22,12 +26,12 @@ export function WelcomePage() {
     mutationFn: (value) => saveName(user.uid, value),
     onSuccess: (_data, value) => {
       queryClient.setQueryData(['profile', user.uid], (old) => ({ ...old, name: cleanName(value) }))
-      navigate('/', { replace: true })
+      navigate(next, { replace: true })
     },
     onError: (err) => setError(errorMessage(err)),
   })
 
-  if (profile?.name) return <Navigate to="/" replace />
+  if (profile?.name) return <Navigate to={next} replace />
 
   function handleSubmit(event) {
     event.preventDefault()

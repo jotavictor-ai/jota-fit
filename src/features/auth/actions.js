@@ -8,7 +8,10 @@ import {
   signInWithRedirect,
   signOut as firebaseSignOut,
 } from 'firebase/auth'
-import { auth } from '@/lib/firebase'
+import { clearIndexedDbPersistence, terminate } from 'firebase/firestore'
+import { auth, db } from '@/lib/firebase'
+import { safeNext } from '@/lib/invite-model'
+import { signOutAndClear } from '@/lib/session'
 
 const EMAIL_KEY = 'jotafit:emailForSignIn'
 
@@ -37,9 +40,12 @@ export function completeGoogleRedirect() {
   return getRedirectResult(auth)
 }
 
-export async function sendEmailLink(email) {
+// `next` vai no próprio link: quem abre o e-mail volta para onde estava (ex.: o convite).
+export async function sendEmailLink(email, next) {
+  const target = safeNext(next)
+  const query = target ? `?next=${encodeURIComponent(target)}` : ''
   await sendSignInLinkToEmail(auth, email, {
-    url: `${window.location.origin}/entrar/link`,
+    url: `${window.location.origin}/entrar/link${query}`,
     handleCodeInApp: true,
   })
   window.localStorage.setItem(EMAIL_KEY, email)
@@ -59,6 +65,14 @@ export async function completeEmailLink(email, href = window.location.href) {
   return result
 }
 
-export function signOut() {
-  return firebaseSignOut(auth)
+// Sair limpa tudo do aparelho (pode ser compartilhado) e recarrega em /entrar.
+export function signOut(queryClient) {
+  return signOutAndClear({
+    signOut: () => firebaseSignOut(auth),
+    terminate: () => terminate(db),
+    clearPersistence: () => clearIndexedDbPersistence(db),
+    queryClient,
+    storage: window.localStorage,
+    goTo: (path) => window.location.replace(path),
+  })
 }
