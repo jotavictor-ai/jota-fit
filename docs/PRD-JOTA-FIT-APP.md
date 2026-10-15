@@ -1,15 +1,17 @@
 # PRD: Jota Fit como app próprio
 
-Data: 2026-10-14 (revisado em 2026-10-15 com o benchmark Fitfolio e Fitness Online). Status: **em execução**: fases 0 e 1 no ar.
+Data: 2026-10-14 (revisado em 2026-10-15: benchmark Fitfolio e Fitness Online; à tarde, público aberto, suplementos e saída da Praxis por link). Status: **em execução**: fases 0 a 6 e 1.5 no ar; faltam 9, 10, 7 e 8, nessa ordem.
 Substitui: a decisão de 2026-08-25 ("Jota Fit fica dentro da Praxis", em `apps/praxis/docs/PLANO-JOTA-FIT-2-CONVERGENCIA.md`) e todo o legado Base44 deste repositório.
 
 ## 1. Promessa
-O Jota Fit é o app de treino e alimentação dos alunos do João como personal. O João também usa, como personal e como usuário. Na Praxis, ele vira um card no Hoje que mostra o resumo e abre o Jota Fit já logado.
+O Jota Fit é o app de treino, alimentação, suplementos e evolução de quem treina, com ou sem personal. Quem é personal (como o João) convida alunos, monta programas e acompanha a semana deles. Na Praxis, sobra só a aba JFit, que abre o Jota Fit.
+
+**Público (decisão de 2026-10-15):** o Jota Fit é para **qualquer pessoa que treina**, com ou sem personal. O papel de personal é um recurso do app, não a identidade dele. Nenhuma tela fala em "alunos do João Victor"; a marca é Jota Fit.
 
 ## 2. Decisões travadas
 - **App separado:** repositório, deploy e banco próprios. Repositório: `github.com/joaovsgoncalves/jota-fit` (este, em `apps/jota-fit`). A base Base44 é apagada no início, sem migrar nada dela.
 - **Papéis:** `personal` e `aluno`. O João é personal e também treina como usuário.
-- **Integração com a Praxis:** por API e card, sem iframe e sem banco compartilhado.
+- **Separação da Praxis (decisão de 2026-10-15):** a Praxis fica com rotina, metas e foco. Treino, alimentação, suplementos e medicamentos vivem **só** no Jota Fit. Na Praxis sobra apenas a aba **JFit**, que é um link para o Jota Fit (sem iframe, sem API, sem token, sem banco compartilhado). Abrir dentro da Praxis foi descartado: o login do Google e o modo offline não funcionam embutidos.
 - **Visual:** mesma família da Praxis (preto, ouro, profundidade das fases 0 a 6), com identidade própria do Jota Fit. Referência de experiência: os apps de treino e dieta mais bem avaliados, só como inspiração, sem copiar.
 
 ## 2.1 Gamificação (proposta do João)
@@ -68,27 +70,34 @@ A lógica de domínio (cálculo de macros, quantidades, regime, progressão de t
 - O personal lê os registros dos alunos ativos e cria ou edita os programas e metas deles.
 - O token de integração lê só o resumo do próprio dono.
 
-## 6. Integração com a Praxis
+## 6. Integração com a Praxis (substituída em 2026-10-15)
+
+**Vale agora:** aba JFit = link para https://jota-fit.web.app, e o código de treino e alimentação sai da Praxis (fases 7 e 8). O desenho abaixo (endpoint, token, card com o resumo) fica arquivado como ideia futura e **não será feito**.
+
 - **Jota Fit:** `GET /api/summary/today` com token de leitura. Devolve treino do dia (nome, feito ou não, séries), calorias e macros contra a meta, água, peso mais recente e sequência de treino.
 - **Praxis:** guarda o token do João no servidor e mostra o card "Jota Fit" no Hoje (encaixa no bento da Fase 5 do plano visual). Tocar abre `jotafit.../hoje` em nova aba ou no PWA instalado.
 - **Login sem senha de novo:** link de e-mail do Firebase Auth ou sessão já aberta no aparelho. Sem compartilhar senha entre os apps.
 - **Saída do módulo de dentro da Praxis:** só depois da migração validada. Até lá, o módulo atual continua funcionando.
 
 ## 7. Fases (só construção e validação)
+
+**Ordem a partir de 15/10 (tarde):** 9 (login iPhone e entrada) → 10 (suplementos e medicamentos) → 7 (aba JFit vira link) → 8 (saída da Praxis), em sequência, cada uma com QA e deploy antes da próxima. A fase 8 começa só com as três anteriores no ar e a migração conferida.
 Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px).
 
 | Fase | Entrega | Pronto quando |
 |---|---|---|
-| **0. Fundação** | Limpar o Base44, novo projeto Vite/React/Tailwind/shadcn, tokens visuais da Praxis, Firebase (Auth + Firestore + Security Rules), login, PWA | Login funciona, Rules testadas no emulador com 2 alunos que não se veem |
+| **0. Fundação** ✅ | Limpar o Base44, novo projeto Vite/React/Tailwind/shadcn, tokens visuais da Praxis, Firebase (Auth + Firestore + Security Rules), login, PWA | Login funciona, Rules testadas no emulador com 2 alunos que não se veem |
 | **1. Personal e alunos** ✅ (15/10, `01d372d`) | Papéis, convite de aluno por link, lista de alunos, perfil, sair limpa o cache | Personal convida, aluno aceita, personal vê só os seus |
-| **1.5 Onboarding do aluno** | Ao aceitar o convite: perguntas uma por tela, em ritmo de conversa (objetivo, nível, dias por semana, local e equipamento, lesões ou limitações, peso atual e desejado). Resultado vira a ficha que o personal vê antes de montar o programa | Aluno novo termina em menos de 2 min e o personal vê a ficha no perfil do aluno |
-| **2. Treino: programa** | **Biblioteca** por grupo muscular em cards grandes com mapa muscular, busca com apelidos, filtros em chips (local, músculo, equipamento). **Exercício** em abas: Como fazer (passos numerados) · Músculos · Histórico; link de vídeo opcional do personal. Tipo de registro por exercício (reps, carga+reps, tempo, distância). **Programa** = semana inteira em cards de dia; em cada dia, lista com thumb, esquema `3 × 8–10 · 40 kg`, bi-set ligado por linha vertical, descanso e observação do personal. Editor do personal em 2 toques (buscar, tocar, pronto), reordenar, duplicar dia. Aluno vê a semana toda | Personal monta a semana em minutos, o aluno vê no app dele com a mesma organização do Fitness Online |
-| **3. Treino: sessão** | **Hoje** com card do treino do dia (anel, duração estimada) e CTA fixo. **Sessão**: "3/8 · Costas" e cronômetro no topo; mapa muscular; número gigante da última carga com selo de evolução e mini-gráfico (padrão Fitfolio); séries em pílulas (kg, reps) com tipo (aquecimento, trabalho, drop, falha), pré-preenchidas com a última vez; **descanso como tela própria** com anel, som e vibração; trocar exercício. **Resumo pós-treino**: volume, duração, comparação com a última vez, recordes e músculos trabalhados. Registrar sessão de dia passado. Funciona sem internet | Sessão completa grava offline, sincroniza, e o resumo compara com a anterior |
-| **4. Alimentação** | Diário, refeições, catálogo, código de barras, macros, água, peso, metas pelo personal | Registro do dia bate macros com a meta |
-| **5. Visão do personal e relatórios** | Painel por aluno: aderência de treino e dieta, última sessão, alertas de quem sumiu. **Relatórios** para aluno e personal em abas (Treino · Músculos · Medidas) e período (Semana · Mês · Geral): calendário do mês com % por dia, volume por músculo no mapa, melhor resultado por exercício, peso com tendência semanal e meta. Fim de programa com celebração e "próximo nível" | Personal vê a semana de cada aluno; aluno vê a própria evolução sem planilha |
-| **6. Migração do João** | Script que leva os dados da SQLite da Praxis para o Firestore, com contagem conferida | Contagens do item 4 batem no Jota Fit |
-| **7. Integração Praxis** | Endpoint de resumo, token, card no Hoje da Praxis, link que abre logado | Card mostra o dia real e abre o Jota Fit |
-| **8. Saída da Praxis** | Remover rotas, telas e API de treino e alimentação da Praxis; redirecionar `/jota-fit` para o app novo | Praxis sem o módulo, nada quebrado, smoke verde |
+| **1.5 Onboarding do aluno** ✅ (15/10, `9cb6058`) | Ao aceitar o convite: perguntas uma por tela, em ritmo de conversa (objetivo, nível, dias por semana, local e equipamento, lesões ou limitações, peso atual e desejado). Resultado vira a ficha que o personal vê antes de montar o programa | Aluno novo termina em menos de 2 min e o personal vê a ficha no perfil do aluno |
+| **2. Treino: programa** ✅ (`9f203ca`) | **Biblioteca** por grupo muscular em cards grandes com mapa muscular, busca com apelidos, filtros em chips (local, músculo, equipamento). **Exercício** em abas: Como fazer (passos numerados) · Músculos · Histórico; link de vídeo opcional do personal. Tipo de registro por exercício (reps, carga+reps, tempo, distância). **Programa** = semana inteira em cards de dia; em cada dia, lista com thumb, esquema `3 × 8–10 · 40 kg`, bi-set ligado por linha vertical, descanso e observação do personal. Editor do personal em 2 toques (buscar, tocar, pronto), reordenar, duplicar dia. Aluno vê a semana toda | Personal monta a semana em minutos, o aluno vê no app dele com a mesma organização do Fitness Online |
+| **3. Treino: sessão** ✅ (`4b84169`) | **Hoje** com card do treino do dia (anel, duração estimada) e CTA fixo. **Sessão**: "3/8 · Costas" e cronômetro no topo; mapa muscular; número gigante da última carga com selo de evolução e mini-gráfico (padrão Fitfolio); séries em pílulas (kg, reps) com tipo (aquecimento, trabalho, drop, falha), pré-preenchidas com a última vez; **descanso como tela própria** com anel, som e vibração; trocar exercício. **Resumo pós-treino**: volume, duração, comparação com a última vez, recordes e músculos trabalhados. Registrar sessão de dia passado. Funciona sem internet | Sessão completa grava offline, sincroniza, e o resumo compara com a anterior |
+| **4. Alimentação** ✅ (`c23e6a5`) | Diário, refeições, catálogo, código de barras, macros, água, peso, metas pelo personal | Registro do dia bate macros com a meta |
+| **5. Visão do personal e relatórios** ✅ (`93ba2b7`) | Painel por aluno: aderência de treino e dieta, última sessão, alertas de quem sumiu. **Relatórios** para aluno e personal em abas (Treino · Músculos · Medidas) e período (Semana · Mês · Geral): calendário do mês com % por dia, volume por músculo no mapa, melhor resultado por exercício, peso com tendência semanal e meta. Fim de programa com celebração e "próximo nível" | Personal vê a semana de cada aluno; aluno vê a própria evolução sem planilha |
+| **6. Migração do João** ✅ (15/10, `303f05d`) | Script que leva os dados da SQLite da Praxis para o Firestore, com contagem conferida | Contagens do item 4 batem no Jota Fit |
+| **9. Login no iPhone e entrada aberta** | **Login Google quebra no Safari do iPhone:** o popup é barrado, o app cai no redirect por `jota-fitnessapp.firebaseapp.com` e o Safari (particionamento de armazenamento) perde o estado na volta ("missing initial state"). Correção: login acontece no próprio domínio (`authDomain = jota-fit.web.app`, o Firebase Hosting já serve `/__/auth/*`), com redirect no celular e popup no desktop. **Pré-requisito manual (1 min, console do Google Cloud):** adicionar `https://jota-fit.web.app/__/auth/handler` em "URIs de redirecionamento autorizados" do cliente OAuth "Web client (auto created by Google Service)" do projeto `jota-fitnessapp` (a API não edita esse cliente). **Tela de entrada:** tirar "Para os alunos do João Victor" e "conta de aluno"; trocar a frase principal por uma das opções escolhidas pelo João (seção 9). Revisar outros textos que pressupõem ser aluno do João | Login Google funciona no iPhone (Safari e app instalado) e no Android, testado em aparelho real; entrada sem menção a "alunos do João" |
+| **10. Suplementos e medicamentos** | Módulo no Jota Fit: lista de itens (tipo suplemento ou medicamento, nome, dose, horário ou momento, frequência por dias da semana, observação, ativo/pausado); **check diário no Hoje** com 1 toque e progresso do dia; histórico por item (dias tomados no mês). Personal com vínculo ativo lê. Funciona offline. **Migração:** os 5 itens de regime e as 12 marcações da Praxis (`nutrition_regimen_items`, `nutrition_regimen_logs`) entram no Jota Fit, idempotente e com contagem conferida | Itens da Praxis aparecem no Jota Fit, check de hoje grava offline, contagens batem |
+| **7. Aba JFit vira link** (redefinida em 15/10) | Na Praxis, a aba "Jota Fit" do menu (`praxisNav.js`) passa a abrir https://jota-fit.web.app (nova aba no desktop; no PWA instalado, o próprio app quando o sistema permitir). `/jota-fit` e subrotas redirecionam para lá. Sem endpoint, sem token | Tocar em JFit na Praxis abre o Jota Fit, em desktop e celular |
+| **8. Saída da Praxis** | Roda **logo depois das fases 9, 10 e 7** (decisão do João em 15/10). Antes: backup da `praxis.db` e conferência final da migração (contagens Praxis × Jota Fit de treino, comida e regime; sessões novas na Praxis desde 15/10 entram por migração incremental). Depois remove da Praxis: páginas `Treinos.jsx`, `Nutricao.jsx`, `JotaFitLayout`, `components/workouts/*`, `components/nutrition/*`, `lib/workouts.js`, `lib/workoutV4/*`, `lib/nutrition*.js`; o card de nutrição do Dashboard (`NutritionTodayCard`); o bloco de nutrição da Revisão semanal (`WeeklyReview.jsx` e `api/lib/weeklyInsights.js`); na API, `workouts.js`, `nutrition*.js`, `routes/nutrition.js`, `workoutV4Core.js`, os registros em `server.js`, o que houver em `dbInit.js` e `routes/settings.js`, e os testes correspondentes. **As tabelas `workout_*`, `food_*`, `nutrition_*` e `body_weight_logs` ficam no banco, sem tela e sem rota** (backup histórico; nada é apagado). Não mexer em categorias de tarefa "treino", metas tipo "treino ou cardio" nem em `@jotav.fit`, que são rotina/conteúdo. **Dependência externa:** o cron da Sêneca (`profiles/seneca/scripts/seneca-praxis-saude-context.py`) lê `api/nutrition/day` e `api/workouts/sessions`; antes de remover a API ele precisa ler do Jota Fit (leitura Admin do Firestore ou script próprio) ou deixar de pedir esses dados. Perfil da Sêneca: ajuste por handoff, não editado pela A.N.A. sem ordem | Praxis sem treino e alimentação, aba JFit abre o Jota Fit, Dashboard e Revisão semanal sem buraco, suíte da Praxis verde, smoke em produção ok, cron da Sêneca sem erro |
 
 ## 8. Riscos
 - **Mídia de exercício com direito autoral:** as animações bonitas dos apps de referência são pagas. Sem OK de gasto, o Jota Fit usa mapa muscular próprio e texto de domínio livre (MIT).
@@ -97,7 +106,17 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 - **Migração:** rodar primeiro numa cópia e comparar contagens antes de apontar o card.
 - **Duplicar esforço visual:** extrair os tokens e componentes base da Praxis num pacote ou cópia sincronizada na Fase 0.
 
-## 9. Decisões em aberto (perguntar ao João na Fase 0)
+## 9. Decisões em aberto
+
+**Frase da tela de entrada (fase 9), escolher uma:**
+- A) "Treino, dieta e evolução. Sem planilha."
+- B) "Cada série conta. Cada refeição também."
+- C) "O que você faz hoje aparece no espelho amanhã."
+- (ou outra do João)
+
+**Resolvidas:** nome/domínio = `jota-fit.web.app`; integração com a Praxis = só link (fase 7); aluno pode montar o próprio treino (fase 2, quando não tem personal); mídia = mapa muscular SVG.
+
+### Antigas (Fase 0)
 - Nome do domínio do app.
 - Se o aluno pode montar o próprio treino ou só o personal.
 - ~~**Mídia dos exercícios**~~ **Decidido em 2026-10-15 (João aprovou a amostra): mapa muscular em SVG** com `react-body-highlighter` (MIT), corpo cinza `hsl(240 5% 22%)` e músculos em ouro, thumb 60px recortado na região do músculo-alvo, corpo inteiro frente/costas no card do dia. Revisitar depois: comprar animações com licença comercial (Gym visual ~US$ 0,90/GIF a partir de 10; MoveKit US$ 299 por 582 exercícios 3D). Os GIFs que a Praxis usa hoje são © Gym visual e **não podem** ser reaproveitados sem licença.
