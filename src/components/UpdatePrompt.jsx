@@ -30,7 +30,19 @@ export function UpdatePrompt() {
       >
         <RefreshCw className="size-[18px] shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
         <p className="flex-1 text-sm">Tem versão nova do app.</p>
-        <Button size="sm" onClick={() => updateServiceWorker(true)}>
+        <Button
+          size="sm"
+          onClick={async () => {
+            setNeedRefresh(false)
+            try {
+              await updateServiceWorker(true)
+            } finally {
+              // Página aberta sem service worker no controle (ex.: Ctrl+Shift+R) nunca recebe o aviso
+              // de "assumiu"; recarrega mesmo assim para não ficar presa no aviso.
+              setTimeout(() => window.location.reload(), 1500)
+            }
+          }}
+        >
           Atualizar
         </Button>
         <Button size="icon" variant="ghost" aria-label="Agora não" onClick={() => setNeedRefresh(false)}>
