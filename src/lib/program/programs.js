@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromCache,
   getDocs,
   getDocsFromCache,
   limit,
@@ -11,6 +12,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { serverOrCache } from '@/lib/reads'
 import { pickActive, sanitizeProgram } from './model'
 
 // Programas em users/{dono}/programs: um documento por programa (dias e itens dentro).
@@ -34,13 +36,22 @@ export function newProgramId(ownerUid) {
 }
 
 // Sem ordenação no servidor (dispensa índice composto): se sobrar mais de um ativo, fica o mais recente.
+// Sinal ruim na academia: em 2,5 s sem resposta, vale o que o aparelho já tem.
 export async function getActiveProgram(ownerUid) {
-  const snap = await getDocs(query(programsOf(ownerUid), where('active', '==', true), limit(ACTIVE_READ_LIMIT)))
+  const active = query(programsOf(ownerUid), where('active', '==', true), limit(ACTIVE_READ_LIMIT))
+  const snap = await serverOrCache(
+    () => getDocs(active),
+    () => getDocsFromCache(active),
+  )
   return pickActive(snap.docs.map(withId))
 }
 
 export async function getProgram(ownerUid, programId) {
-  const snap = await getDoc(programRef(ownerUid, programId))
+  const ref = programRef(ownerUid, programId)
+  const snap = await serverOrCache(
+    () => getDoc(ref),
+    () => getDocFromCache(ref),
+  )
   return snap.exists() ? withId(snap) : null
 }
 

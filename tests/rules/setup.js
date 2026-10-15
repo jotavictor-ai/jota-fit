@@ -167,6 +167,121 @@ export function exerciseData(overrides = {}) {
   }
 }
 
+// ---------- treino registrado (fase 3) ----------
+
+const startedAt = Timestamp.fromDate(new Date('2026-10-15T10:00:00Z'))
+
+const benchEx = {
+  name: 'Supino reto com barra',
+  group: 'Peito',
+  primary: ['chest'],
+  secondary: ['triceps', 'front-deltoids'],
+  view: 'anterior',
+  focus: 'upper',
+  equipment: 'Barra',
+  tracking: 'weight_reps',
+}
+
+export function sessionExercise(overrides = {}) {
+  return {
+    itemId: 'i1',
+    exerciseId: 'barbell-bench-press',
+    ex: benchEx,
+    target: { sets: 3, repMin: 8, repMax: 10, loadKg: 40, restSec: 90 },
+    sets: [
+      { type: 'warmup', weightKg: 20, reps: 12, done: true, doneAt: 1760522400000 },
+      { type: 'work', weightKg: 40, reps: 10, done: true, doneAt: 1760522520000 },
+      { type: 'work', weightKg: 40, reps: 9, done: false },
+    ],
+    ...overrides,
+  }
+}
+
+// Sessão como o app grava: um documento só, exercícios e séries dentro.
+export function sessionData(overrides = {}) {
+  return {
+    programId: 'p1',
+    programName: 'Força A',
+    dayId: 'd1',
+    dayName: 'Treino A',
+    status: 'active',
+    startedAt,
+    date: '2026-10-15',
+    retro: false,
+    exercises: [sessionExercise()],
+    totals: { volumeKg: 400, sets: 1, reps: 10, durationSec: 0 },
+    prs: [],
+    muscles: [],
+    createdAt: past,
+    updatedAt: past,
+    ...overrides,
+  }
+}
+
+export function newSession(overrides = {}) {
+  return sessionData({ createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...overrides })
+}
+
+// Conclusão como o app grava (status, fim, totais, recordes e músculos).
+export function finishPatch(overrides = {}) {
+  return {
+    status: 'done',
+    finishedAt: Timestamp.fromDate(new Date('2026-10-15T11:00:00Z')),
+    durationSec: 3600,
+    totals: { volumeKg: 760, sets: 2, reps: 19, durationSec: 0 },
+    prs: [{ exerciseId: 'barbell-bench-press', kind: 'weight', value: 40 }],
+    muscles: ['chest'],
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+export function exerciseStatsData(overrides = {}) {
+  const sets = [{ type: 'work', weightKg: 40, reps: 10 }]
+  return {
+    name: 'Supino reto com barra',
+    last: { sessionId: 's0', date: '2026-10-08', sets },
+    best: { weightKg: 40, reps: 10, volumeKg: 400, e1rm: 53.33, dates: { weightKg: '2026-10-08' } },
+    history: [{ sessionId: 's0', date: '2026-10-08', topWeightKg: 40, topReps: 10, volumeKg: 400, e1rm: 53.33, sets }],
+    count: 1,
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+export function trainingStatsData(overrides = {}) {
+  const lastSession = { id: 's0', dayId: 'd1', dayName: 'Treino A', date: '2026-10-08', programId: 'p1' }
+  return {
+    lastSession,
+    streakWeeks: 1,
+    weekKey: '2026-W42',
+    weekSessions: 0,
+    weekVolumeKg: 0,
+    weekSets: 0,
+    calendar: { '2026-10': ['08'] },
+    totalSessions: 1,
+    recent: [{ ...lastSession, durationSec: 3500, volumeKg: 400, prs: 0 }],
+    lastByDay: { d1: { id: 's0', date: '2026-10-08', volumeKg: 400, durationSec: 3500, sets: 1, reps: 10 } },
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Ana: sessão concluída s0 (8/out), sessão ativa s1 (hoje), exerciseStats do supino e stats/training.
+export async function seedTraining(env) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    const doneAt = Timestamp.fromDate(new Date('2026-10-08T11:00:00Z'))
+    await setDoc(
+      doc(db, 'users', ANA, 'sessions', 's0'),
+      sessionData({ status: 'done', date: '2026-10-08', finishedAt: doneAt, durationSec: 3500, muscles: ['chest'] }),
+    )
+    await setDoc(doc(db, 'users', ANA, 'sessions', 's1'), sessionData())
+    await setDoc(doc(db, 'users', ANA, 'exerciseStats', 'barbell-bench-press'), exerciseStatsData({ updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'stats', 'training'), trainingStatsData({ updatedAt: past }))
+  })
+}
+
 // Ana e Beto com perfil; João com vínculo ativo com a Ana; Paula com convites em vários estados.
 // Programas: p1 da Ana montado pelo João (ativo); `antigo` da Ana montado pela Paula, com quem ela
 // não tem vínculo; b1 do Beto montado por ele mesmo. Ana tem um exercício próprio (e1).

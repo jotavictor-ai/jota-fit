@@ -94,8 +94,9 @@ export function DayHero({ day }) {
   )
 }
 
-// Linha da lista do dia: thumb do músculo, nome, esquema, selo e linha ouro do bi-set, observação.
-export function ExerciseItemRow({ items, index, to }) {
+// Linha da lista do dia: thumb do músculo, nome, esquema, selo e linha ouro do bi-set, observação
+// e, discreto, o que foi feito da última vez ("última: 40 kg × 10").
+export function ExerciseItemRow({ items, index, to, last }) {
   const item = items[index]
   const position = groupPosition(items, index)
   const size = position ? groupSize(items, index) : 1
@@ -125,6 +126,11 @@ export function ExerciseItemRow({ items, index, to }) {
             {(position === 'middle' || position === 'end') && <span className="sr-only">, junto com o exercício anterior</span>}
           </div>
           {item.note && <p className="mt-1 truncate text-[13px] text-muted-foreground">{item.note}</p>}
+          {last && (
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              última: <span className="text-secondary-foreground">{last}</span>
+            </p>
+          )}
         </div>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>

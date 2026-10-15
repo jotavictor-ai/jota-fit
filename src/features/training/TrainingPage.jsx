@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Library, PencilLine, Plus } from 'lucide-react'
+import { History, Library, PencilLine, Play, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/EmptyState'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
@@ -7,7 +7,8 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { firstName, plural } from '@/lib/utils'
 import { DayCard } from './display'
-import { useActiveProgram, useHasCoach } from './queries'
+import { useActiveProgram, useActiveSession, useHasCoach } from './queries'
+import { RetroButton } from './RetroSheet'
 
 function LibraryButton() {
   return (
@@ -15,6 +16,17 @@ function LibraryButton() {
       <Link to="/treino/biblioteca">
         <Library />
         Biblioteca
+      </Link>
+    </Button>
+  )
+}
+
+function HistoryButton() {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <Link to="/treino/historico">
+        <History />
+        Histórico
       </Link>
     </Button>
   )
@@ -51,6 +63,7 @@ export function TrainingPage() {
   const uid = user.uid
   const active = useActiveProgram(uid)
   const coaches = useHasCoach()
+  const running = useActiveSession(uid)
 
   if (active.isPending || (coaches.isPending && !active.data)) {
     return (
@@ -98,6 +111,7 @@ export function TrainingPage() {
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <LibraryButton />
+          <HistoryButton />
           {mine && (
             <Button asChild variant="secondary" size="sm">
               <Link to={`/treino/editar/${program.id}`}>
@@ -117,6 +131,17 @@ export function TrainingPage() {
         </div>
       </header>
 
+      {running.data && (
+        <Link
+          to={`/treino/sessao/${running.data.dayId}`}
+          className="jf-press mb-4 flex min-h-14 items-center gap-3 rounded-2xl bg-primary px-4 py-3 font-semibold text-primary-foreground"
+        >
+          <Play className="size-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">{running.data.dayName} em andamento</span>
+          <span className="shrink-0">Continuar</span>
+        </Link>
+      )}
+
       {days.length === 0 ? (
         <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">Esse programa ainda não tem dias.</p>
       ) : (
@@ -128,6 +153,8 @@ export function TrainingPage() {
           ))}
         </ul>
       )}
+
+      {!running.data && <RetroButton program={program} className="mt-6 w-full" />}
     </>
   )
 }

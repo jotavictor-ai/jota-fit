@@ -1,0 +1,131 @@
+import { ArrowRightLeft, ExternalLink, PlayCircle, SkipForward } from 'lucide-react'
+import { MuscleThumb } from '@/components/BodyMap'
+import { Sparkline } from '@/components/Sparkline'
+import { Button } from '@/components/ui/button'
+import { formatSeconds, groupLabel } from '@/lib/program/model'
+import { shortDay } from '@/lib/training/dates'
+import { formatDelta, formatSet, headline } from '@/lib/training/format'
+import { topSet } from '@/lib/training/metrics'
+import { lastProgress } from '@/lib/training/stats'
+import { cn } from '@/lib/utils'
+import { Scheme } from '../display'
+
+const HISTORY_KEY = { duration: 'topDurationSec', distance: 'topDistanceM', reps: 'topReps' }
+
+export function EvolutionBadge({ progress, className }) {
+  if (!progress) return null
+  const tone =
+    progress.delta > 0 ? 'bg-accent/[0.14] text-accent' : progress.delta < 0 ? 'bg-secondary text-muted-foreground' : 'bg-secondary text-secondary-foreground'
+  const text = progress.delta === 0 ? 'igual à anterior' : formatDelta(progress.delta, progress.key)
+  return (
+    <span className={cn('inline-flex h-7 items-center rounded-full px-2.5 text-[13px] font-semibold', tone, className)}>
+      {text}
+      <span className="sr-only"> em relação à vez anterior</span>
+    </span>
+  )
+}
+
+// Padrão Fitfolio: o número gigante da última vez, o selo de evolução e as últimas 8 em mini-gráfico.
+// `stats`: resumo do exercício; null = nunca fez; undefined = carregando ou sem como saber agora.
+export function LastTime({ stats, status, tracking, today }) {
+  const last = stats?.last
+  if (stats === undefined) {
+    return (
+      <section aria-label="Última vez" className="jf-surface rounded-3xl px-5 py-4">
+        <p className="text-[15px] text-muted-foreground">
+          {status === 'error' ? 'Sem internet para buscar a última vez deste exercício. As séries vêm da meta.' : 'Buscando a última vez…'}
+        </p>
+      </section>
+    )
+  }
+  if (!last) {
+    return (
+      <section aria-label="Última vez" className="jf-surface rounded-3xl px-5 py-4">
+        <p className="font-semibold">Primeira vez neste exercício</p>
+        <p className="mt-1 text-sm text-muted-foreground">As séries vêm da meta do personal. Depois de hoje, a última carga feita aparece aqui.</p>
+      </section>
+    )
+  }
+  const top = topSet(last.sets)
+  const big = headline(top, tracking)
+  const progress = lastProgress(stats, tracking)
+  const key = HISTORY_KEY[tracking] ?? (top?.weightKg > 0 ? 'topWeightKg' : 'topReps')
+  const values = (stats.history ?? [])
+    .slice(-8)
+    .map((entry) => entry[key])
+    .filter((value) => typeof value === 'number')
+  return (
+    <section aria-label="Última vez" className="jf-surface rounded-3xl py-4 pl-5 pr-4">
+      <div className="flex items-end justify-between gap-3">
+        {big && (
+          <p className="flex items-baseline gap-1.5">
+            <span className="jf-num text-[3.5rem] leading-[0.85]">{big.value}</span>
+            {big.unit && <span className="text-lg text-muted-foreground">{big.unit}</span>}
+          </p>
+        )}
+        <Sparkline values={values} width={112} height={40} label={`Últimas ${values.length} vezes`} />
+      </div>
+      <div className="mt-2.5 flex items-center justify-between gap-3">
+        <p className="min-w-0 text-[13px] text-muted-foreground">
+          última vez{top ? ` · ${formatSet(top, tracking)}` : ''} · {shortDay(last.date, today)}
+        </p>
+        <EvolutionBadge progress={progress} className="shrink-0" />
+      </div>
+    </section>
+  )
+}
+
+// Cabeçalho do exercício atual: mapa muscular, nome, meta do personal, bi-set, observação e ações.
+export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, onSwap, onSkip }) {
+  const { ex, target } = exercise
+  return (
+    <>
+      <header className="flex gap-4">
+        <MuscleThumb view={ex.view} focus={ex.focus} primary={ex.primary} secondary={ex.secondary} size={76} className="rounded-2xl" />
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h1 className="jf-display text-[1.875rem] leading-[0.98] [overflow-wrap:anywhere]">{ex.name}</h1>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[14px] text-muted-foreground">
+            <Scheme item={{ ex, ...target }} />
+            {target.restSec > 0 && <span className="whitespace-nowrap">· descanso {formatSeconds(target.restSec)}</span>}
+          </p>
+          {groupInfo && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+              <span className="inline-flex h-6 items-center rounded-full px-2 text-[11px] font-bold tracking-[0.08em] text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.45)]">
+                {groupLabel(groupInfo.size)}
+              </span>
+              <span className="min-w-0">com {groupInfo.others.join(' e ')}</span>
+            </p>
+          )}
+          {exercise.swappedFrom && <p className="mt-1.5 text-[13px] text-muted-foreground">No lugar de {exercise.swappedFrom.name}</p>}
+        </div>
+      </header>
+      {note && <p className="jf-surface mt-4 rounded-2xl px-4 py-3 text-[15px] leading-relaxed text-secondary-foreground">{note}</p>}
+      {(canChange || video) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {canChange && (
+            <Button variant="secondary" className="h-12 px-4" onClick={onSwap}>
+              <ArrowRightLeft />
+              Trocar
+            </Button>
+          )}
+          {canChange && (
+            <Button variant="secondary" className="h-12 px-4" onClick={onSkip}>
+              <SkipForward />
+              Pular
+            </Button>
+          )}
+          {video && (
+            <Button asChild variant="secondary" className="h-12 px-4">
+              <a href={video} target="_blank" rel="noopener noreferrer">
+                <PlayCircle />
+                Ver vídeo
+                <ExternalLink className="opacity-60" />
+                <span className="sr-only">(abre fora do app)</span>
+              </a>
+            </Button>
+          )}
+        </div>
+      )}
+    </>
+  )
+}

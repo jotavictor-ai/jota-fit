@@ -3,6 +3,7 @@ import { CalendarCheck2, Dumbbell, UserRound, Users, UtensilsCrossed } from 'luc
 import { Avatar } from '@/components/Avatar'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { usePendingRepair } from '@/features/training/usePendingRepair'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -52,26 +53,32 @@ function BottomNav({ isPersonal }) {
 
 export function AppShell() {
   const { user, profile, role } = useAuth()
+  usePendingRepair(user?.uid)
   // Tela de foco (dia, exercício, editor): some a navegação, a ação fica fixa no pé.
-  const focused = useMatches().some((match) => match.handle?.focused)
+  // Imersiva (sessão de treino): some também o cabeçalho; a tela tem o próprio topo.
+  const matches = useMatches()
+  const focused = matches.some((match) => match.handle?.focused)
+  const immersive = matches.some((match) => match.handle?.immersive)
 
   return (
     <div className="min-h-dvh">
-      <header className="jf-safe-top sticky top-0 z-30 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[720px] items-center justify-between px-5">
-          <Link to="/" aria-label="Jota Fit, ir para Hoje" className="-ml-1 rounded-xl p-1">
-            <BrandMark />
-          </Link>
-          <Link to="/perfil" aria-label="Seu perfil" className="grid size-11 place-items-center rounded-full">
-            <Avatar
-              name={profile?.name}
-              email={user?.email}
-              photoURL={profile?.photoURL ?? user?.photoURL}
-              className="size-9"
-            />
-          </Link>
-        </div>
-      </header>
+      {!immersive && (
+        <header className="jf-safe-top sticky top-0 z-30 bg-background/90 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-[720px] items-center justify-between px-5">
+            <Link to="/" aria-label="Jota Fit, ir para Hoje" className="-ml-1 rounded-xl p-1">
+              <BrandMark />
+            </Link>
+            <Link to="/perfil" aria-label="Seu perfil" className="grid size-11 place-items-center rounded-full">
+              <Avatar
+                name={profile?.name}
+                email={user?.email}
+                photoURL={profile?.photoURL ?? user?.photoURL}
+                className="size-9"
+              />
+            </Link>
+          </div>
+        </header>
+      )}
 
       <main
         className={cn(

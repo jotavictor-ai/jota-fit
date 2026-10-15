@@ -267,11 +267,38 @@
     background-image: linear-gradient(180deg, hsl(var(--background) / 0), hsl(var(--background) / 0.92) 38%);
   }
 
+  /* Descanso: tela própria por cima da sessão (<dialog> nativo, foco preso) */
+  .jf-rest {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  .jf-rest[open] {
+    display: flex;
+    flex-direction: column;
+    animation: jf-fade-in 180ms var(--ease-out) both;
+  }
+  .jf-rest::backdrop {
+    background: hsl(var(--background));
+  }
+
+  /* Números que mudam no toque (séries, cronômetro): sem pular de largura */
+  .jf-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .jf-rise,
     .jf-toast,
     .jf-sheet[open],
-    .jf-sheet::backdrop {
+    .jf-sheet::backdrop,
+    .jf-rest[open] {
       animation: none;
     }
     .jf-press:active:not(:disabled) {

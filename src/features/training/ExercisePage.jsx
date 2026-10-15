@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { ExternalLink, Hourglass, PlayCircle } from 'lucide-react'
+import { ExternalLink, PlayCircle } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { BodyFigure } from '@/components/BodyMap'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
@@ -11,6 +11,7 @@ import { MUSCLE_LABELS, TRACKING } from '@/lib/catalog/muscles'
 import { errorMessage } from '@/lib/errors'
 import { formatSeconds, playableVideo } from '@/lib/program/model'
 import { Scheme } from './display'
+import { ExerciseHistory } from './ExerciseHistory'
 import { useActiveProgram, useLibrary } from './queries'
 
 const TABS = [
@@ -76,18 +77,6 @@ function Muscles({ exercise }) {
           </div>
         )}
       </dl>
-    </div>
-  )
-}
-
-function History() {
-  return (
-    <div className="jf-surface rounded-3xl p-6">
-      <Hourglass className="size-6 text-primary" strokeWidth={1.75} aria-hidden="true" />
-      <p className="mt-4 text-lg font-semibold">O histórico chega na fase 3</p>
-      <p className="mt-1 max-w-[60ch] text-muted-foreground">
-        Quando as séries forem registradas no app, este exercício mostra a carga e as repetições de cada treino e a evolução no tempo.
-      </p>
     </div>
   )
 }
@@ -186,7 +175,7 @@ export function ExercisePage() {
       <TabPanel idPrefix="exercicio" id={tab} className="mt-4">
         {tab === 'como' && <Steps exercise={exercise} />}
         {tab === 'musculos' && <Muscles exercise={exercise} />}
-        {tab === 'historico' && <History />}
+        {tab === 'historico' && <ExerciseHistory ownerUid={alunoId ?? user.uid} exerciseId={exercise.id} tracking={exercise.tracking} mine={!alunoId} />}
       </TabPanel>
     </>
   )

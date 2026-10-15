@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { Check, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
+import { ArrowRightLeft, Check, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { BodyCrop, MuscleThumb } from '@/components/BodyMap'
 import { Chip } from '@/components/Chip'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
@@ -44,8 +44,9 @@ function useUrlFilters() {
 }
 
 // No seletor a busca não navega: lista nova começa do topo (no modo navegar quem faz isso é o roteador).
-function useLocalFilters() {
-  const [state, setState] = useState({ q: '', grupo: null, local: null, equip: [] })
+// `initial`: filtro de partida (ex.: trocar exercício abre já no mesmo grupo).
+function useLocalFilters(initial) {
+  const [state, setState] = useState(() => ({ q: '', grupo: null, local: null, equip: [], ...initial }))
   const set = useCallback((patch) => {
     setState((prev) => ({ ...prev, ...patch }))
     window.scrollTo({ top: 0 })
@@ -167,7 +168,7 @@ function GroupGrid({ counts, onSelect }) {
   )
 }
 
-function Row({ item, mode, pickedCount, onPick }) {
+function Row({ item, mode, pickedCount, onPick, pickVerb }) {
   const body = (
     <>
       <MuscleThumb view={item.view} focus={item.focus} primary={item.primary} secondary={item.secondary} size={56} />
@@ -189,7 +190,7 @@ function Row({ item, mode, pickedCount, onPick }) {
         type="button"
         onClick={() => onPick(item)}
         className={className}
-        aria-label={`Adicionar ${item.name}${pickedCount ? `, já está ${pickedCount === 1 ? '1 vez' : `${pickedCount} vezes`} no dia` : ''}`}
+        aria-label={`${pickVerb} ${item.name}${pickedCount ? `, já está ${pickedCount === 1 ? '1 vez' : `${pickedCount} vezes`} no dia` : ''}`}
       >
         {body}
         {pickedCount ? (
@@ -199,7 +200,7 @@ function Row({ item, mode, pickedCount, onPick }) {
           </span>
         ) : (
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-foreground">
-            <Plus className="size-5" aria-hidden="true" />
+            {pickVerb === 'Adicionar' ? <Plus className="size-5" aria-hidden="true" /> : <ArrowRightLeft className="size-[18px]" aria-hidden="true" />}
           </span>
         )}
       </button>
@@ -214,7 +215,7 @@ function Row({ item, mode, pickedCount, onPick }) {
   )
 }
 
-function Results({ items, mode, picked, onPick }) {
+function Results({ items, mode, picked, onPick, pickVerb }) {
   const [listRef, top] = useDocumentTop()
   const virtualizer = useWindowVirtualizer({
     count: items.length,
@@ -236,7 +237,7 @@ function Results({ items, mode, picked, onPick }) {
               className="absolute inset-x-1.5 top-1.5"
               style={{ height: row.size, transform: `translateY(${row.start - top}px)` }}
             >
-              <Row item={item} mode={mode} pickedCount={picked?.get(item.id) ?? 0} onPick={onPick} />
+              <Row item={item} mode={mode} pickedCount={picked?.get(item.id) ?? 0} onPick={onPick} pickVerb={pickVerb} />
             </li>
           )
         })}
@@ -245,10 +246,10 @@ function Results({ items, mode, picked, onPick }) {
   )
 }
 
-// Biblioteca: busca, filtros, grade de grupos e lista. `mode="picker"`: tocar adiciona ao dia (editor).
-export function LibraryView({ mode = 'browse', picked, onPick, onCreated, autoFocus = false }) {
+// Biblioteca: busca, filtros, grade de grupos e lista. `mode="picker"`: tocar escolhe (editor, sessão).
+export function LibraryView({ mode = 'browse', picked, onPick, onCreated, autoFocus = false, initialFilters, pickVerb = 'Adicionar' }) {
   const urlFilters = useUrlFilters()
-  const localFilters = useLocalFilters()
+  const localFilters = useLocalFilters(initialFilters)
   const filters = mode === 'picker' ? localFilters : urlFilters
   const library = useLibrary()
   const [creating, setCreating] = useState(null) // nome sugerido ao criar
@@ -299,7 +300,7 @@ export function LibraryView({ mode = 'browse', picked, onPick, onCreated, autoFo
           </p>
         </div>
         {results.length > 0 ? (
-          <Results items={results} mode={mode} picked={picked} onPick={onPick} />
+          <Results items={results} mode={mode} picked={picked} onPick={onPick} pickVerb={pickVerb} />
         ) : (
           <div className="jf-surface rounded-3xl p-6">
             <p className="text-lg font-semibold">Nada com “{filters.q}”</p>

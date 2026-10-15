@@ -1,32 +1,224 @@
-import { useParams } from 'react-router'
-import { Timer } from 'lucide-react'
+import { useCallback, useEffect, useRef } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Play } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
-import { EmptyState, PageHeader } from '@/components/EmptyState'
+import { BodyPair } from '@/components/BodyMap'
+import { ConfirmAction } from '@/components/ConfirmAction'
+import { CtaBar } from '@/components/CtaBar'
+import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
+import { Spinner } from '@/components/StatusScreen'
+import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useActiveProgram } from './queries'
+import { errorMessage } from '@/lib/errors'
+import { daySummary } from '@/lib/program/model'
+import { isDateKey, localDateKey, relativeDay } from '@/lib/training/dates'
+import { sessionProgress } from '@/lib/training/flow'
+import { createSession } from '@/lib/training/session'
+import { createSessionDoc, discardSession, getExerciseStatsMany, newSessionId } from '@/lib/training/store'
+import { settleWrite } from '@/lib/writes'
+import { DayStatsLine } from './display'
+import { trainingKeys, useActiveProgram, useActiveSession, useSession } from './queries'
+import { SessionView } from './session/SessionView'
 
-// A sessão ativa é a fase 3. Aqui só o aviso honesto, com o caminho de volta para a lista do dia.
+// Começar: lê os resumos dos exercícios (cache, em paralelo), monta a sessão já preenchida e grava.
+// Offline a gravação vai para a fila do aparelho e a sessão abre na hora do mesmo jeito.
+async function startWorkout({ uid, program, day, retroDate, queryClient }) {
+  const ids = (day.items ?? []).map((item) => item.exerciseId)
+  const statsById = await getExerciseStatsMany(uid, ids)
+  for (const [id, stats] of Object.entries(statsById)) queryClient.setQueryData(trainingKeys.exerciseStats(uid, id), stats)
+  const now = Date.now()
+  const id = newSessionId(uid)
+  const session = { ...createSession({ program, day, statsById, date: retroDate ?? localDateKey(now), retro: Boolean(retroDate), now }), id }
+  await settleWrite(createSessionDoc(uid, id, session), { ms: 600 })
+  return session
+}
+
+// Sem o cabeçalho do app (tela imersiva): a área segura do topo fica por conta daqui.
+function Frame({ back, children }) {
+  return (
+    <div className="jf-safe-top">
+      <BackLink to={back.to}>{back.label}</BackLink>
+      {children}
+    </div>
+  )
+}
+
+// /treino/sessao/:dayId — sessão em andamento desse dia, ou começar (o "Começar treino" chega com state.start).
 export function SessionPage() {
   const { dayId } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
-  const active = useActiveProgram(user.uid)
-  const day = active.data?.days?.find((item) => item.id === dayId)
+  const uid = user.uid
+  const active = useActiveSession(uid)
+  const program = useActiveProgram(uid)
+  const startedRef = useRef(false)
+  // "Começar treino" chega com state.start (e state.retroDate no registro de outro dia).
+  const wantsStart = Boolean(location.state?.start)
+  const retroDate = isDateKey(location.state?.retroDate) ? location.state.retroDate : null
 
-  return (
-    <>
-      <BackLink to={`/treino/dia/${dayId}`}>{day?.name ?? 'Dia'}</BackLink>
-      <PageHeader title={day ? `Sessão do ${day.name}` : 'Sessão'} subtitle="Registrar as séries no app ainda não está pronto." />
-      <EmptyState
-        icon={Timer}
-        title="Por enquanto, siga a lista do dia"
-        description="O esquema, o descanso e a observação de cada exercício já estão na lista. Registrar carga e repetições aqui chega na próxima fase."
-        upcoming={[
-          'Cronômetro da sessão e descanso com som e vibração',
-          'Séries já preenchidas com a carga da última vez',
-          'Resumo no fim, comparando com o treino anterior',
-        ]}
-        phase={3}
-      />
-    </>
+  const start = useMutation({
+    mutationFn: (retroDate) => startWorkout({ uid, program: program.data, day: program.data.days.find((day) => day.id === dayId), retroDate, queryClient }),
+    // Mesmo se a pessoa já saiu da tela: a sessão existe e o Hoje mostra "Continuar treino".
+    onSuccess: (session) => queryClient.setQueryData(trainingKeys.activeSession(uid), session),
+  })
+  // Tira o "começar" do histórico (recarregar ou voltar não abre outra sessão). Callback da chamada:
+  // não roda se a pessoa voltou durante o "Preparando as séries".
+  const { mutate } = start
+  const pathname = location.pathname
+  const begin = useCallback(
+    (retroDate) => mutate(retroDate, { onSuccess: () => navigate(pathname, { replace: true, state: null }) }),
+    [mutate, navigate, pathname],
   )
+
+  const day = program.data?.days?.find((item) => item.id === dayId)
+  const session = active.data
+  const ready = !active.isPending && !program.isPending
+  // Sessão em andamento deste dia abre na hora, sem esperar o programa (ele só dá a observação e o vídeo).
+  const resumable = !active.isPending && session?.dayId === dayId
+
+  useEffect(() => {
+    if (!wantsStart || startedRef.current || !ready || session || !day?.items?.length) return
+    startedRef.current = true
+    begin(retroDate)
+  }, [wantsStart, retroDate, ready, session, day, begin])
+
+  const back = { to: day ? `/treino/dia/${day.id}` : '/treino', label: day?.name ?? 'Treino' }
+
+  if (resumable && !start.isPending) {
+    return <SessionView key={session.id} uid={uid} initial={session} program={program.data} mode={session.retro ? 'retro' : 'live'} />
+  }
+
+  if (!ready || start.isPending) {
+    return (
+      <Frame back={back}>
+        <LoadingLine>{start.isPending ? 'Preparando as séries' : 'Abrindo o treino'}</LoadingLine>
+      </Frame>
+    )
+  }
+
+  if (active.isError || program.isError) {
+    const error = active.error ?? program.error
+    return (
+      <Frame back={back}>
+        <ErrorBlock message={errorMessage(error)} onRetry={() => (active.isError ? active.refetch() : program.refetch())} />
+      </Frame>
+    )
+  }
+
+  if (session) return <OtherSessionRunning uid={uid} session={session} day={day} back={back} onDiscarded={() => (startedRef.current = false)} />
+
+  if (!day) {
+    return (
+      <Frame back={back}>
+        <h1 className="jf-display mt-4 text-[2.5rem]">Dia não encontrado</h1>
+        <p className="mt-2 text-muted-foreground">O programa mudou e esse dia não existe mais. Volte e escolha outro.</p>
+      </Frame>
+    )
+  }
+
+  const summary = daySummary(day)
+  return (
+    <Frame back={back}>
+      <header className="mb-6 mt-3">
+        <h1 className="jf-display text-[2.75rem] leading-[0.95]">{day.name}</h1>
+        {day.focus && <p className="mt-2 text-muted-foreground">{day.focus}</p>}
+      </header>
+      <div className="jf-surface flex items-center gap-4 rounded-3xl p-5">
+        <BodyPair primary={summary.primary} secondary={summary.secondary} width={40} gap={4} />
+        <div className="min-w-0">
+          <p className="text-lg font-semibold">Pronto para começar</p>
+          <DayStatsLine summary={summary} className="mt-1" />
+        </div>
+      </div>
+      {start.isError && (
+        <div className="mt-4">
+          <ErrorLine>{errorMessage(start.error)}</ErrorLine>
+        </div>
+      )}
+      <CtaBar>
+        <Button size="lg" className="h-14 w-full text-base" disabled={summary.exercises === 0} onClick={() => begin(null)}>
+          <Play />
+          Começar treino
+        </Button>
+      </CtaBar>
+    </Frame>
+  )
+}
+
+// Já tem outro treino em andamento: continuar esse ou descartar e começar este.
+function OtherSessionRunning({ uid, session, day, back, onDiscarded }) {
+  const queryClient = useQueryClient()
+  const discard = useMutation({
+    mutationFn: () => settleWrite(discardSession(uid, session.id), { ms: 1200 }),
+    onSuccess: () => {
+      onDiscarded()
+      queryClient.setQueryData(trainingKeys.activeSession(uid), null)
+    },
+  })
+  const progress = sessionProgress(session.exercises)
+  const today = localDateKey()
+  return (
+    <Frame back={back}>
+      <h1 className="jf-display mt-4 text-[2.5rem] leading-[0.95]">{session.dayName} em andamento</h1>
+      <p className="mt-3 max-w-[60ch] text-muted-foreground">
+        {`Começou ${relativeDay(session.date, today)}, ${progress.done} de ${progress.total} séries feitas. Termine ou descarte esse antes de começar ${day ? `o ${day.name}` : 'outro'}.`}
+      </p>
+      <div className="mt-6 grid gap-3">
+        <Button asChild size="lg" className="h-14 text-base">
+          <Link to={`/treino/sessao/${session.dayId}`}>
+            <Play />
+            Continuar {session.dayName}
+          </Link>
+        </Button>
+        <ConfirmAction
+          size="lg"
+          className="w-full"
+          label={`Descartar o ${session.dayName}`}
+          message={`Descartar o ${session.dayName}? As séries marcadas não entram no histórico.`}
+          confirmLabel="Descartar"
+          pending={discard.isPending}
+          onConfirm={() => discard.mutate()}
+        />
+        {discard.isError && <ErrorLine>{errorMessage(discard.error)}</ErrorLine>}
+      </div>
+      {discard.isPending && <Spinner className="mt-4 size-5" />}
+    </Frame>
+  )
+}
+
+// /treino/sessoes/:sessionId/editar — sessão concluída aberta para corrigir séries, duração e observação.
+export function SessionEditPage() {
+  const { sessionId } = useParams()
+  const { user } = useAuth()
+  const query = useSession(user.uid, sessionId)
+  const program = useActiveProgram(user.uid)
+  const back = { to: `/treino/resumo/${sessionId}`, label: 'Resumo' }
+
+  if (query.isPending) {
+    return (
+      <Frame back={back}>
+        <LoadingLine>Abrindo o treino</LoadingLine>
+      </Frame>
+    )
+  }
+  if (query.isError) {
+    return (
+      <Frame back={back}>
+        <ErrorBlock message={errorMessage(query.error)} onRetry={() => query.refetch()} />
+      </Frame>
+    )
+  }
+  const session = query.data
+  if (!session || session.status !== 'done') {
+    return (
+      <Frame back={{ to: '/treino/historico', label: 'Histórico' }}>
+        <h1 className="jf-display mt-4 text-[2.5rem]">Treino não encontrado</h1>
+        <p className="mt-2 text-muted-foreground">Ele foi excluído ou ainda não foi concluído.</p>
+      </Frame>
+    )
+  }
+  return <SessionView key={session.id} uid={user.uid} initial={session} program={program.data} mode="edit" />
 }

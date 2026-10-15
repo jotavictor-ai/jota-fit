@@ -1,5 +1,6 @@
+import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { PencilLine, Play } from 'lucide-react'
+import { History, PencilLine, Play } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { CtaBar } from '@/components/CtaBar'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
@@ -7,8 +8,15 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { daySummary } from '@/lib/program/model'
+import { formatSet } from '@/lib/training/format'
+import { topSet } from '@/lib/training/metrics'
 import { DayHero, ExerciseItemRow } from './display'
-import { useActiveProgram } from './queries'
+import { useActiveProgram, useActiveSession, useExerciseStatsMany } from './queries'
+
+function lastLabel(stats, tracking) {
+  const top = topSet(stats?.last?.sets)
+  return top ? formatSet(top, tracking) : null
+}
 
 export function DayPage() {
   const { dayId } = useParams()
@@ -19,6 +27,11 @@ export function DayPage() {
   const owner = alunoId ?? user.uid
   const back = alunoId ? { to: `/alunos/${alunoId}`, label: 'Aluno' } : { to: '/treino', label: 'Treino' }
   const active = useActiveProgram(owner)
+  const day = active.data?.days?.find((item) => item.id === dayId)
+  const exerciseIds = useMemo(() => (day?.items ?? []).map((item) => item.exerciseId), [day])
+  // "última: 40 kg × 10" em cada linha: 1 leitura por exercício, do cache.
+  const stats = useExerciseStatsMany(owner, exerciseIds)
+  const session = useActiveSession(user.uid, { enabled: !alunoId })
 
   if (active.isPending) {
     return (
@@ -39,7 +52,6 @@ export function DayPage() {
   }
 
   const program = active.data
-  const day = program?.days?.find((item) => item.id === dayId)
 
   if (!day) {
     return (
@@ -79,6 +91,7 @@ export function DayPage() {
               items={day.items}
               index={index}
               to={`/treino/exercicio/${encodeURIComponent(item.exerciseId)}?${query}&item=${item.id}`}
+              last={lastLabel(stats.byId[item.exerciseId], item.ex.tracking)}
             />
           ))}
         </ol>
@@ -92,9 +105,16 @@ export function DayPage() {
               Editar este dia
             </Link>
           </Button>
-        ) : (
+        ) : session.data?.dayId === day.id ? (
           <Button asChild size="lg" className="h-14 w-full rounded-2xl text-base">
             <Link to={`/treino/sessao/${day.id}`}>
+              <History />
+              Continuar treino
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild size="lg" className="h-14 w-full rounded-2xl text-base">
+            <Link to={`/treino/sessao/${day.id}`} state={day.items.length ? { start: true } : null}>
               <Play />
               Começar treino
             </Link>
