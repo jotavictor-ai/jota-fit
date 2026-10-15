@@ -262,6 +262,13 @@ export function calendarRemove(calendar, date) {
   return next
 }
 
+// Comparação do resumo: a última sessão desse mesmo dia do programa, se for de antes desta.
+export function previousForDay(trainingStats, session) {
+  const previous = trainingStats?.lastByDay?.[session.dayId]
+  if (!previous || previous.id === session.id || previous.date > session.date) return null
+  return { ...previous }
+}
+
 export function trainedOn(calendar, date) {
   return (calendar?.[monthKey(date)] ?? []).includes(date.slice(8, 10))
 }

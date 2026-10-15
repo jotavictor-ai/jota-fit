@@ -32,12 +32,14 @@ function Stat({ value, unit, label }) {
   )
 }
 
-// Volume e duração em número + seta e %, contra a última vez desse mesmo dia.
-function CompareRow({ label, delta, format, goodWhenUp }) {
+// Volume e duração em número + seta e %, contra a última vez desse mesmo dia. Séries vão na diferença
+// ("+14"): em contagem pequena o % explode ("1 → 15" viraria +1.400%).
+function CompareRow({ label, delta, format, goodWhenUp, percent = true }) {
   if (!delta) return null
   const Icon = delta.diff > 0 ? ArrowUpRight : delta.diff < 0 ? ArrowDownRight : Minus
   const good = goodWhenUp && delta.diff > 0
   const diffText = delta.diff === 0 ? 'igual' : `${delta.diff > 0 ? '+' : '−'}${format(Math.abs(delta.diff))}`
+  const showPercent = percent && delta.pct != null && delta.diff !== 0
   return (
     <li className="flex items-center justify-between gap-3 py-3">
       <span className="text-[15px] text-secondary-foreground">{label}</span>
@@ -52,8 +54,8 @@ function CompareRow({ label, delta, format, goodWhenUp }) {
           )}
         >
           <Icon className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
-          {delta.pct != null && delta.diff !== 0 ? formatPercent(delta.pct) : diffText}
-          <span className="sr-only"> ({diffText})</span>
+          {showPercent ? formatPercent(delta.pct) : diffText}
+          {showPercent && <span className="sr-only"> ({diffText})</span>}
         </span>
       </span>
     </li>
@@ -200,7 +202,7 @@ export function SummaryPage() {
           <ul className="divide-y divide-border/70">
             <CompareRow label="Volume" delta={compare.volume} format={formatVolume} goodWhenUp />
             <CompareRow label="Duração" delta={compare.duration} format={formatDuration} />
-            <CompareRow label="Séries" delta={compare.sets} format={(value) => String(value)} goodWhenUp />
+            <CompareRow label="Séries" delta={compare.sets} format={(value) => String(value)} goodWhenUp percent={false} />
           </ul>
         </section>
       )}

@@ -364,12 +364,16 @@ function assignIds(entries) {
   }
 }
 
+// `idByRow`: id da linha da Praxis -> id do item no catálogo (a migração da fase 6 usa para achar o
+// exercício das sessões). O próprio da Praxis que saiu como duplicata aponta para o item que ficou.
 export function buildCatalog(rows, curatedList = []) {
   const curated = new Map(curatedList.map((entry, rank) => [entry.ext, { ...entry, rank }]))
   const byExt = new Map(rows.filter((row) => row.source !== 'custom' && row.catalog_external_id).map((row) => [row.catalog_external_id, row]))
   const report = { excluded: [], duplicates: [], withoutGroup: [] }
   const entries = []
   const seen = new Set()
+  const firstByKey = new Map()
+  const duplicateRows = []
 
   // Catálogo primeiro: os exercícios próprios da Praxis com o mesmo nome viram duplicata.
   const ordered = [...rows].sort((a, b) => Number(a.source === 'custom') - Number(b.source === 'custom'))
@@ -389,6 +393,7 @@ export function buildCatalog(rows, curatedList = []) {
     const key = dedupeKey(item.name)
     if (!isCatalog && seen.has(key)) {
       report.duplicates.push(item.name)
+      duplicateRows.push([row.id, key])
       continue
     }
     seen.add(key)
@@ -396,10 +401,15 @@ export function buildCatalog(rows, curatedList = []) {
       report.withoutGroup.push(item.name)
       continue
     }
-    entries.push({ item, ext, rank: cur ? cur.rank : Infinity, base: slugify(item.nameEn ?? item.name) })
+    const entry = { item, ext, rank: cur ? cur.rank : Infinity, base: slugify(item.nameEn ?? item.name), rowId: row.id }
+    if (!firstByKey.has(key)) firstByKey.set(key, entry)
+    entries.push(entry)
   }
 
   assignIds(entries)
+  const idByRow = {}
+  for (const entry of entries) if (entry.rowId != null) idByRow[entry.rowId] = entry.item.id
+  for (const [rowId, key] of duplicateRows) if (rowId != null && firstByKey.has(key)) idByRow[rowId] = firstByKey.get(key).item.id
   const groupOrder = new Map(GROUP_NAMES.map((name, index) => [name, index]))
   entries.sort(
     (a, b) =>
@@ -407,5 +417,5 @@ export function buildCatalog(rows, curatedList = []) {
       a.rank - b.rank ||
       a.item.name.localeCompare(b.item.name, 'pt-BR'),
   )
-  return { items: entries.map((entry) => entry.item), report }
+  return { items: entries.map((entry) => entry.item), report, idByRow }
 }

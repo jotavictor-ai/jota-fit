@@ -9,6 +9,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { formatMonth, formatWeekday, monthKey } from '@/lib/training/dates'
 import { formatDuration, formatVolume } from '@/lib/training/format'
+import { plural } from '@/lib/utils'
 import { useSessionHistory } from './queries'
 
 function byMonth(sessions) {
@@ -22,8 +23,11 @@ function byMonth(sessions) {
   return groups
 }
 
+// Sem carga (calistenia, tempo), o volume seria "0 kg": vale o número de séries.
 function SessionRow({ session }) {
   const prs = session.prs?.length ?? 0
+  const volume = session.totals?.volumeKg ?? 0
+  const sets = session.totals?.sets ?? 0
   return (
     <li>
       <Link
@@ -37,7 +41,7 @@ function SessionRow({ session }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{session.dayName}</span>
           <span className="mt-0.5 block text-[13px] text-muted-foreground">
-            {[formatDuration(session.durationSec), formatVolume(session.totals?.volumeKg ?? 0), session.retro ? 'registrado depois' : null]
+            {[formatDuration(session.durationSec), volume > 0 ? formatVolume(volume) : plural(sets, 'série', 'séries'), session.retro ? 'registrado depois' : null]
               .filter((part) => part && part !== '—')
               .join(' · ')}
           </span>

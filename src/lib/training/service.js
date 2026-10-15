@@ -10,6 +10,7 @@ import {
   applyToExerciseStats,
   applyToTrainingStats,
   bestBefore,
+  previousForDay,
   removeFromExerciseStats,
   removeFromTrainingStats,
 } from './stats'
@@ -70,20 +71,13 @@ async function settlePending(uid, sessionId) {
   if (!repaired.includes(sessionId)) throw unavailable('Resumo pendente')
 }
 
-// Comparação: a última sessão desse mesmo dia, se for de antes desta.
-function previousOf(trainingStats, session) {
-  const previous = trainingStats?.lastByDay?.[session.dayId]
-  if (!previous || previous.id === session.id || previous.date > session.date) return null
-  return { ...previous }
-}
-
 export async function finishWorkout(uid, session, { durationSec, note, now = Date.now() }) {
   const today = localDateKey(now)
   const ids = [...exercisesById(session).keys()]
   const { statsById, unknown, trainingStats, trainingUnknown } = await readStatsForWrite(uid, ids)
   const bestById = Object.fromEntries(ids.map((id) => [id, statsById[id]?.best ?? null]))
   const finished = {
-    ...finishSession(session, { now, durationSec, note, bestById, previous: trainingUnknown ? null : previousOf(trainingStats, session) }),
+    ...finishSession(session, { now, durationSec, note, bestById, previous: trainingUnknown ? null : previousForDay(trainingStats, session) }),
     id: session.id,
   }
   const exerciseStats = {}

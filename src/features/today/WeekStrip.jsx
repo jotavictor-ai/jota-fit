@@ -55,7 +55,8 @@ export function WeekStrip({ stats, today }) {
   )
 }
 
-// Últimos 3 treinos: data, dia, duração, volume e recordes. Toque abre o resumo.
+// Últimos 3 treinos: dia, data, duração, volume e recordes. Toque abre o resumo. A data fica na segunda
+// linha (nome de dia longo é cortado); sem carga (calistenia), o volume não aparece em vez de "0 kg".
 export function RecentSessions({ recent, today }) {
   if (!recent.length) return null
   return (
@@ -76,12 +77,11 @@ export function RecentSessions({ recent, today }) {
               className="flex min-h-[4.25rem] items-center gap-3 px-4 py-3 transition-colors duration-150 ease-out hover:bg-secondary/40 focus-visible:-outline-offset-2"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">
-                  {item.dayName}
-                  <span className="font-normal text-muted-foreground"> · {relativeDay(item.date, today)}</span>
-                </span>
+                <span className="block truncate font-semibold">{item.dayName}</span>
                 <span className="mt-0.5 block text-[13px] text-muted-foreground">
-                  {[item.durationSec != null ? formatDuration(item.durationSec) : null, formatVolume(item.volumeKg)].filter(Boolean).join(' · ')}
+                  {[relativeDay(item.date, today), item.durationSec != null ? formatDuration(item.durationSec) : null, item.volumeKg > 0 ? formatVolume(item.volumeKg) : null]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </span>
               {item.prs > 0 && (

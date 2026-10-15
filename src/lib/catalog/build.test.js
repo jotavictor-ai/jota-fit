@@ -233,6 +233,21 @@ describe('buildCatalog', () => {
     expect(buildCatalog(rows, curated).items.map((item) => item.id)).toEqual(ids)
   })
 
+  test('idByRow: cada linha da Praxis aponta para o id do item (a duplicata, para o item que ficou)', () => {
+    const withIds = rows.map((item, index) => ({ ...item, id: `r${index}` }))
+    const built = buildCatalog(withIds, curated)
+    const idOf = (name) => built.items.find((item) => item.name === name).id
+    expect(built.idByRow.r0).toBe('barbell-bench-press-0025')
+    expect(built.idByRow.r1).toBe('barbell-bench-press-9999')
+    expect(built.idByRow.r4).toBe(idOf('Corrida'))
+    // "Supino reto com barra" próprio da Praxis saiu como duplicata: vale o do catálogo.
+    expect(built.idByRow.r8).toBe('barbell-bench-press-0025')
+    expect(built.idByRow.r9).toBe('front-lever-hold-assistido')
+    // Fora do catálogo (pov, smoke, arquivado, registro solto): sem id.
+    for (const id of ['r2', 'r5', 'r6', 'r7']) expect(built.idByRow[id]).toBeUndefined()
+    expect(built.items).toEqual(items)
+  })
+
   test('nomes limpos: sem "(male)", sem "()" vazio e com o ° certo', () => {
     expect(byName('Forward afundo').nameEn).toBe('forward lunge')
   })

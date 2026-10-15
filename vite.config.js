@@ -64,8 +64,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.js', 'tests/**/*.test.js'],
-    exclude: onEmulator ? ['node_modules/**'] : ['node_modules/**', 'tests/rules/**'],
-    // Os arquivos de regras dividem o mesmo emulador: um de cada vez.
+    exclude: onEmulator ? ['node_modules/**'] : ['node_modules/**', 'tests/rules/**', 'tests/migration/**'],
+    // Os arquivos de regras e da migração dividem o mesmo emulador: um de cada vez.
     fileParallelism: !onEmulator,
     testTimeout: onEmulator ? 20_000 : 5_000,
     hookTimeout: onEmulator ? 30_000 : 10_000,

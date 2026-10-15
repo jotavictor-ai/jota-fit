@@ -10,6 +10,7 @@ import {
   emptyTrainingStats,
   historyEntry,
   lastProgress,
+  previousForDay,
   removeFromExerciseStats,
   removeFromTrainingStats,
   streakWeeks,
@@ -276,5 +277,21 @@ describe('stats/training', () => {
     expect(view).toMatchObject({ sessions: 2, volumeKg: 10000, sets: 30, streak: 1 })
     expect(weekOverview(stats, weekDays('2026-10-20'), '2026-10-20')).toMatchObject({ sessions: 0, volumeKg: 0, streak: 1 })
     expect(weekOverview(emptyTrainingStats(TODAY), weekDays(TODAY), TODAY).streak).toBe(0)
+  })
+})
+
+describe('previousForDay (comparação do resumo)', () => {
+  const stats = { lastByDay: { d1: { id: 's1', date: '2026-10-08', volumeKg: 400, durationSec: 3000, sets: 4, reps: 40 } } }
+
+  test('a última sessão do mesmo dia, se for de antes desta', () => {
+    expect(previousForDay(stats, { id: 's2', dayId: 'd1', date: '2026-10-15' })).toEqual(stats.lastByDay.d1)
+    expect(previousForDay(stats, { id: 's2', dayId: 'd1', date: '2026-10-15' })).not.toBe(stats.lastByDay.d1)
+  })
+
+  test('ela mesma, uma mais nova, outro dia ou sem resumo: nada para comparar', () => {
+    expect(previousForDay(stats, { id: 's1', dayId: 'd1', date: '2026-10-15' })).toBeNull()
+    expect(previousForDay(stats, { id: 's0', dayId: 'd1', date: '2026-10-01' })).toBeNull()
+    expect(previousForDay(stats, { id: 's3', dayId: 'd2', date: '2026-10-15' })).toBeNull()
+    expect(previousForDay(null, { id: 's3', dayId: 'd1', date: '2026-10-15' })).toBeNull()
   })
 })

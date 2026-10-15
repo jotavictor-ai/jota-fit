@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore,auth --project demo-jotafit \"vitest run tests/rules\"",
+    "test:migration": "firebase emulators:exec --only firestore,auth --project demo-jotafit \"vitest run tests/migration\"",
     "icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {

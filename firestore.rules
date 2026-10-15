@@ -76,6 +76,13 @@ service cloud.firestore {
       return slot in ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra'];
     }
 
+    // Ids `praxis_*` são da migração da Praxis (scripts/migrate-praxis.mjs, Admin SDK): o app nunca cria
+    // um. O --undo apaga só esse prefixo, então nunca alcança o que o app gravou. Editar e apagar o
+    // documento migrado continuam valendo (é do dono como qualquer outro).
+    function isMigrationId(docId) {
+      return docId.matches('praxis_.*');
+    }
+
     // ---------- users ----------
 
     match /users/{uid} {
@@ -162,6 +169,7 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
 
         allow create: if (isOwner(uid) || isActiveCoachOf(uid))
+          && !isMigrationId(programId)
           && isValidProgram(request.resource.data)
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
@@ -201,6 +209,7 @@ service cloud.firestore {
 
         allow read: if isOwner(uid);
         allow create: if isOwner(uid)
+          && !isMigrationId(exerciseId)
           && isValidExercise(request.resource.data)
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid)
@@ -262,6 +271,7 @@ service cloud.firestore {
 
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create: if isOwner(uid)
+          && !isMigrationId(sessionId)
           && isValidSession(request.resource.data)
           && request.resource.data.status == 'active'
           && request.resource.data.createdAt == request.time;
@@ -402,6 +412,7 @@ service cloud.firestore {
 
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create: if isOwner(uid)
+          && !isMigrationId(foodId)
           && isValidFood(request.resource.data)
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid)
@@ -425,6 +436,7 @@ service cloud.firestore {
 
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create: if isOwner(uid)
+          && !isMigrationId(mealId)
           && isValidMeal(request.resource.data)
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid)
