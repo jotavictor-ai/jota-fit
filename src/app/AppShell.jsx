@@ -1,0 +1,87 @@
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { CalendarCheck2, Dumbbell, UserRound, Users, UtensilsCrossed } from 'lucide-react'
+import { Avatar } from '@/components/Avatar'
+import { BrandMark } from '@/components/BrandMark'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { cn } from '@/lib/utils'
+
+const NAV = [
+  { to: '/', label: 'Hoje', icon: CalendarCheck2, end: true },
+  { to: '/treino', label: 'Treino', icon: Dumbbell },
+  { to: '/comida', label: 'Comida', icon: UtensilsCrossed },
+  { to: '/alunos', label: 'Alunos', icon: Users, personalOnly: true },
+  { to: '/perfil', label: 'Perfil', icon: UserRound },
+]
+
+function BottomNav({ isPersonal }) {
+  const items = NAV.filter((item) => !item.personalOnly || isPersonal)
+  return (
+    <nav
+      aria-label="Principal"
+      className="jf-safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3"
+    >
+      <ul
+        className="jf-nav-island pointer-events-auto grid w-full max-w-[720px] gap-1 rounded-[1.75rem] p-1.5"
+        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      >
+        {items.map(({ to, label, icon: Icon, end }) => (
+          <li key={to}>
+            <NavLink
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn(
+                  'flex h-[3.75rem] flex-col items-center justify-center gap-1 rounded-[1.375rem] text-xs font-medium transition-colors duration-150 ease-out',
+                  isActive ? 'bg-primary/[0.12] text-primary' : 'text-muted-foreground hover:text-foreground',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon className="size-[22px]" strokeWidth={isActive ? 2.25 : 1.75} aria-hidden="true" />
+                  {label}
+                </>
+              )}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+export function AppShell() {
+  const { user, profile, role } = useAuth()
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return (
+    <div className="min-h-dvh">
+      <header className="jf-safe-top sticky top-0 z-30 bg-background/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[720px] items-center justify-between px-5">
+          <Link to="/" aria-label="Jota Fit, ir para Hoje" className="-ml-1 rounded-xl p-1">
+            <BrandMark />
+          </Link>
+          <Link to="/perfil" aria-label="Seu perfil" className="grid size-11 place-items-center rounded-full">
+            <Avatar
+              name={profile?.name}
+              email={user?.email}
+              photoURL={profile?.photoURL ?? user?.photoURL}
+              className="size-9"
+            />
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-[720px] px-5 pb-[calc(var(--nav-height)+env(safe-area-inset-bottom,0px)+2.5rem)]">
+        <Outlet />
+      </main>
+
+      <BottomNav isPersonal={role === 'personal'} />
+    </div>
+  )
+}

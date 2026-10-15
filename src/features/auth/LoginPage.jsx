@@ -1,0 +1,154 @@
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation } from 'react-router'
+import { CircleAlert, Mail, MailCheck } from 'lucide-react'
+import { BrandMark } from '@/components/BrandMark'
+import { Spinner } from '@/components/StatusScreen'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { errorMessage } from '@/lib/errors'
+import { useAuth } from './AuthProvider'
+import { completeGoogleRedirect, sendEmailLink, signInWithGoogle } from './actions'
+
+function GoogleGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="fill-current">
+      <path d="M21.35 11.1H12v2.98h5.35c-.23 1.4-1.66 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.96S8.78 6.26 12 6.26c1.83 0 3.06.78 3.76 1.45l2.57-2.47C16.68 3.7 14.54 2.76 12 2.76 6.9 2.76 2.76 6.9 2.76 12S6.9 21.24 12 21.24c5.33 0 8.86-3.74 8.86-9.02 0-.6-.07-1.06-.15-1.52Z" />
+    </svg>
+  )
+}
+
+function ErrorLine({ children }) {
+  if (!children) return null
+  return (
+    <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {children}
+    </p>
+  )
+}
+
+export function LoginPage() {
+  const { status } = useAuth()
+  const location = useLocation()
+  const [email, setEmail] = useState('')
+  const [sentTo, setSentTo] = useState(null)
+  const [pending, setPending] = useState(null) // 'google' | 'email' | null
+  const [error, setError] = useState(null)
+
+  // Volta do redirect do Google (celular): mostra o erro, se houver.
+  useEffect(() => {
+    completeGoogleRedirect().catch((err) => setError(errorMessage(err)))
+  }, [])
+
+  if (status === 'signedIn') {
+    return <Navigate to={location.state?.from ?? '/'} replace />
+  }
+
+  async function handleGoogle() {
+    setError(null)
+    setPending('google')
+    try {
+      await signInWithGoogle()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setPending(null)
+    }
+  }
+
+  async function handleEmail(event) {
+    event.preventDefault()
+    const value = email.trim().toLowerCase()
+    setError(null)
+    if (!value) {
+      setError('Digite seu e-mail.')
+      return
+    }
+    setPending('email')
+    try {
+      await sendEmailLink(value)
+      setSentTo(value)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setPending(null)
+    }
+  }
+
+  const busy = pending !== null
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-6 pb-8 pt-[max(env(safe-area-inset-top),3.5rem)] sm:justify-center sm:pt-12">
+      <div className="jf-rise">
+        <BrandMark size="lg" />
+      </div>
+
+      <div className="jf-rise mt-10" style={{ '--jf-delay': '80ms' }}>
+        <h1 className="jf-display text-[3.25rem] leading-[0.92]">Seu treino e sua dieta, num lugar só.</h1>
+        <p className="mt-4 text-[17px] text-muted-foreground">
+          Para os alunos do João Victor: o que treinar hoje, o que comer e quanto você já evoluiu.
+        </p>
+      </div>
+
+      <div className="jf-rise mt-auto space-y-5 pt-10 sm:mt-12" style={{ '--jf-delay': '160ms' }}>
+        <Button size="lg" className="w-full" onClick={handleGoogle} disabled={busy}>
+          {pending === 'google' ? <Spinner className="size-5 text-primary-foreground" /> : <GoogleGlyph />}
+          Entrar com Google
+        </Button>
+
+        <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
+          <span className="h-px flex-1 bg-border" />
+          ou
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        {sentTo ? (
+          <div className="jf-surface rounded-2xl p-5" role="status">
+            <MailCheck className="size-6 text-accent" strokeWidth={1.75} aria-hidden="true" />
+            <p className="mt-3 font-semibold [overflow-wrap:anywhere]">Link enviado para {sentTo}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Abra o e-mail neste aparelho e toque no link. Não chegou em 1 minuto? Olhe no spam.
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-2 mt-3"
+              onClick={() => {
+                setSentTo(null)
+                setError(null)
+              }}
+            >
+              Usar outro e-mail
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={handleEmail} className="space-y-3" noValidate>
+            <label htmlFor="email" className="block text-sm font-medium text-secondary-foreground">
+              E-mail
+            </label>
+            <Input
+              id="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="voce@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={busy}
+            />
+            <Button type="submit" variant="secondary" className="w-full" disabled={busy}>
+              {pending === 'email' ? <Spinner className="size-[18px]" /> : <Mail />}
+              Receber link no e-mail
+            </Button>
+          </form>
+        )}
+
+        <ErrorLine>{error}</ErrorLine>
+
+        <p className="text-center text-sm text-muted-foreground">Sem senha. Na primeira vez, sua conta de aluno é criada.</p>
+      </div>
+    </main>
+  )
+}

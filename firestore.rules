@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// Jota Fit: tudo negado por padrão. Cada coleção abre só o que o PRD precisa.
+// Papel `personal` vem só da custom claim (definida por scripts/set-role.mjs).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isPersonal() {
+      return isSignedIn() && request.auth.token.get('role', '') == 'personal';
+    }
+
+    function linkPath(personalUid, alunoId) {
+      return /databases/$(database)/documents/coachLinks/$(personalUid + '_' + alunoId);
+    }
+
+    // Personal (pela claim) com vínculo ativo com o aluno.
+    function isActiveCoachOf(alunoId) {
+      return isPersonal()
+        && exists(linkPath(request.auth.uid, alunoId))
+        && get(linkPath(request.auth.uid, alunoId)).data.status == 'active';
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function isValidName(name, minSize) {
+      return name is string && name.size() >= minSize && name.size() <= 80;
+    }
+
+    function isValidPhoto(photoURL) {
+      return photoURL == null || (photoURL is string && photoURL.size() <= 2048);
+    }
+
+    // ---------- users ----------
+
+    match /users/{uid} {
+      function isValidNewUser() {
+        let data = request.resource.data;
+        return data.keys().hasAll(['name', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['name', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+          && isValidName(data.name, 0)
+          && data.email is string
+          && data.email == request.auth.token.get('email', null)
+          && isValidPhoto(data.photoURL)
+          && data.role == 'aluno'
+          && data.createdAt == request.time
+          && data.updatedAt == request.time;
+      }
+
+      function isValidUserUpdate() {
+        let data = request.resource.data;
+        return changedOnly(['name', 'photoURL', 'updatedAt'])
+          && isValidName(data.name, 1)
+          && isValidPhoto(data.photoURL)
+          && data.updatedAt == request.time;
+      }
+
+      allow read: if isOwner(uid) || isActiveCoachOf(uid);
+      allow create: if isOwner(uid) && isValidNewUser();
+      allow update: if isOwner(uid) && isValidUserUpdate();
+      allow delete: if false;
+
+      // Dados do aluno (treino, comida, metas...). Qualquer profundidade abaixo da subcoleção.
+      match /{collection}/{rest=**} {
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow write: if isOwner(uid)
+          || (collection in ['programs', 'goals'] && isActiveCoachOf(uid));
+      }
+    }
+
+    // ---------- coachLinks/{personalUid}_{alunoId} ----------
+
+    match /coachLinks/{linkId} {
+      function isParty(data) {
+        return isSignedIn() && (request.auth.uid == data.personalUid || request.auth.uid == data.alunoId);
+      }
+
+      // Para doc que ainda não existe: só quem aparece no id pode consultar.
+      function isNamedInId() {
+        let parts = linkId.split('_');
+        return isSignedIn() && parts.size() == 2
+          && (parts[0] == request.auth.uid || parts[1] == request.auth.uid);
+      }
+
+      allow read: if resource == null ? isNamedInId() : isParty(resource.data);
+
+      // Personal convida. Nasce sempre `invited`: só o aluno ativa.
+      allow create: if isPersonal()
+        && request.resource.data.keys().hasOnly(['personalUid', 'alunoId', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.personalUid == request.auth.uid
+        && request.resource.data.alunoId is string
+        && request.resource.data.alunoId != request.auth.uid
+        && linkId == request.auth.uid + '_' + request.resource.data.alunoId
+        && request.resource.data.status == 'invited'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Personal pausa ou retoma um vínculo já aceito.
+      // Aluno só aceita: invited -> active.
+      allow update: if changedOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          (isPersonal()
+            && request.auth.uid == resource.data.personalUid
+            && resource.data.status in ['active', 'paused']
+            && request.resource.data.status in ['active', 'paused'])
+          ||
+          (isOwner(resource.data.alunoId)
+            && resource.data.status == 'invited'
+            && request.resource.data.status == 'active')
+        );
+
+      allow delete: if isPersonal() && request.auth.uid == resource.data.personalUid;
+    }
+
+    // ---------- resto ----------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

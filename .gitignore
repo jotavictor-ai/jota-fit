@@ -1,6 +1,7 @@
 #env
 .env
 .env.*
+!.env.example
 
 # Logs
 /logs
@@ -14,6 +15,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dev-dist
 *.local
 
 # Editor directories and files
@@ -29,3 +31,8 @@ dist-ssr
 
 .env
 .vite
+
+.agent-context/
+.firebase/
+*-debug.log
+.env.local

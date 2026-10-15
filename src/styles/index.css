@@ -1,0 +1,230 @@
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Jota Fit: família Praxis (preto, ouro, profundidade), com cara de treino.
+ * Ouro mais vivo, contraste maior, display condensado pros números.
+ * Dark only.
+ */
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    --font-sans: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+    --font-display: 'Barlow Condensed', 'DM Sans Variable', system-ui, sans-serif;
+
+    --background: 240 7% 5%;
+    --foreground: 40 20% 96%;
+    --card: 240 6% 9%;
+    --card-raised: 240 5% 12%;
+    --card-foreground: 40 20% 96%;
+    --primary: 41 92% 58%;
+    --primary-strong: 42 96% 66%;
+    --primary-foreground: 240 7% 6%;
+    --secondary: 240 5% 14%;
+    --secondary-foreground: 40 10% 92%;
+    --muted: 240 5% 14%;
+    --muted-foreground: 240 5% 67%;
+    --accent: 152 50% 52%;
+    --accent-foreground: 240 7% 6%;
+    --destructive: 4 82% 66%;
+    --destructive-foreground: 240 7% 6%;
+    --border: 240 5% 17%;
+    --input: 240 5% 22%;
+    --ring: 41 92% 58%;
+    --gold: 41 92% 58%;
+
+    --radius: 1.25rem;
+
+    /* Elevação: sombra com deslocamento + highlight interno no topo (mesma lógica da Praxis) */
+    --elev-1:
+      inset 0 1px 0 hsl(0 0% 100% / 0.05),
+      0 1px 2px hsl(0 0% 0% / 0.3),
+      0 8px 22px -12px hsl(0 0% 0% / 0.6);
+    --elev-2:
+      inset 0 1px 0 hsl(0 0% 100% / 0.06),
+      0 2px 4px hsl(0 0% 0% / 0.3),
+      0 16px 36px -16px hsl(0 0% 0% / 0.7);
+    --elev-3:
+      inset 0 1px 0 hsl(0 0% 100% / 0.07),
+      0 4px 10px hsl(0 0% 0% / 0.34),
+      0 24px 52px -18px hsl(0 0% 0% / 0.8);
+    --surface-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.035), hsl(0 0% 100% / 0) 55%);
+    --hairline: inset 0 0 0 1px hsl(0 0% 100% / 0.06);
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+    --nav-height: 4.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background-color: hsl(var(--background));
+    scrollbar-color: hsl(var(--border)) transparent;
+    scrollbar-width: thin;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100dvh;
+    caret-color: hsl(var(--primary));
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.32);
+    color: hsl(var(--foreground));
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Superfícies em 3 níveis: borda sutil interna + sombra de elevação */
+  .jf-surface,
+  .jf-surface-2,
+  .jf-surface-3 {
+    background-color: hsl(var(--card));
+    background-image: var(--surface-sheen);
+    box-shadow: var(--hairline), var(--jf-elev);
+  }
+  .jf-surface {
+    --jf-elev: var(--elev-1);
+  }
+  .jf-surface-2 {
+    --jf-elev: var(--elev-2);
+    background-color: hsl(var(--card-raised));
+  }
+  .jf-surface-3 {
+    --jf-elev: var(--elev-3);
+    background-color: hsl(var(--card-raised));
+  }
+
+  /* Tipografia display: títulos e números de treino */
+  .jf-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+  }
+  .jf-num {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  /* Navegação inferior em ilha */
+  .jf-nav-island {
+    background-color: hsl(240 6% 10% / 0.88);
+    background-image: var(--surface-sheen);
+    box-shadow: var(--elev-3), 0 0 0 1px hsl(0 0% 100% / 0.08);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  .jf-safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
+  }
+  .jf-safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Botões: feedback de toque */
+  .jf-press {
+    transition-property: transform, background-color, color, box-shadow, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+  .jf-press:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  /* Entrada da tela de login: um momento só, a partir de um estado já visível */
+  .jf-rise {
+    animation: jf-rise 560ms var(--ease-out) both;
+    animation-delay: var(--jf-delay, 0ms);
+  }
+  @keyframes jf-rise {
+    from {
+      opacity: 0.25;
+      transform: translateY(12px);
+    }
+  }
+
+  /* Aviso de atualização do app */
+  .jf-toast {
+    animation: jf-toast-in 220ms var(--ease-out) both;
+  }
+  @keyframes jf-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+
+  .jf-spin {
+    animation: jf-spin 0.9s linear infinite;
+  }
+  @keyframes jf-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .jf-rise,
+    .jf-toast {
+      animation: none;
+    }
+    .jf-press:active:not(:disabled) {
+      transform: none;
+    }
+    .jf-spin {
+      animation-duration: 1.8s;
+    }
+  }
+}

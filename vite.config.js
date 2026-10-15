@@ -1,0 +1,71 @@
+import { fileURLToPath, URL } from 'node:url'
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// `npm run test:rules` roda dentro do emulador, que exporta FIRESTORE_EMULATOR_HOST.
+const onEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST)
+
+const BLACK = '#0c0c0e'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      manifest: {
+        name: 'Jota Fit',
+        short_name: 'Jota Fit',
+        description: 'Treino e alimentação com o seu personal.',
+        lang: 'pt-BR',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        theme_color: BLACK,
+        background_color: BLACK,
+        icons: [
+          { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        navigateFallback: '/index.html',
+        // /__/auth é o handler do Firebase Auth (proxy na Vercel); nunca servir o app ali.
+        navigateFallbackDenylist: [/^\/__\//, /^\/api\//],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  build: {
+    // Firestore sozinho passa de 500 kB; em chunk próprio ele fica em cache entre deploys do app.
+    chunkSizeWarningLimit: 800,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'firebase', test: /node_modules[\\/](@firebase|firebase)[\\/]/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler|@tanstack)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.js', 'tests/**/*.test.js'],
+    exclude: onEmulator ? ['node_modules/**'] : ['node_modules/**', 'tests/rules/**'],
+    // Os arquivos de regras dividem o mesmo emulador: um de cada vez.
+    fileParallelism: !onEmulator,
+    testTimeout: onEmulator ? 20_000 : 5_000,
+    hookTimeout: onEmulator ? 30_000 : 10_000,
+  },
+})
