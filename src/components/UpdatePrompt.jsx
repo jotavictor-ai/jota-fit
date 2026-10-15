@@ -11,7 +11,12 @@ export function UpdatePrompt() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
-      if (registration) setInterval(() => registration.update(), HOUR)
+      if (!registration) return
+      setInterval(() => registration.update(), HOUR)
+      // Ao voltar para a aba/app, procura versão nova na hora (não espera 1 h).
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') registration.update().catch(() => {})
+      })
     },
   })
 
