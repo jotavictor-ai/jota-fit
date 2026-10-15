@@ -6,7 +6,7 @@ import { loadCatalog } from '@/lib/catalog/catalog'
 import { buildIndex } from '@/lib/catalog/search'
 import { listOwnExercises } from '@/lib/exercises'
 import { getActiveProgram, getProgram } from '@/lib/program/programs'
-import { getActiveSession, getExerciseStats, getHistoryPage, getSession, getTrainingStats } from '@/lib/training/store'
+import { getActiveSession, getExerciseStats, getHistoryPage, getReportsStats, getSession, getTrainingStats } from '@/lib/training/store'
 
 export const trainingKeys = {
   catalog: ['catalog', 1],
@@ -16,6 +16,7 @@ export const trainingKeys = {
   activeSession: (uid) => ['session', uid, 'active'],
   session: (uid, id) => ['session', uid, id],
   stats: (uid) => ['trainingStats', uid],
+  reports: (uid) => ['trainingReports', uid],
   exerciseStats: (uid, exerciseId) => ['exerciseStats', uid, exerciseId],
   history: (uid) => ['sessionHistory', uid],
 }
@@ -103,12 +104,30 @@ export function useActiveSession(uid, { enabled = true } = {}) {
   })
 }
 
-export function useTrainingStats(uid, { enabled = true } = {}) {
-  const queryClient = useQueryClient()
+// Opções da consulta de stats/training (Hoje, relatórios e o painel do personal, um por aluno).
+export function trainingStatsQuery(queryClient, uid, enabled = true) {
   const key = trainingKeys.stats(uid)
-  return useQuery({
+  return {
     queryKey: key,
     queryFn: () => getTrainingStats(uid, (fresh) => queryClient.setQueryData(key, fresh)),
+    enabled: Boolean(uid) && enabled,
+    staleTime: STATS_STALE,
+    retry: retryUnlessOffline,
+  }
+}
+
+export function useTrainingStats(uid, { enabled = true } = {}) {
+  const queryClient = useQueryClient()
+  return useQuery(trainingStatsQuery(queryClient, uid, enabled))
+}
+
+// Relatórios (stats/reports): só /progresso e a tela do aluno leem; o cache do aparelho responde na hora.
+export function useReportsStats(uid, { enabled = true } = {}) {
+  const queryClient = useQueryClient()
+  const key = trainingKeys.reports(uid)
+  return useQuery({
+    queryKey: key,
+    queryFn: () => getReportsStats(uid, (fresh) => queryClient.setQueryData(key, fresh)),
     enabled: Boolean(uid) && enabled,
     staleTime: STATS_STALE,
     retry: retryUnlessOffline,

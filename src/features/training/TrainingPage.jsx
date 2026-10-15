@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { History, Library, PencilLine, Play, Plus } from 'lucide-react'
+import { ChartColumnIncreasing, History, Library, PencilLine, Play, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/EmptyState'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
@@ -27,6 +27,17 @@ function HistoryButton() {
       <Link to="/treino/historico">
         <History />
         Histórico
+      </Link>
+    </Button>
+  )
+}
+
+function ProgressButton() {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <Link to="/progresso" state={{ from: '/treino' }}>
+        <ChartColumnIncreasing />
+        Progresso
       </Link>
     </Button>
   )
@@ -110,8 +121,9 @@ export function TrainingPage() {
           {program.goal ? ` · ${program.goal}` : ''}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <LibraryButton />
+          <ProgressButton />
           <HistoryButton />
+          <LibraryButton />
           {mine && (
             <Button asChild variant="secondary" size="sm">
               <Link to={`/treino/editar/${program.id}`}>

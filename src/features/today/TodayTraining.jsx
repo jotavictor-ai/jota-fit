@@ -5,6 +5,7 @@ import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { ProgressRing } from '@/components/ProgressRing'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { MilestoneCard } from '@/features/progress/MilestoneCard'
 import { DayStatsLine } from '@/features/training/display'
 import { useActiveProgram, useActiveSession, useHasCoach, useTrainingStats } from '@/features/training/queries'
 import { RetroButton } from '@/features/training/RetroSheet'
@@ -168,6 +169,7 @@ export function TodayTraining({ between = null }) {
   }
 
   const hasProgram = Boolean(program.data?.days?.length)
+  const coach = coaches.links.find((link) => link.status === 'active') ?? coaches.links[0]
   return (
     <>
       <section aria-labelledby="today-training" className="mb-8">
@@ -176,6 +178,7 @@ export function TodayTraining({ between = null }) {
         </h2>
         {body}
       </section>
+      {stats.data && <MilestoneCard uid={uid} training={stats.data} program={program.data} today={today} coachName={coach?.personalName} />}
       {between}
       {(hasProgram || stats.data?.totalSessions > 0) && (
         <>

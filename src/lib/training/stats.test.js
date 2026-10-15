@@ -6,6 +6,7 @@ import {
   applyToExerciseStats,
   applyToTrainingStats,
   bestBefore,
+  bestResult,
   calendarAdd,
   emptyTrainingStats,
   historyEntry,
@@ -293,5 +294,77 @@ describe('previousForDay (comparação do resumo)', () => {
     expect(previousForDay(stats, { id: 's0', dayId: 'd1', date: '2026-10-01' })).toBeNull()
     expect(previousForDay(stats, { id: 's3', dayId: 'd2', date: '2026-10-15' })).toBeNull()
     expect(previousForDay(null, { id: 's3', dayId: 'd1', date: '2026-10-15' })).toBeNull()
+  })
+})
+
+describe('programs (ciclos do programa e dias do painel)', () => {
+  const day = (date, dayId, extra = {}) => session(date, { dayId, dayName: `Treino ${dayId.slice(1)}`, ...extra })
+
+  test('conta as sessões por dia de cada programa, com começo, fim e quantos dias o programa tem', () => {
+    let stats = applyToTrainingStats(null, day('2026-09-21', 'dA'), TODAY, { programDays: 3 })
+    stats = applyToTrainingStats(stats, day('2026-09-23', 'dB'), TODAY)
+    stats = applyToTrainingStats(stats, day('2026-09-25', 'dA'), TODAY, { programDays: 3 })
+    expect(stats.programs).toEqual({ p1: { days: 3, counts: { dA: 2, dB: 1 }, since: '2026-09-21', last: '2026-09-25' } })
+    // Retroativa mais antiga: começo volta; outro programa entra separado e sem dias conhecidos.
+    stats = applyToTrainingStats(stats, day('2026-09-20', 'dC'), TODAY)
+    stats = applyToTrainingStats(stats, day('2026-10-01', 'x1', { programId: 'p2' }), TODAY)
+    expect(stats.programs.p1).toMatchObject({ counts: { dA: 2, dB: 1, dC: 1 }, since: '2026-09-20' })
+    expect(stats.programs.p2).toEqual({ days: null, counts: { x1: 1 }, since: '2026-10-01', last: '2026-10-01' })
+  })
+
+  test('no máximo 5 programas: ficam os usados por último', () => {
+    let stats = null
+    for (let i = 0; i < 7; i += 1) stats = applyToTrainingStats(stats, day(addDays('2026-09-01', i), 'd1', { programId: `p${i}` }), TODAY)
+    expect(Object.keys(stats.programs).sort()).toEqual(['p2', 'p3', 'p4', 'p5', 'p6'])
+  })
+
+  test('excluir desconta o dia; programa sem sessão sai; começo e fim refeitos pelas que sobraram', () => {
+    const a = day('2026-09-21', 'dA')
+    const b = day('2026-09-23', 'dB')
+    const c = day('2026-09-25', 'dA')
+    let stats = null
+    for (const item of [a, b, c]) stats = applyToTrainingStats(stats, item, TODAY, { programDays: 2 })
+    let after = removeFromTrainingStats(stats, a, { remaining: [c, b], sameDayLeft: false, today: TODAY })
+    expect(after.programs.p1).toEqual({ days: 2, counts: { dA: 1, dB: 1 }, since: '2026-09-23', last: '2026-09-25' })
+    after = removeFromTrainingStats(after, c, { remaining: [b], sameDayLeft: false, today: TODAY })
+    expect(after.programs.p1).toEqual({ days: 2, counts: { dB: 1 }, since: '2026-09-23', last: '2026-09-23' })
+    after = removeFromTrainingStats(after, b, { remaining: [], sameDayLeft: false, today: TODAY })
+    expect(after.programs).toEqual({})
+  })
+
+  test('resumo vazio já tem programs: regravar por cima (update da migração) nunca deixa ciclos velhos', () => {
+    expect(emptyTrainingStats(TODAY).programs).toEqual({})
+    const only = applyToTrainingStats(null, day('2026-10-01', 'dA'), TODAY)
+    expect(removeFromTrainingStats(only, { ...only.lastSession, ...day('2026-10-01', 'dA'), id: only.lastSession.id }, { remaining: [], sameDayLeft: false, today: TODAY }).programs).toEqual({})
+  })
+
+  test('resumo de antes da fase 5 (sem programs) passa a contar daqui em diante', () => {
+    const legacy = applyToTrainingStats(null, day('2026-10-01', 'dA'), TODAY)
+    delete legacy.programs
+    const next = applyToTrainingStats(legacy, day('2026-10-08', 'dB'), TODAY, { programDays: 2 })
+    expect(next.programs).toEqual({ p1: { days: 2, counts: { dB: 1 }, since: '2026-10-08', last: '2026-10-08' } })
+    expect(next.totalSessions).toBe(2)
+  })
+})
+
+describe('melhor resultado (histórico do exercício)', () => {
+  test('carga: a melhor, com as reps, a data e quanto subiu desde a primeira sessão guardada', () => {
+    let stats = apply(null, 's1', '2026-07-08', [work(87.5, 8)])
+    stats = apply(stats, 's2', '2026-08-01', [work(95, 6)])
+    stats = apply(stats, 's3', '2026-10-12', [work(100, 5)])
+    stats = apply(stats, 's4', '2026-10-14', [work(97.5, 6)])
+    expect(bestResult(stats, 'weight_reps')).toEqual({ kind: 'weightKg', value: 100, reps: 5, date: '2026-10-12', from: { value: 87.5, date: '2026-07-08', delta: 12.5 } })
+  })
+
+  test('peso corporal (reps), tempo; só uma sessão ou a marca da primeira: sem "desde"', () => {
+    const reps = (r) => ({ type: 'work', reps: r, done: true })
+    let pull = applyToExerciseStats(null, { sessionId: 's1', date: '2026-09-01', name: 'Barra fixa', sets: [reps(6)], tracking: 'reps' })
+    expect(bestResult(pull, 'reps')).toEqual({ kind: 'reps', value: 6, date: '2026-09-01', from: null })
+    pull = applyToExerciseStats(pull, { sessionId: 's2', date: '2026-10-01', name: 'Barra fixa', sets: [reps(10)], tracking: 'reps' })
+    expect(bestResult(pull, 'reps').from).toEqual({ value: 6, date: '2026-09-01', delta: 4 })
+    const plank = applyToExerciseStats(null, { sessionId: 's1', date: '2026-09-01', name: 'Prancha', sets: [{ type: 'work', durationSec: 90, done: true }], tracking: 'duration' })
+    const later = applyToExerciseStats(plank, { sessionId: 's2', date: '2026-09-08', name: 'Prancha', sets: [{ type: 'work', durationSec: 60, done: true }], tracking: 'duration' })
+    expect(bestResult(later, 'duration')).toEqual({ kind: 'durationSec', value: 90, date: '2026-09-01', from: null })
+    expect(bestResult(null, 'weight_reps')).toBeNull()
   })
 })

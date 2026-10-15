@@ -64,6 +64,65 @@ export function BodyPair({ primary, secondary, width = 62, gap = 6, className })
   )
 }
 
+// Mapa de calor (relatórios): 4 níveis de ouro misturado ao cinza do corpo (opaco: um ouro translúcido
+// mostraria o fundo do card, mais escuro que o corpo). Nível 4 = o ouro da marca.
+const HEAT_COLORS = ['rgb(111 92 56)', 'rgb(150 119 54)', 'rgb(198 151 52)', GOLD]
+
+function heatData(levels) {
+  const byLevel = new Map()
+  for (const [muscle, level] of Object.entries(levels ?? {})) {
+    if (!KNOWN.has(muscle) || !(level >= 1)) continue
+    const key = Math.min(4, Math.round(level))
+    if (!byLevel.has(key)) byLevel.set(key, [])
+    byLevel.get(key).push(muscle)
+  }
+  return [...byLevel.entries()].map(([level, muscles]) => ({ name: `nivel-${level}`, muscles, frequency: level }))
+}
+
+const HeatFigure = memo(
+  function HeatFigure({ view, levels, width }) {
+    return (
+      <Model
+        type={view}
+        data={heatData(levels)}
+        bodyColor={BODY}
+        highlightedColors={HEAT_COLORS}
+        style={{ width, height: width * 2 }}
+        svgStyle={{ display: 'block', pointerEvents: 'none' }}
+      />
+    )
+  },
+  (a, b) => a.view === b.view && a.width === b.width && JSON.stringify(a.levels) === JSON.stringify(b.levels),
+)
+
+// Frente e costas pintados pela intensidade de cada músculo (`levels`: { músculo: 1 a 4 }).
+export function BodyHeatPair({ levels, width = 120, gap = 12, className }) {
+  return (
+    <div aria-hidden="true" className={cn('flex shrink-0 justify-center', className)} style={{ gap }}>
+      {['anterior', 'posterior'].map((view) => (
+        <div key={view} style={{ width, height: width * 2 }}>
+          <HeatFigure view={view} levels={levels} width={width} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// Legenda da intensidade: as 4 cores do mapa, de menos a mais séries.
+export function HeatLegend({ className }) {
+  return (
+    <p className={cn('flex items-center gap-2 text-[12px] text-muted-foreground', className)}>
+      menos
+      <span aria-hidden="true" className="flex gap-1">
+        {HEAT_COLORS.map((color) => (
+          <span key={color} className="h-2.5 w-5 rounded-full" style={{ backgroundColor: color }} />
+        ))}
+      </span>
+      mais séries
+    </p>
+  )
+}
+
 // Recorte na região do músculo-alvo: a janela do foco ocupa a altura e o corpo fica centrado
 // (largura em px ou fluida, ex.: '100%').
 export function BodyCrop({ view, focus = 'upper', primary, secondary, width, height, className }) {

@@ -23,7 +23,7 @@ import { toMillis } from '@/lib/invite-model'
 import { serverOrCache as raceServer, readCacheFirst, unavailableError as unavailable } from '@/lib/reads'
 import { sanitizeExercises } from './session'
 
-// Treino registrado no Firestore: users/{uid}/sessions, exerciseStats e stats/training.
+// Treino registrado no Firestore: users/{uid}/sessions, exerciseStats, stats/training e stats/reports.
 // Mostrar: o que o aparelho já tem, na hora (a academia nem sempre tem sinal); em paralelo, o servidor
 // confere e a tela se atualiza se mudou. Consulta: servidor, com o cache como reserva em 2,5 s.
 // Gravar (concluir, editar, excluir): servidor primeiro (outro aparelho pode ter gravado), cache sem rede.
@@ -33,6 +33,7 @@ import { sanitizeExercises } from './session'
 const sessionsOf = (uid) => collection(db, 'users', uid, 'sessions')
 const sessionRef = (uid, id) => doc(db, 'users', uid, 'sessions', id)
 const statsRef = (uid) => doc(db, 'users', uid, 'stats', 'training')
+const reportsRef = (uid) => doc(db, 'users', uid, 'stats', 'reports')
 const exerciseStatsRef = (uid, exerciseId) => doc(db, 'users', uid, 'exerciseStats', exerciseId)
 
 export function newSessionId(uid) {
@@ -99,6 +100,12 @@ export async function getTrainingStats(uid, onServer) {
   return statsData(snap)
 }
 
+// Relatórios (stats/reports): semana, mês e tudo; o calendário e os recordes. Só os relatórios leem.
+export async function getReportsStats(uid, onServer) {
+  const snap = await readDoc(reportsRef(uid), onServer && ((fresh) => onServer(statsData(fresh))))
+  return statsData(snap)
+}
+
 export async function getExerciseStats(uid, exerciseId, onServer) {
   const snap = await readDoc(exerciseStatsRef(uid, exerciseId), onServer && ((fresh) => onServer(statsData(fresh))))
   return statsData(snap)
@@ -124,13 +131,28 @@ export async function getTrainingStatsFresh(uid) {
   return statsData(await readDocFresh(statsRef(uid)))
 }
 
+export async function getReportsStatsFresh(uid) {
+  return statsData(await readDocFresh(reportsRef(uid)))
+}
+
+// Editar um treino sem rede precisa de stats/reports no aparelho: com rede, busca uma vez se ainda não tem
+// (já em cache, 0 leitura). O "não existe" também fica guardado.
+export async function warmReportsCache(uid) {
+  try {
+    await getDocFromCache(reportsRef(uid))
+  } catch {
+    await getDoc(reportsRef(uid)).catch(() => {})
+  }
+}
+
 export async function getExerciseStatsFresh(uid, exerciseId) {
   return statsData(await readDocFresh(exerciseStatsRef(uid, exerciseId)))
 }
 
 // Conserto dos resumos pendentes: só o servidor vale.
 export async function getFromServer(uid, kind, id) {
-  const ref = kind === 'session' ? sessionRef(uid, id) : kind === 'stats' ? statsRef(uid) : exerciseStatsRef(uid, id)
+  const refs = { session: () => sessionRef(uid, id), stats: () => statsRef(uid), reports: () => reportsRef(uid) }
+  const ref = refs[kind]?.() ?? exerciseStatsRef(uid, id)
   const snap = await getDocFromServer(ref)
   if (kind === 'session') return snap.exists() ? fromSessionSnap(snap) : null
   return statsData(snap)
@@ -219,23 +241,25 @@ export function discardSession(uid, id) {
   return updateDoc(sessionRef(uid, id), { status: 'discarded', updatedAt: serverTimestamp() })
 }
 
-function writeStats(batch, uid, { exerciseStats, trainingStats }) {
+function writeStats(batch, uid, { exerciseStats, trainingStats, reportsStats }) {
   for (const [exerciseId, stats] of Object.entries(exerciseStats)) {
     if (stats) batch.set(exerciseStatsRef(uid, exerciseId), { ...stats, updatedAt: serverTimestamp() })
     else batch.delete(exerciseStatsRef(uid, exerciseId))
   }
   if (trainingStats) batch.set(statsRef(uid), { ...trainingStats, updatedAt: serverTimestamp() })
+  if (reportsStats) batch.set(reportsRef(uid), { ...reportsStats, updatedAt: serverTimestamp() })
 }
 
 // Conserto de pendentes: os resumos e, se os recordes mudaram, as séries e os recordes da sessão.
-export function commitRepair(uid, { session, exerciseStats, trainingStats }) {
+export function commitRepair(uid, { session, exerciseStats, trainingStats, reportsStats }) {
   const batch = writeBatch(db)
   if (session) batch.update(sessionRef(uid, session.id), { ...sessionContent(session), updatedAt: serverTimestamp() })
-  writeStats(batch, uid, { exerciseStats, trainingStats })
+  writeStats(batch, uid, { exerciseStats, trainingStats, reportsStats })
   return batch.commit()
 }
 
-// Concluir (ou salvar a edição de uma concluída): sessão, exerciseStats e stats num batch só.
+// Concluir (ou salvar a edição de uma concluída): sessão, exerciseStats, stats/training e stats/reports
+// num batch só.
 export function commitFinishedSession(uid, session, stats) {
   const batch = writeBatch(db)
   batch.update(sessionRef(uid, session.id), finishedFields(session))

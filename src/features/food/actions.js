@@ -17,9 +17,10 @@ import {
   updateMealDoc,
 } from '@/lib/food/store'
 import { goalOf } from '@/lib/food/totals'
+import { applyNutritionChange, dayEntry, nutritionChange } from '@/lib/reports/nutrition'
 import { localDateKey } from '@/lib/training/dates'
 import { settleWrite } from '@/lib/writes'
-import { foodDayQuery, foodKeys, useNutritionProfile } from './queries'
+import { foodDayQuery, foodKeys, useNutritionProfile, useNutritionStats } from './queries'
 
 const RECENT_MAX = 20
 
@@ -49,6 +50,8 @@ export function useDayActions(uid, date) {
   // A meta vigente vai junto com as gravações do dia de hoje (goalSnapshot): o dia guarda contra o que foi
   // medido. Mexer num dia passado não troca a meta que valia nele.
   const profile = useNutritionProfile(uid)
+  // O resumo da dieta carregado (cache primeiro) é o que deixa tirar os dias que saíram da janela.
+  useNutritionStats(uid)
   const isToday = date === localDateKey()
   const goal = useMemo(() => (isToday ? goalOf(profile.data) : null), [isToday, profile.data])
 
@@ -66,7 +69,24 @@ export function useDayActions(uid, date) {
   const resync = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: foodKeys.day(uid, date) })
     queryClient.invalidateQueries({ queryKey: ['foodRange', uid] })
+    queryClient.invalidateQueries({ queryKey: foodKeys.nutritionStats(uid) })
   }, [queryClient, uid, date])
+
+  // Resumo do dia para stats/nutrition (aderência), gravado no mesmo batch. Meta do dia: a de hoje, a que o
+  // dia guardou ou a vigente. Dia que o aparelho não conhece (sem rede e sem cópia): o resumo fica para a
+  // próxima mudança com o dia carregado (ou o recálculo), em vez de gravar um total pela metade.
+  const nutritionFor = useCallback(
+    (before, next) => {
+      if (before.unknown) return null
+      const entry = dayEntry(next, goal ?? before.goalSnapshot ?? goalOf(profile.data))
+      const key = foodKeys.nutritionStats(uid)
+      const change = nutritionChange(queryClient.getQueryData(key), date, entry, localDateKey())
+      // Só mexe no que a tela já carregou (um resumo parcial viraria "o resumo").
+      if (change) queryClient.setQueryData(key, (old) => (old === undefined ? undefined : applyNutritionChange(old, change)))
+      return change
+    },
+    [queryClient, uid, date, goal, profile.data],
+  )
 
   // prepare(dia) → { next, commit } (ou lança, ex.: limite do dia). A fila guarda só a preparação;
   // a confirmação do servidor (até 2,5 s) corre fora dela.
@@ -103,7 +123,8 @@ export function useDayActions(uid, date) {
           if (!items.length) return {}
           if (roomLeft(before) < items.length) throw limitError()
           queryClient.setQueryData(foodKeys.recent(uid), (old) => withRecent(old, items))
-          return { next: addItems(before, items), commit: addToDayDoc(uid, date, items, { goal }) }
+          const next = addItems(before, items)
+          return { next, commit: addToDayDoc(uid, date, items, { goal, nutrition: nutritionFor(before, next) }) }
         })
       },
       // Água: +250 / −250 ml (entre 0 e 10 litros).
@@ -116,15 +137,21 @@ export function useDayActions(uid, date) {
       },
       // Remover um item: sai só ele (o que outro aparelho lançou fica).
       remove(item) {
-        return run((before) => ({ next: removeItem(before, item.id), commit: removeFromDayDoc(uid, date, item, { goal }) }))
+        return run((before) => {
+          const next = removeItem(before, item.id)
+          return { next, commit: removeFromDayDoc(uid, date, item, { goal, nutrition: nutritionFor(before, next) }) }
+        })
       },
       // Mudar a quantidade e/ou a refeição de um item.
       update(item, { quantity, slot }) {
         const edited = updateItem({ items: [item] }, item.id, { quantity, slot }).items[0]
-        return run((before) => ({ next: updateItem(before, item.id, { quantity, slot }), commit: replaceInDayDoc(uid, date, item, edited, { goal }) }))
+        return run((before) => {
+          const next = updateItem(before, item.id, { quantity, slot })
+          return { next, commit: replaceInDayDoc(uid, date, item, edited, { goal, nutrition: nutritionFor(before, next) }) }
+        })
       },
     }),
-    [run, queryClient, uid, date, goal],
+    [run, queryClient, uid, date, goal, nutritionFor],
   )
 }
 

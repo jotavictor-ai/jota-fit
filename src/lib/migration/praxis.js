@@ -12,12 +12,15 @@ import { buildItem, buildMeal, mealProblem, sanitizeItem as sanitizeFoodItem, wi
 import { buildOwnFood, ownFoodProblem } from '../food/foods.js'
 import { MACROS, perOf, round1 } from '../food/quantity.js'
 import { buildProfile, profileProblem } from '../food/targets.js'
+import { goalOf } from '../food/totals.js'
 import { applyWeight, cleanWeight, NOTE_MAX as WEIGHT_NOTE_MAX } from '../food/weight.js'
 import { LIMITS, cleanText, defaultsFor, sanitizeItem as sanitizeProgramItem, sanitizeProgram, snapshotOf } from '../program/model.js'
 import { isDateKey, localDateKey } from '../training/dates.js'
 import { fieldsFor, targetOf } from '../training/prefill.js'
 import { SESSION_LIMITS, exerciseSnapshot, exercisesById, finishSession, sanitizeExercises } from '../training/session.js'
 import { applyToExerciseStats, applyToTrainingStats, emptyTrainingStats, previousForDay } from '../training/stats.js'
+import { buildNutritionStats } from '../reports/nutrition.js'
+import { buildReports } from '../reports/training.js'
 
 export const PREFIX = 'praxis_'
 // O João treina e come em Fortaleza: a data de cada registro é a local (UTC-3, sem horário de verão).
@@ -330,8 +333,9 @@ const chronological = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a
 
 // Todas as sessões concluídas em ordem, como se o app concluísse uma a uma: recordes contra o melhor de antes,
 // comparação com a última do mesmo dia, exerciseStats e stats/training. As do app (`existing`) entram como
-// estão gravadas; as da Praxis (`drafts`) passam por finishSession.
-export function rebuildTraining({ existing = [], drafts = [], today }) {
+// estão gravadas; as da Praxis (`drafts`) passam por finishSession. `programDays`: { programId: dias }, para
+// os ciclos do programa (o mesmo que o app e o rebuild-stats gravam).
+export function rebuildTraining({ existing = [], drafts = [], today, programDays = {} }) {
   const pending = new Set(drafts.map((draft) => draft.id))
   const exerciseStats = {}
   let training = null
@@ -350,7 +354,7 @@ export function rebuildTraining({ existing = [], drafts = [], today }) {
       const next = applyToExerciseStats(exerciseStats[id], { sessionId: done.id, date: done.date, name: group.name, sets: group.sets, tracking: group.tracking })
       if (next) exerciseStats[id] = next
     }
-    training = applyToTrainingStats(training, done, today)
+    training = applyToTrainingStats(training, done, today, { programDays: programDays[done.programId] })
   }
   return { sessions, exerciseStats, training: training ?? emptyTrainingStats(today) }
 }
@@ -681,7 +685,8 @@ export function planMigration(data, options) {
   const sessions = mapSessions(data, { resolve: resolver.resolve, includeSmoke })
   const existingSessions = existing.sessions ?? []
   const appDone = existingSessions.filter((session) => session.status === 'done' && !isPraxisId(session.id))
-  const training = rebuildTraining({ existing: appDone, drafts: sessions.drafts, today })
+  const programDays = programDaysOf(existing.programs, program && { id: program.id, days: program.doc.days.length })
+  const training = rebuildTraining({ existing: appDone, drafts: sessions.drafts, today, programDays })
 
   if (program) set(`programs/${program.id}`, program.doc)
   for (const [id, { exercise, row }] of resolver.own) {
@@ -704,6 +709,8 @@ export function planMigration(data, options) {
     } else if (statsIds.has(id)) guarded(`exerciseStats/${id}`, null)
   }
   guarded('stats/training', training.training)
+  // Relatórios (fase 5): do zero com as mesmas sessões, como o scripts/rebuild-stats.mjs.
+  guarded('stats/reports', buildReports([...appDone, ...training.sessions]))
 
   // Alimentação
   const foods = mapFoods(data, { foodCatalog, now })
@@ -746,6 +753,13 @@ export function planMigration(data, options) {
     existingWeights.set(entry.date, entry)
   }
   if (existingWeights.size) guarded('stats/body', bodyStatsOf([...existingWeights.values()]))
+
+  // Aderência da dieta (fase 5): dos dias como ficam depois desta rodada, com a meta que vale nela.
+  const nutrition = buildNutritionStats(Object.values(daysAfter(existingDays, writes)), {
+    today,
+    goal: goalOf(profile.profile && (!existing.profile || replaceProfile) ? profile.profile : existing.profile),
+  })
+  if (Object.keys(nutrition.days).length || existing.hasNutritionStats) guarded('stats/nutrition', nutrition)
 
   // praxis_* de uma rodada anterior que não está mais no plano (export novo ou teste incluído antes).
   const planned = new Set(writes.map((write) => write.path))
@@ -795,9 +809,30 @@ export function planMigration(data, options) {
     weights: { ...weights.report, migrated: weights.weights.length - weightsKept, kept: weightsKept },
     regimen: { items: (data.nutrition_regimen_items ?? []).length, logs: (data.nutrition_regimen_logs ?? []).length },
     water: (data.nutrition_water_logs ?? []).length,
+    nutritionDays: Object.keys(nutrition.days).length,
     stale,
   }
   return { writes, report }
+}
+
+// Dias de cada programa: os do app (lidos) e o da Praxis, quando migrado nesta rodada.
+function programDaysOf(programs = [], migrated = null) {
+  const out = {}
+  for (const program of programs) if (Number.isInteger(program.days)) out[program.id] = program.days
+  if (migrated) out[migrated.id] = migrated.days
+  return out
+}
+
+// Os dias de comida depois das gravações do plano (null = dia apagado).
+function daysAfter(existingDays, writes) {
+  const days = { ...existingDays }
+  for (const write of writes) {
+    if (!write.path.startsWith('foodDays/')) continue
+    const date = write.path.slice('foodDays/'.length)
+    if (write.data) days[date] = write.data
+    else delete days[date]
+  }
+  return days
 }
 
 function emptyAfterRemoval(day) {
@@ -838,7 +873,7 @@ export function planUndo({ existing = {}, now = Date.now() }) {
   }
   const sessions = existing.sessions ?? []
   const remaining = sessions.filter((session) => session.status === 'done' && !isPraxisId(session.id))
-  const training = rebuildTraining({ existing: remaining, today })
+  const training = rebuildTraining({ existing: remaining, today, programDays: programDaysOf((existing.programs ?? []).filter((program) => !isPraxisId(program.id))) })
   const statsIds = new Set(existing.exerciseStatsIds ?? [])
   const touched = new Set(sessions.filter((session) => isPraxisId(session.id)).flatMap((session) => [...exercisesById(session).keys()]))
   let statsRemoved = 0
@@ -851,6 +886,12 @@ export function planUndo({ existing = {}, now = Date.now() }) {
     }
   }
   if (counts.sessions || existing.hasTrainingStats) writes.push({ path: 'stats/training', mode: 'guarded', data: training.training })
+  // Relatórios e aderência da dieta refeitos com o que sobrou (as mesmas funções do app).
+  if (counts.sessions || existing.hasReportsStats) writes.push({ path: 'stats/reports', mode: 'guarded', data: buildReports(remaining) })
+  if (itemsRemoved || existing.hasNutritionStats) {
+    const nutrition = buildNutritionStats(Object.values(daysAfter(existing.days ?? {}, writes)), { today, goal: goalOf(existing.profile) })
+    writes.push({ path: 'stats/nutrition', mode: 'guarded', data: nutrition })
+  }
   return {
     writes,
     report: { today, counts, daysChanged, daysRemoved, itemsRemoved, statsRemoved, remainingSessions: remaining.length, keptWeights: (existing.weights ?? []).length, keptProfile: Boolean(existing.profile) },

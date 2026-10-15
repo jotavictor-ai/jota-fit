@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { loadFoodCatalog } from '@/lib/food/catalog'
 import { emptyDay, recentFoods } from '@/lib/food/day'
 import { buildFoodIndex, mergeFoods } from '@/lib/food/search'
-import { getBodyStats, getFoodDay, getFoodRange, getNutritionProfile, getRecentDays, listFoods, listMeals } from '@/lib/food/store'
+import { getBodyStats, getFoodDay, getFoodRange, getNutritionProfile, getNutritionStats, getRecentDays, listFoods, listMeals } from '@/lib/food/store'
 
 export const foodKeys = {
   catalog: ['foodCatalog', 1],
@@ -14,6 +14,7 @@ export const foodKeys = {
   meals: (uid) => ['meals', uid],
   profile: (uid) => ['nutritionProfile', uid],
   body: (uid) => ['bodyStats', uid],
+  nutritionStats: (uid) => ['nutritionStats', uid],
 }
 
 // Sem rede e sem cópia ('unavailable'): não insiste (a tela diz na hora); volta a tentar com a rede.
@@ -125,6 +126,23 @@ export function useBodyStats(uid, { enabled = true } = {}) {
     staleTime: FRESH,
     retry: retryUnlessOffline,
   })
+}
+
+// Aderência da dieta (stats/nutrition): relatórios e painel do personal. Um documento por pessoa.
+export function nutritionStatsQuery(queryClient, uid, enabled = true) {
+  const key = foodKeys.nutritionStats(uid)
+  return {
+    queryKey: key,
+    queryFn: () => getNutritionStats(uid, (fresh) => queryClient.setQueryData(key, fresh)),
+    enabled: Boolean(uid) && enabled,
+    staleTime: FRESH,
+    retry: retryUnlessOffline,
+  }
+}
+
+export function useNutritionStats(uid, { enabled = true } = {}) {
+  const queryClient = useQueryClient()
+  return useQuery(nutritionStatsQuery(queryClient, uid, enabled))
 }
 
 // Catálogo + alimentos da pessoa num índice de busca só.

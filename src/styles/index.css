@@ -298,6 +298,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Pílula do segmentado: desliza até a escolha (interrompível) */
+  .jf-segment {
+    transition: transform 220ms var(--ease-out);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .jf-rise,
     .jf-toast,
@@ -305,6 +310,9 @@
     .jf-sheet::backdrop,
     .jf-rest[open] {
       animation: none;
+    }
+    .jf-segment {
+      transition: none;
     }
     .jf-press:active:not(:disabled) {
       transform: none;

@@ -1,7 +1,9 @@
 // Concluir, editar e excluir sessão: lê os resumos (servidor primeiro; sem rede, o cache), calcula com as
-// funções puras e grava tudo num batch só (offline vai para a fila do aparelho do mesmo jeito).
+// funções puras e grava tudo num batch só (offline vai para a fila do aparelho do mesmo jeito): a sessão,
+// exerciseStats, stats/training e stats/reports (relatórios).
 import { waitForPendingWrites } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { applyToReports, editReports, removeFromReports } from '@/lib/reports/training'
 import { localDateKey } from './dates'
 import { addPending, readPending, removePending } from './pending'
 import { exercisesById, finishSession, withRecords } from './session'
@@ -21,6 +23,7 @@ import {
   getExerciseStatsFresh,
   getFromServer,
   getRecalcContext,
+  getReportsStatsFresh,
   getTrainingStatsFresh,
 } from './store'
 
@@ -29,12 +32,15 @@ const hasDone = (sets) => sets.some((set) => set.done)
 // Resumos para gravar. Desconhecido (sem rede e sem cópia) fica marcado: nunca vira "não existe",
 // senão a gravação apagaria o histórico que está no servidor.
 async function readStatsForWrite(uid, ids) {
-  const [exercises, training] = await Promise.all([
-    Promise.allSettled(ids.map((id) => getExerciseStatsFresh(uid, id))),
-    getTrainingStatsFresh(uid).then(
+  const known = (promise) =>
+    promise.then(
       (value) => ({ value }),
       () => ({ unknown: true }),
-    ),
+    )
+  const [exercises, training, reports] = await Promise.all([
+    Promise.allSettled(ids.map((id) => getExerciseStatsFresh(uid, id))),
+    known(getTrainingStatsFresh(uid)),
+    known(getReportsStatsFresh(uid)),
   ])
   const statsById = {}
   const unknown = []
@@ -42,7 +48,14 @@ async function readStatsForWrite(uid, ids) {
     if (exercises[index].status === 'fulfilled') statsById[id] = exercises[index].value
     else unknown.push(id)
   })
-  return { statsById, unknown, trainingStats: training.value ?? null, trainingUnknown: Boolean(training.unknown) }
+  return {
+    statsById,
+    unknown,
+    trainingStats: training.value ?? null,
+    trainingUnknown: Boolean(training.unknown),
+    reportsStats: reports.value ?? null,
+    reportsUnknown: Boolean(reports.unknown),
+  }
 }
 
 function unavailable(message) {
@@ -51,8 +64,8 @@ function unavailable(message) {
   return error
 }
 
-function requireKnown({ unknown, trainingUnknown }) {
-  if (unknown.length || trainingUnknown) throw unavailable('Resumos fora do aparelho')
+function requireKnown({ unknown, trainingUnknown, reportsUnknown }) {
+  if (unknown.length || trainingUnknown || reportsUnknown) throw unavailable('Resumos fora do aparelho')
 }
 
 const REPAIR_WAIT_MS = 8000
@@ -71,10 +84,11 @@ async function settlePending(uid, sessionId) {
   if (!repaired.includes(sessionId)) throw unavailable('Resumo pendente')
 }
 
-export async function finishWorkout(uid, session, { durationSec, note, now = Date.now() }) {
+// `programDays`: quantos dias tem o programa da sessão (o ativo), para os ciclos e o painel do personal.
+export async function finishWorkout(uid, session, { durationSec, note, programDays, now = Date.now() }) {
   const today = localDateKey(now)
   const ids = [...exercisesById(session).keys()]
-  const { statsById, unknown, trainingStats, trainingUnknown } = await readStatsForWrite(uid, ids)
+  const { statsById, unknown, trainingStats, trainingUnknown, reportsStats, reportsUnknown } = await readStatsForWrite(uid, ids)
   const bestById = Object.fromEntries(ids.map((id) => [id, statsById[id]?.best ?? null]))
   const finished = {
     ...finishSession(session, { now, durationSec, note, bestById, previous: trainingUnknown ? null : previousForDay(trainingStats, session) }),
@@ -86,11 +100,19 @@ export async function finishWorkout(uid, session, { durationSec, note, now = Dat
     const next = applyToExerciseStats(statsById[id], { sessionId: finished.id, date: finished.date, name: group.name, sets: group.sets, tracking: group.tracking })
     if (next !== statsById[id]) exerciseStats[id] = next
   }
-  const nextTraining = trainingUnknown ? null : applyToTrainingStats(trainingStats, finished, today)
-  const commit = commitFinishedSession(uid, finished, { exerciseStats, trainingStats: nextTraining })
+  const nextTraining = trainingUnknown ? null : applyToTrainingStats(trainingStats, finished, today, { programDays })
+  const nextReports = reportsUnknown ? null : applyToReports(reportsStats, finished)
+  const commit = commitFinishedSession(uid, finished, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports })
   const pendingIds = unknown.filter((id) => hasDone(exercisesById(finished).get(id)?.sets ?? []))
-  addPending(uid, { sessionId: finished.id, exerciseIds: pendingIds, training: trainingUnknown })
-  return { session: finished, exerciseStats, trainingStats: nextTraining, commit, pending: pendingIds.length > 0 || trainingUnknown }
+  addPending(uid, { sessionId: finished.id, exerciseIds: pendingIds, training: trainingUnknown, reports: reportsUnknown })
+  return {
+    session: finished,
+    exerciseStats,
+    trainingStats: nextTraining,
+    reportsStats: nextReports,
+    commit,
+    pending: pendingIds.length > 0 || trainingUnknown || reportsUnknown,
+  }
 }
 
 // Editar uma sessão concluída: tira a versão antiga dos resumos e põe a nova. Selos contra o que havia antes dela.
@@ -101,7 +123,7 @@ export async function saveEditedWorkout(uid, before, after, { durationSec, note,
   const ids = [...new Set([...old.keys(), ...exercisesById(after).keys()])]
   const read = await readStatsForWrite(uid, ids)
   requireKnown(read)
-  const { statsById, trainingStats } = read
+  const { statsById, trainingStats, reportsStats } = read
   const bestById = Object.fromEntries(ids.map((id) => [id, bestBefore(statsById[id], before.id, before.date)]))
   const edited = {
     ...finishSession(after, { now: before.finishedAt ?? now, durationSec, note, bestById, previous: before.previous ?? null }),
@@ -117,8 +139,10 @@ export async function saveEditedWorkout(uid, before, after, { durationSec, note,
     if (value !== prev) exerciseStats[id] = value
   }
   const nextTraining = applyEditToTrainingStats(trainingStats, before, edited, today)
-  const commit = commitFinishedSession(uid, edited, { exerciseStats, trainingStats: nextTraining })
-  return { session: edited, exerciseStats, trainingStats: nextTraining, commit }
+  // Sem relatórios ainda (antes do recálculo): continua sem; o recálculo conta a sessão já editada.
+  const nextReports = reportsStats ? editReports(reportsStats, before, edited) : null
+  const commit = commitFinishedSession(uid, edited, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports })
+  return { session: edited, exerciseStats, trainingStats: nextTraining, reportsStats: nextReports, commit }
 }
 
 // Excluir: recalcula exerciseStats (pelo histórico guardado) e stats (pelas últimas 60 sessões, do servidor).
@@ -129,7 +153,7 @@ export async function deleteWorkout(uid, session, { now = Date.now() } = {}) {
   const ids = [...groups.keys()]
   const [read, context] = await Promise.all([readStatsForWrite(uid, ids), getRecalcContext(uid, session)])
   requireKnown(read)
-  const { statsById, trainingStats } = read
+  const { statsById, trainingStats, reportsStats } = read
   const exerciseStats = {}
   for (const id of ids) {
     if (!statsById[id] || !hasDone(groups.get(id).sets)) continue
@@ -137,9 +161,10 @@ export async function deleteWorkout(uid, session, { now = Date.now() } = {}) {
     if (next !== statsById[id]) exerciseStats[id] = next
   }
   const nextTraining = trainingStats ? removeFromTrainingStats(trainingStats, session, { ...context, today }) : null
-  const commit = commitDeletedSession(uid, session.id, { exerciseStats, trainingStats: nextTraining })
+  const nextReports = removeFromReports(reportsStats, session)
+  const commit = commitDeletedSession(uid, session.id, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports })
   removePending(uid, [session.id])
-  return { exerciseStats, trainingStats: nextTraining, commit }
+  return { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports, commit }
 }
 
 // Com rede de novo: aplica nos resumos o que ficou de fora e recalcula os recordes desses exercícios
@@ -177,7 +202,14 @@ export async function repairPendingStats(uid) {
         trainingStats = { ...serverStats, recent: serverStats.recent.map((item) => (item.id === session.id ? { ...item, prs: rescored.prs.length } : item)) }
       }
       const changed = JSON.stringify(rescored.prs) !== JSON.stringify(session.prs ?? [])
-      const commit = commitRepair(uid, { session: changed ? rescored : null, exerciseStats, trainingStats })
+      // Relatórios: a sessão entra (se ficou de fora) ou troca os recordes refeitos (aplicar é idempotente).
+      let reportsStats = null
+      if (entry.reports || changed) {
+        const serverReports = await getFromServer(uid, 'reports')
+        if (entry.reports) reportsStats = applyToReports(serverReports, rescored)
+        else if (serverReports) reportsStats = editReports(serverReports, session, rescored)
+      }
+      const commit = commitRepair(uid, { session: changed ? rescored : null, exerciseStats, trainingStats, reportsStats })
       // Já está na fila do aparelho (sobe sozinha): sai da lista agora, para nunca aplicar duas vezes.
       removePending(uid, [entry.sessionId])
       repaired.push(entry.sessionId)

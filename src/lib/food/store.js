@@ -1,13 +1,16 @@
-// Alimentação no Firestore: users/{uid}/foodDays, foods, meals, weights, stats/body e nutrition/profile.
+// Alimentação no Firestore: users/{uid}/foodDays, foods, meals, weights, stats/body, stats/nutrition e
+// nutrition/profile.
 // Mostrar: o que o aparelho já tem, na hora; o servidor confere em segundo plano. Consultas: servidor
 // com prazo de 2,5 s e o cache como reserva (src/lib/reads.js).
 // Gravar: offline-first (o cache local já mostra; a fila sobe quando a internet voltar). O dia só muda por
 // deltas (arrayUnion/arrayRemove + increment): duas gravações na fila, ou dois aparelhos, nunca se apagam.
+// O resumo do dia em stats/nutrition (aderência) vai no mesmo batch, por merge só na chave do dia.
 import {
   arrayRemove,
   arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocFromCache,
@@ -38,6 +41,7 @@ const mealRef = (uid, id) => doc(db, 'users', uid, 'meals', id)
 const weightsOf = (uid) => collection(db, 'users', uid, 'weights')
 const weightRef = (uid, date) => doc(db, 'users', uid, 'weights', date)
 const bodyRef = (uid) => doc(db, 'users', uid, 'stats', 'body')
+const nutritionRef = (uid) => doc(db, 'users', uid, 'stats', 'nutrition')
 const profileRef = (uid) => doc(db, 'users', uid, 'nutrition', 'profile')
 
 // Em memória: sem updatedAt/createdAt do servidor (Timestamp não serve para cache nem comparação).
@@ -97,24 +101,50 @@ function dayDelta(date, items, totals, { waterMl = 0, goal = null } = {}) {
   return data
 }
 
-// Lançar itens e/ou água.
-export function addToDayDoc(uid, date, items, { waterMl = 0, goal = null } = {}) {
+// Resumo do dia em stats/nutrition (reports/nutrition.js: nutritionChange): só as chaves que mudam.
+function writeNutrition(batch, uid, change) {
+  if (!change) return
+  const days = { ...change.set }
+  for (const date of change.remove) days[date] = deleteField()
+  batch.set(nutritionRef(uid), { days, updatedAt: serverTimestamp() }, { merge: true })
+}
+
+// Lançar itens e/ou água. `nutrition`: a mudança no resumo do dia (água não muda nada lá).
+export function addToDayDoc(uid, date, items, { waterMl = 0, goal = null, nutrition = null } = {}) {
   const clean = items.map(sanitizeItem)
-  return setDoc(dayRef(uid, date), dayDelta(date, arrayUnion(...clean), totalsDelta(clean), { waterMl, goal }), { merge: true })
+  const batch = writeBatch(db)
+  batch.set(dayRef(uid, date), dayDelta(date, arrayUnion(...clean), totalsDelta(clean), { waterMl, goal }), { merge: true })
+  writeNutrition(batch, uid, nutrition)
+  return batch.commit()
 }
 
 // Remover: o item exatamente como está gravado (arrayRemove compara o objeto inteiro) e os totais menos ele.
-export function removeFromDayDoc(uid, date, item, { goal = null } = {}) {
-  return setDoc(dayRef(uid, date), dayDelta(date, arrayRemove(item), totalsDelta([item], -1), { goal }), { merge: true })
+export function removeFromDayDoc(uid, date, item, { goal = null, nutrition = null } = {}) {
+  const batch = writeBatch(db)
+  batch.set(dayRef(uid, date), dayDelta(date, arrayRemove(item), totalsDelta([item], -1), { goal }), { merge: true })
+  writeNutrition(batch, uid, nutrition)
+  return batch.commit()
 }
 
 // Editar (quantidade ou refeição): tira o antigo e põe o novo no mesmo batch.
-export function replaceInDayDoc(uid, date, before, after, { goal = null } = {}) {
+export function replaceInDayDoc(uid, date, before, after, { goal = null, nutrition = null } = {}) {
   const clean = sanitizeItem(after)
   const batch = writeBatch(db)
   batch.set(dayRef(uid, date), dayDelta(date, arrayRemove(before), totalsDelta([before], -1)), { merge: true })
   batch.set(dayRef(uid, date), dayDelta(date, arrayUnion(clean), totalsDelta([clean]), { goal }), { merge: true })
+  writeNutrition(batch, uid, nutrition)
   return batch.commit()
+}
+
+// ---------- aderência (stats/nutrition) ----------
+
+const toNutrition = (snap) => {
+  const data = plain(snap)
+  return data ? { days: data.days ?? {} } : null
+}
+
+export async function getNutritionStats(uid, onServer) {
+  return toNutrition(await readCacheFirst(nutritionRef(uid), onServer && ((fresh) => onServer(toNutrition(fresh)))))
 }
 
 // ---------- alimentos ----------

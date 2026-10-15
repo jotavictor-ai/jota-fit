@@ -2,6 +2,9 @@ import { describe, expect, test } from 'vitest'
 import {
   addDays,
   daysBetween,
+  daysInMonth,
+  lastDayOfMonth,
+  shiftMonth,
   formatDayMonth,
   formatMonth,
   formatShortDate,
@@ -52,6 +55,17 @@ describe('calendário', () => {
     expect(weekdayIndex('2026-10-12')).toBe(0)
     expect(weekdayIndex('2026-10-18')).toBe(6)
     expect(weekDays('2026-10-15')).toEqual(['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', '2026-10-18'])
+  })
+
+  test('mês: quantos dias, último dia e andar de mês em mês', () => {
+    expect(daysInMonth('2026-10')).toBe(31)
+    expect(daysInMonth('2026-02')).toBe(28)
+    expect(daysInMonth('2028-02')).toBe(29)
+    expect(lastDayOfMonth('2026-09')).toBe('2026-09-30')
+    expect(shiftMonth('2026-10', -1)).toBe('2026-09')
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12')
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftMonth('2026-10', -12)).toBe('2025-10')
   })
 
   test('semana ISO 8601, inclusive nas viradas de ano', () => {

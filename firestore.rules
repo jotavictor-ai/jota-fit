@@ -302,14 +302,19 @@ service cloud.firestore {
         allow delete: if isOwner(uid);
       }
 
-      // ---------- users/{uid}/stats/{training|body} ----------
-      // training: base do Hoje (rotação, semana, sequência, calendário) e do painel do personal (fase 5).
+      // ---------- users/{uid}/stats/{training|body|reports|nutrition} ----------
+      // training: base do Hoje (rotação, semana, sequência, calendário) e do painel do personal.
+      // Fica pequeno de propósito: o painel lê um por aluno. Os relatórios leem stats/reports.
       match /stats/{statsId} {
         function isValidTrainingStats(data) {
           let last = data.lastSession;
+          // programs (fase 5): sessões por dia de cada programa (ciclos completos e dias por semana do
+          // painel). Opcional: o app de antes da fase 5 grava sem ele e continua valendo.
+          let programs = data.get('programs', null);
           return data.keys().hasAll(['lastSession', 'streakWeeks', 'weekKey', 'weekSessions', 'weekVolumeKg', 'weekSets', 'calendar', 'totalSessions', 'recent', 'lastByDay', 'updatedAt'])
-            && data.keys().hasOnly(['lastSession', 'streakWeeks', 'weekKey', 'weekSessions', 'weekVolumeKg', 'weekSets', 'calendar', 'totalSessions', 'recent', 'lastByDay', 'updatedAt'])
+            && data.keys().hasOnly(['lastSession', 'streakWeeks', 'weekKey', 'weekSessions', 'weekVolumeKg', 'weekSets', 'calendar', 'totalSessions', 'recent', 'lastByDay', 'programs', 'updatedAt'])
             && (last == null || (last is map && last.keys().hasOnly(['id', 'dayId', 'dayName', 'date', 'programId'])))
+            && (programs == null || (programs is map && programs.size() <= 5))
             && data.streakWeeks is int && data.streakWeeks >= 0
             && data.weekKey is string && data.weekKey.matches('^[0-9]{4}-W[0-9]{2}$')
             && data.weekSessions is int && data.weekSessions >= 0
@@ -342,10 +347,53 @@ service cloud.firestore {
             && data.updatedAt == request.time;
         }
 
+        // Um período dos relatórios (semana ISO, mês ou tudo): sessões, volume, séries, duração das sessões
+        // cronometradas, recordes e séries por músculo (chave do mapa muscular): `muscles` com o secundário
+        // contando meia (mapa e %), `direct` só as do músculo principal (alerta de músculo esquecido).
+        function isReportBucket(bucket) {
+          return bucket is map
+            && bucket.keys().hasAll(['sessions', 'volumeKg', 'sets', 'durationSec', 'timed', 'prs', 'muscles', 'direct'])
+            && bucket.keys().hasOnly(['sessions', 'volumeKg', 'sets', 'durationSec', 'timed', 'prs', 'muscles', 'direct'])
+            && bucket.sessions is int && bucket.sessions >= 0
+            && bucket.volumeKg is number && bucket.volumeKg >= 0
+            && bucket.sets is int && bucket.sets >= 0
+            && bucket.durationSec is number && bucket.durationSec >= 0
+            && bucket.timed is int && bucket.timed >= 0 && bucket.timed <= bucket.sessions
+            && bucket.prs is int && bucket.prs >= 0
+            && bucket.muscles is map && bucket.muscles.size() <= 18
+            && bucket.direct is map && bucket.direct.size() <= 18;
+        }
+
+        // stats/reports (fase 5): gravado no mesmo batch que stats/training ao concluir, editar e excluir.
+        // weeks: semana ISO (12 meses); months: 12 meses; total: tudo; days: data -> treinos do dia (nome no
+        // calendário, 12 meses); records: os 30 recordes mais recentes. A regra não percorre os mapas.
+        function isValidReportsStats(data) {
+          return data.keys().hasAll(['weeks', 'months', 'total', 'days', 'records', 'updatedAt'])
+            && data.keys().hasOnly(['weeks', 'months', 'total', 'days', 'records', 'updatedAt'])
+            && data.weeks is map && data.weeks.size() <= 53
+            && data.months is map && data.months.size() <= 12
+            && isReportBucket(data.total)
+            && data.days is map && data.days.size() <= 372
+            && data.records is list && data.records.size() <= 30
+            && data.updatedAt == request.time;
+        }
+
+        // stats/nutrition (fase 5): data -> { kcal, proteinG, goalKcal, inTarget } de cada dia com comida.
+        // Muda no mesmo batch do dia de comida (merge na chave do dia). O app guarda 120 dias e tira os
+        // mais velhos; o teto aqui tem folga para dois aparelhos não travarem o registro de comida.
+        function isValidNutritionStats(data) {
+          return data.keys().hasAll(['days', 'updatedAt'])
+            && data.keys().hasOnly(['days', 'updatedAt'])
+            && data.days is map && data.days.size() <= 130
+            && data.updatedAt == request.time;
+        }
+
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create, update: if isOwner(uid)
           && ((statsId == 'training' && isValidTrainingStats(request.resource.data))
-            || (statsId == 'body' && isValidBodyStats(request.resource.data)));
+            || (statsId == 'body' && isValidBodyStats(request.resource.data))
+            || (statsId == 'reports' && isValidReportsStats(request.resource.data))
+            || (statsId == 'nutrition' && isValidNutritionStats(request.resource.data)));
         allow delete: if false;
       }
 

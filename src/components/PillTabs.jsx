@@ -1,8 +1,10 @@
 import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 
-// Abas em pílula (padrão de abas do WAI-ARIA: setas trocam, Tab entra no painel).
-export function PillTabs({ tabs, value, onChange, label, idPrefix, className }) {
+// Abas em pílula (padrão de abas do WAI-ARIA: setas trocam, Tab entra no painel). `fill`: as abas ocupam a
+// largura toda, cada uma com o próprio texto mais uma folga igual (4 abas cabem em 390 px sem rolar nem
+// cortar "Músculos"); sem ele, a faixa rola na horizontal.
+export function PillTabs({ tabs, value, onChange, label, idPrefix, className, fill = false }) {
   const refs = useRef([])
 
   function focusAt(index) {
@@ -12,7 +14,7 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix, className }) 
   }
 
   return (
-    <div role="tablist" aria-label={label} className={cn('flex gap-2 overflow-x-auto', className)}>
+    <div role="tablist" aria-label={label} className={cn(fill ? 'flex gap-1.5' : 'flex gap-2 overflow-x-auto', className)}>
       {tabs.map((tab, index) => {
         const selected = tab.id === value
         return (
@@ -37,7 +39,8 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix, className }) 
               event.preventDefault()
             }}
             className={cn(
-              'jf-press h-11 shrink-0 rounded-full px-5 text-[15px] font-semibold',
+              'jf-press h-11 shrink-0 rounded-full text-[15px] font-semibold',
+              fill ? 'flex-auto whitespace-nowrap px-3' : 'px-5',
               selected ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground hover:bg-secondary/70',
             )}
           >

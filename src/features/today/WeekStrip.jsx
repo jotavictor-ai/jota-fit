@@ -14,11 +14,9 @@ export function WeekStrip({ stats, today }) {
         <h2 id="semana-titulo" className="jf-display text-[1.75rem]">
           Semana
         </h2>
-        {view.streak > 0 && (
-          <p className="text-sm text-muted-foreground">
-            <span className="jf-num text-[17px] text-primary">{view.streak}</span> {view.streak === 1 ? 'semana seguida' : 'semanas seguidas'}
-          </p>
-        )}
+        <Link to="/progresso" state={{ from: '/' }} className="-my-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          Ver progresso
+        </Link>
       </div>
       <div className="jf-surface rounded-3xl px-3 pb-4 pt-3">
         <ol className="grid grid-cols-7 gap-1" aria-label="Dias desta semana">
@@ -48,6 +46,11 @@ export function WeekStrip({ stats, today }) {
             </>
           ) : (
             'Nenhum treino nesta semana ainda.'
+          )}
+          {view.streak > 0 && (
+            <span className="mt-1 block">
+              <span className="jf-num text-[16px] text-primary">{view.streak}</span> {view.streak === 1 ? 'semana seguida' : 'semanas seguidas'} com treino
+            </span>
           )}
         </p>
       </div>

@@ -2,12 +2,16 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { readPending } from '@/lib/training/pending'
 import { repairPendingStats } from '@/lib/training/service'
+import { warmReportsCache } from '@/lib/training/store'
 import { trainingKeys } from './queries'
 
 // Resumos que ficaram pendentes (concluiu sem internet e sem cópia): aplica quando o app abre com rede
-// ou quando a rede volta.
+// ou quando a rede volta. Na mesma hora, deixa stats/reports no aparelho (editar sem rede precisa dele).
 export function usePendingRepair(uid) {
   const queryClient = useQueryClient()
+  useEffect(() => {
+    if (uid && globalThis.navigator?.onLine !== false) warmReportsCache(uid)
+  }, [uid])
   useEffect(() => {
     if (!uid) return undefined
     let running = false
@@ -18,6 +22,7 @@ export function usePendingRepair(uid) {
         const repaired = await repairPendingStats(uid)
         if (repaired.length) {
           queryClient.invalidateQueries({ queryKey: trainingKeys.stats(uid) })
+          queryClient.invalidateQueries({ queryKey: trainingKeys.reports(uid) })
           queryClient.invalidateQueries({ queryKey: ['exerciseStats', uid] })
           queryClient.invalidateQueries({ queryKey: trainingKeys.history(uid) })
         }

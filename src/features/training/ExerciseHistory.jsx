@@ -6,9 +6,9 @@ import { LineChart } from '@/components/LineChart'
 import { errorMessage } from '@/lib/errors'
 import { formatDistance, formatKg, formatNumber, formatSeconds } from '@/lib/program/model'
 import { addDays, formatDayMonth, localDateKey, relativeDay, shortDay } from '@/lib/training/dates'
-import { formatSet, formatVolume, headline } from '@/lib/training/format'
+import { formatDelta, formatSet, formatVolume } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
-import { lastProgress } from '@/lib/training/stats'
+import { bestResult, lastProgress } from '@/lib/training/stats'
 import { cn } from '@/lib/utils'
 import { useExerciseStats } from './queries'
 import { EvolutionBadge } from './session/ExercisePanel'
@@ -32,16 +32,52 @@ function metricsFor(tracking, hasWeight) {
   ]
 }
 
-function bestMarks(best, tracking) {
-  const date = (kind) => (best.dates?.[kind] ? formatDayMonth(best.dates[kind]) : null)
-  if (tracking === 'duration') return [{ label: 'Mais tempo', value: formatSeconds(best.durationSec ?? 0), date: date('durationSec') }]
-  if (tracking === 'distance') return [{ label: 'Mais longe', value: formatDistance(best.distanceM ?? 0), date: date('distanceM') }]
-  if (tracking === 'reps' || !(best.weightKg > 0)) return [{ label: 'Mais reps', value: `${best.reps ?? 0}`, date: date('reps') }]
+// Marcas além da principal (que vai no "Melhor resultado"): 1RM estimado e maior volume, com a data.
+function otherMarks(best, kind) {
+  if (kind !== 'weightKg') return []
+  const date = (key) => (best.dates?.[key] ? formatDayMonth(best.dates[key]) : null)
   return [
-    { label: 'Melhor carga', value: `${formatKg(best.weightKg)} × ${best.reps}`, date: date('weightKg') },
     { label: '1RM estimado', value: `${ONE_DECIMAL.format(best.e1rm ?? 0)} kg`, date: date('e1rm') },
     { label: 'Maior volume', value: formatVolume(best.volumeKg ?? 0), date: date('volumeKg') },
   ]
+}
+
+const DELTA_KEY = { weightKg: 'topWeightKg', reps: 'topReps', durationSec: 'topDurationSec', distanceM: 'topDistanceM' }
+
+// O número da marca separado da unidade (o número vai em fonte display).
+function markParts(kind, value) {
+  if (kind === 'durationSec') return { value: formatSeconds(value), unit: '' }
+  if (kind === 'distanceM') return { value: formatDistance(value), unit: '' }
+  if (kind === 'reps') return { value: formatNumber(value), unit: value === 1 ? 'rep' : 'reps' }
+  return { value: formatNumber(value), unit: 'kg' }
+}
+
+// Padrão FO: "Melhor resultado 100 kg · +12,5 kg desde 8 de jul", em destaque no topo do histórico.
+function BestResult({ result }) {
+  const mark = markParts(result.kind, result.value)
+  const gain = result.from && result.from.delta > 0 ? result.from : null
+  const start = gain && markParts(result.kind, gain.value)
+  return (
+    <div>
+      <h3 className="text-[13px] text-muted-foreground">Melhor resultado</h3>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+        <p className="flex items-baseline gap-1.5">
+          <span className="jf-num text-[3.5rem] leading-[0.85] text-primary">{mark.value}</span>
+          {mark.unit && <span className="text-lg text-muted-foreground">{mark.unit}</span>}
+          {result.kind === 'weightKg' && result.reps > 0 && <span className="jf-num ml-1 text-[1.5rem] leading-none text-foreground">× {result.reps}</span>}
+        </p>
+        {gain && (
+          <span className="inline-flex h-7 items-center rounded-full bg-accent/[0.14] px-2.5 text-[13px] font-semibold text-accent">
+            {formatDelta(gain.delta, DELTA_KEY[result.kind])} desde {formatDayMonth(gain.date)}
+          </span>
+        )}
+      </div>
+      <p className="mt-2 text-[13px] text-muted-foreground">
+        {result.date ? `em ${formatDayMonth(result.date)}` : 'melhor marca guardada'}
+        {start ? ` · começou com ${start.value}${start.unit ? ` ${start.unit}` : ''}` : ''}
+      </p>
+    </div>
+  )
 }
 
 // Aba Histórico do exercício: só o exerciseStats (1 leitura) — última vez, melhores marcas, gráfico e séries.
@@ -70,7 +106,8 @@ export function ExerciseHistory({ ownerUid, exerciseId, tracking, mine }) {
   }
 
   const top = topSet(stats.last.sets)
-  const big = headline(top, tracking)
+  const best = bestResult(stats, tracking)
+  const marks = otherMarks(stats.best ?? {}, best?.kind)
   const history = stats.history ?? []
   const hasWeight = history.some((entry) => entry.topWeightKg > 0)
   const metrics = metricsFor(tracking, hasWeight)
@@ -85,30 +122,28 @@ export function ExerciseHistory({ ownerUid, exerciseId, tracking, mine }) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="Última vez" className="jf-surface rounded-3xl p-5">
-        <div className="flex items-start justify-between gap-3">
-          {big && (
-            <p className="flex items-baseline gap-1.5">
-              <span className="jf-num text-[3.5rem] leading-[0.85]">{big.value}</span>
-              {big.unit && <span className="text-lg text-muted-foreground">{big.unit}</span>}
-            </p>
-          )}
+      <section aria-label="Melhor resultado e última vez" className="jf-surface rounded-3xl p-5">
+        {best && <BestResult result={best} />}
+        <div className={cn('flex items-center justify-between gap-3', best && 'mt-5 border-t border-border/70 pt-4')}>
+          <p className="min-w-0">
+            <span className="block text-[13px] text-muted-foreground">Última vez · {shortDay(stats.last.date, today)}</span>
+            <span className="jf-num mt-1 block text-[1.375rem] leading-none text-foreground">{formatSet(top, tracking)}</span>
+          </p>
           <EvolutionBadge progress={lastProgress(stats, tracking)} />
         </div>
-        <p className="mt-2 text-[13px] text-muted-foreground">
-          última vez · {formatSet(top, tracking)} · {shortDay(stats.last.date, today)}
-        </p>
-        <dl className={cn('mt-5 grid gap-3 border-t border-border/70 pt-4', bestMarks(stats.best ?? {}, tracking).length > 1 && 'grid-cols-3')}>
-          {bestMarks(stats.best ?? {}, tracking).map((mark) => (
-            <div key={mark.label} className="flex min-w-0 flex-col-reverse">
-              <dt className="mt-1 text-[12px] leading-tight text-muted-foreground">
-                {mark.label}
-                {mark.date && <span className="block">{mark.date}</span>}
-              </dt>
-              <dd className="jf-num truncate text-[1.25rem] leading-none text-foreground">{mark.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {marks.length > 0 && (
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border/70 pt-4">
+            {marks.map((mark) => (
+              <div key={mark.label} className="flex min-w-0 flex-col-reverse">
+                <dt className="mt-1 text-[12px] leading-tight text-muted-foreground">
+                  {mark.label}
+                  {mark.date && <span className="block">{mark.date}</span>}
+                </dt>
+                <dd className="jf-num truncate text-[1.25rem] leading-none text-foreground">{mark.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </section>
 
       <section aria-labelledby="grafico-titulo" className="jf-surface rounded-3xl p-5">

@@ -388,6 +388,10 @@ describe('plano (dry-run e apply)', () => {
     expect(write(first, 'nutrition/profile').data.setByName).toBe(NAME)
     expect(write(first, 'stats/training').mode).toBe('guarded')
     expect(write(first, 'stats/body').data.last).toEqual({ date: '2026-07-09', weightKg: 80 })
+    // Relatórios e aderência da dieta (fase 5) saem junto, das mesmas sessões e dias.
+    expect(write(first, 'stats/reports')).toMatchObject({ mode: 'guarded', data: { total: { sessions: 4 } } })
+    expect(Object.keys(write(first, 'stats/nutrition').data.days).sort()).toEqual(['2026-07-09', '2026-07-20'])
+    expect(first.report.nutritionDays).toBe(2)
     expect(JSON.stringify(plan({}).writes)).toBe(JSON.stringify(first.writes))
     expect(first.report.sessions).toMatchObject({ source: 7, migrated: 4, program: 3, free: 1, sourceSets: 17, sets: 13, prs: 5 })
   })
@@ -477,6 +481,9 @@ describe('undo', () => {
     // Sobrou só a sessão do app: o resumo de cada exercício dela fica, o do que era só da Praxis sai.
     expect(writes.find((item) => item.path === 'exerciseStats/lever-leg-extension')).toMatchObject({ data: expect.objectContaining({ count: 1 }) })
     expect(writes.find((item) => item.path === 'stats/training').data).toMatchObject({ totalSessions: 1, lastSession: { id: 'app1' } })
+    // Relatórios só com a sessão do app; dieta só com o item do app que ficou no dia 9.
+    expect(writes.find((item) => item.path === 'stats/reports').data.total.sessions).toBe(1)
+    expect(writes.find((item) => item.path === 'stats/nutrition').data.days).toEqual({ '2026-07-09': expect.objectContaining({ kcal: 200 }) })
     expect(writes.some((item) => item.path.startsWith('weights/') || item.path.startsWith('nutrition/'))).toBe(false)
     expect(report).toMatchObject({ daysChanged: 1, daysRemoved: 1, itemsRemoved: 9, remainingSessions: 1, keptWeights: 1, keptProfile: true })
   })

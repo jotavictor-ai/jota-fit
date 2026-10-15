@@ -1,25 +1,39 @@
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarRange, PencilLine, Pause, Play, Plus, UserMinus } from 'lucide-react'
+import { PencilLine, Pause, Play, Plus, UserMinus } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { BackLink } from '@/components/BackLink'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { InfoRow } from '@/components/InfoRow'
+import { PillTabs, TabPanel } from '@/components/PillTabs'
 import { Spinner } from '@/components/StatusScreen'
 import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { useToday } from '@/features/food/shared'
 import { StudentDiet } from '@/features/food/StudentDiet'
+import { useReportData } from '@/features/progress/queries'
+import { PeriodControl, ReportPanel } from '@/features/progress/ReportsView'
+import { CoverageNote } from '@/features/progress/TrainingReport'
 import { DayCard } from '@/features/training/display'
 import { useActiveProgram } from '@/features/training/queries'
 import { getStudentLink, getStudentProfile, removeLink, setLinkStatus } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
 import { toMillis } from '@/lib/invite-model'
+import { studentSummary } from '@/lib/reports/panel'
+import { isPeriod, periodLabel, periodOf } from '@/lib/reports/training'
+import { localDateKey } from '@/lib/training/dates'
 import { dayMonth, firstName, plural } from '@/lib/utils'
 import { keys } from './queries'
+import { MissingPill, StudentWeek } from './StudentCard'
 
-const UPCOMING = [{ icon: CalendarRange, title: 'Semana', text: 'Treinos feitos e dieta da semana, contra a meta.', phase: 5 }]
+const TABS = [
+  { id: 'resumo', label: 'Resumo' },
+  { id: 'treino', label: 'Treino' },
+  { id: 'dieta', label: 'Dieta' },
+  { id: 'corpo', label: 'Corpo' },
+]
 
 function BackToStudents() {
   return <BackLink to="/alunos">Alunos</BackLink>
@@ -64,7 +78,7 @@ function StudentProgram({ alunoId, first, active }) {
           <span className="font-semibold text-foreground">{program.name}</span> · {author} · {plural(days.length, 'dia', 'dias')}
         </p>
         {days.length > 0 && (
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {days.map((day) => (
               <li key={day.id}>
                 <DayCard day={day} to={`/treino/dia/${day.id}?aluno=${alunoId}`} />
@@ -100,6 +114,40 @@ function StudentProgram({ alunoId, first, active }) {
   )
 }
 
+// A semana do aluno (o mesmo card do painel, com o último treino e o alerta de quem sumiu).
+function WeekSection({ link, data, today }) {
+  const since = toMillis(link.createdAt)
+  const training = data.training.isSuccess ? data.training.data : undefined
+  const card = {
+    ...studentSummary({ link, sinceDate: since == null ? null : localDateKey(since), training, nutrition: data.nutrition.isSuccess ? data.nutrition.data : undefined, today }),
+    loading: data.training.isPending || data.nutrition.isPending,
+  }
+  let last = 'Nenhum treino ainda'
+  if (!card.known) last = card.loading ? 'Carregando a semana' : 'Sem conexão para ver os treinos'
+  else if (card.last) last = `${card.last.ago === 0 ? 'Hoje' : card.last.ago === 1 ? 'Ontem' : `Há ${card.last.ago} dias`} · ${card.last.dayName}`
+  return (
+    <section aria-labelledby="semana-aluno" className="mb-10">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 id="semana-aluno" className="jf-display text-[1.75rem]">
+          Esta semana
+        </h2>
+        <p className="text-[13px] text-muted-foreground">{periodLabel(periodOf('semana', today))}</p>
+      </div>
+      <div className="jf-surface rounded-3xl p-5">
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0">
+            <span className="block text-[12px] text-muted-foreground">Último treino</span>
+            <span className={card.missing ? 'font-semibold text-destructive' : 'font-semibold'}>{last}</span>
+          </p>
+          <MissingPill card={card} />
+        </div>
+        <StudentWeek card={card} className="mt-4 border-t border-border/70 pt-4" />
+      </div>
+      {training && data.reports.isSuccess && <CoverageNote reports={data.reports.data} training={training} className="mt-3" />}
+    </section>
+  )
+}
+
 export function StudentPage() {
   const { alunoId } = useParams()
   const { user } = useAuth()
@@ -111,6 +159,18 @@ export function StudentPage() {
   const linkQuery = useQuery({ queryKey: linkKey, queryFn: () => getStudentLink(uid, alunoId) })
   const link = linkQuery.data
   const active = link?.status === 'active'
+  const today = useToday()
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some((item) => item.id === params.get('aba')) ? params.get('aba') : 'resumo'
+  const periodId = isPeriod(params.get('periodo')) ? params.get('periodo') : 'semana'
+  const period = periodOf(periodId, today)
+  // Relatórios do aluno: os mesmos resumos que ele lê (as regras abrem para o personal com vínculo ativo).
+  const data = useReportData(alunoId, { enabled: active })
+
+  function update(next) {
+    const merged = { aba: tab, periodo: periodId, ...next }
+    setParams(merged.aba === 'resumo' && merged.periodo === 'semana' ? {} : merged, { replace: true, preventScrollReset: true })
+  }
 
   // Perfil completo só com vínculo ativo (as regras negam pausado); a lista usa o nome guardado no vínculo.
   const profileQuery = useQuery({
@@ -175,23 +235,9 @@ export function StudentPage() {
   else if (profileQuery.isPending) email = <Spinner className="ml-auto size-4" />
   else if (profileQuery.isError) email = <span className="text-muted-foreground">Não carregou</span>
 
-  return (
+  const summary = (
     <>
-      <BackToStudents />
-
-      <header className="mb-8 mt-4 flex items-center gap-4">
-        <Avatar
-          name={name}
-          email={profile?.email}
-          photoURL={profile?.photoURL ?? link.alunoPhotoURL}
-          className="size-[4.5rem] text-xl"
-        />
-        <div className="min-w-0">
-          <h1 className="jf-display truncate text-[2.5rem]">{name}</h1>
-          <StatusPill status={link.status} className="mt-1.5" />
-        </div>
-      </header>
-
+      {active && <WeekSection link={link} data={data} today={today} />}
       <StudentProgram alunoId={alunoId} first={first} active={active} />
       <StudentDiet alunoId={alunoId} first={first} active={active} />
 
@@ -227,26 +273,45 @@ export function StudentPage() {
         />
         <ErrorLine>{(statusMutation.error || removeMutation.error) && errorMessage(statusMutation.error || removeMutation.error)}</ErrorLine>
       </div>
+    </>
+  )
 
-      <section aria-labelledby="upcoming-heading" className="mt-10">
-        <h2 id="upcoming-heading" className="jf-display mb-4 text-[1.75rem]">
-          Acompanhamento
-        </h2>
-        <ul className="jf-surface divide-y divide-border/70 rounded-3xl">
-          {UPCOMING.map(({ icon: Icon, title, text, phase }) => (
-            <li key={title} className="flex items-start gap-4 px-5 py-4">
-              <Icon className="mt-0.5 size-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{title}</p>
-                <p className="text-sm text-muted-foreground">{text}</p>
-              </div>
-              <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[13px] font-medium leading-none text-primary">
-                Fase {phase}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+  return (
+    <>
+      <BackToStudents />
+
+      <header className="mb-6 mt-4 flex items-center gap-4">
+        <Avatar
+          name={name}
+          email={profile?.email}
+          photoURL={profile?.photoURL ?? link.alunoPhotoURL}
+          className="size-[4.5rem] text-xl"
+        />
+        <div className="min-w-0">
+          <h1 className="jf-display truncate text-[2.5rem]">{name}</h1>
+          <StatusPill status={link.status} className="mt-1.5" />
+        </div>
+      </header>
+
+      {active ? (
+        <>
+          <PillTabs tabs={TABS} value={tab} onChange={(id) => update({ aba: id })} label={`Acompanhamento de ${first}`} idPrefix="aluno" className="mb-6" fill />
+          <TabPanel idPrefix="aluno" id={tab}>
+            {tab === 'resumo' ? (
+              summary
+            ) : (
+              <>
+                <PeriodControl periodId={periodId} onPeriod={(id) => update({ periodo: id })} period={period} tab={tab} data={data} />
+                <div className="mt-3">
+                  <ReportPanel tab={tab} data={data} period={period} today={today} own={false} alunoId={alunoId} muscles={tab === 'treino'} />
+                </div>
+              </>
+            )}
+          </TabPanel>
+        </>
+      ) : (
+        summary
+      )}
     </>
   )
 }

@@ -9,6 +9,7 @@ import { GoalsPage } from '@/features/food/GoalsPage'
 import { WeightPage } from '@/features/food/WeightPage'
 import { WriteFoodPage } from '@/features/food/WriteFoodPage'
 import { InvitePage } from '@/features/invite/InvitePage'
+import { ProgressPage } from '@/features/progress/ProgressPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { WelcomePage } from '@/features/profile/WelcomePage'
 import { StudentPage } from '@/features/students/StudentPage'
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
           { path: 'comida/escrever', element: <WriteFoodPage />, handle: { focused: true } },
           { path: 'comida/metas', element: <GoalsPage />, handle: { focused: true } },
           { path: 'peso', element: <WeightPage /> },
+          { path: 'progresso', element: <ProgressPage /> },
           { path: 'perfil', element: <ProfilePage /> },
           {
             element: <RequirePersonal />,

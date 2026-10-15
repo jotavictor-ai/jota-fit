@@ -74,6 +74,23 @@ export function monthKey(key) {
   return key.slice(0, 7)
 }
 
+// Dias do mês 'YYYY-MM' (28 a 31).
+export function daysInMonth(month) {
+  const [year, index] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, index, 0, 12)).getUTCDate()
+}
+
+export function lastDayOfMonth(month) {
+  return `${month}-${pad(daysInMonth(month))}`
+}
+
+// 'YYYY-MM' somado de `count` meses (negativo volta).
+export function shiftMonth(month, count) {
+  const [year, index] = month.split('-').map(Number)
+  const date = new Date(Date.UTC(year, index - 1 + count, 1, 12))
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}`
+}
+
 // ---------- texto (pt-BR) ----------
 
 const noonDate = (key) => new Date(toNoon(key))

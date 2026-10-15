@@ -267,6 +267,45 @@ export function trainingStatsData(overrides = {}) {
   }
 }
 
+// ---------- relatórios (fase 5) ----------
+
+// Um período (semana ISO, mês ou tudo): contadores e séries por músculo (principal 1, secundário 0,5) e só
+// as diretas (do músculo principal).
+export function bucketData(overrides = {}) {
+  return { sessions: 1, volumeKg: 400, sets: 1, durationSec: 3500, timed: 1, prs: 0, muscles: { chest: 1, triceps: 0.5 }, direct: { chest: 1 }, ...overrides }
+}
+
+// stats/reports: o que os relatórios do treino leem, gravado no mesmo batch que stats/training.
+export function reportsStatsData(overrides = {}) {
+  return {
+    weeks: { '2026-W41': bucketData() },
+    months: { '2026-10': bucketData() },
+    total: bucketData(),
+    days: { '2026-10-08': [{ id: 's0', name: 'Treino A' }] },
+    records: [],
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// stats/nutrition: um resumo por dia com comida (kcal, proteína, meta do dia e se ficou na faixa de ±10%).
+export function nutritionEntry(overrides = {}) {
+  return { kcal: 2300, proteinG: 140, goalKcal: 2400, inTarget: true, ...overrides }
+}
+
+export function nutritionStatsData(overrides = {}) {
+  return { days: { '2026-10-14': nutritionEntry() }, updatedAt: serverTimestamp(), ...overrides }
+}
+
+// Ana: stats/reports e stats/nutrition já gravados (o painel do personal e os relatórios leem).
+export async function seedReports(env) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'users', ANA, 'stats', 'reports'), reportsStatsData({ updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'stats', 'nutrition'), nutritionStatsData({ updatedAt: past }))
+  })
+}
+
 // Ana: sessão concluída s0 (8/out), sessão ativa s1 (hoje), exerciseStats do supino e stats/training.
 export async function seedTraining(env) {
   await env.withSecurityRulesDisabled(async (ctx) => {

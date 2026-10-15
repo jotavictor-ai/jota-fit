@@ -10,6 +10,8 @@ import { assertSucceeds } from '@firebase/rules-unit-testing'
 import { arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
 import { pickActive } from '../../src/lib/program/model.js'
 import { sumTotals } from '../../src/lib/food/totals.js'
+import { windowStart } from '../../src/lib/reports/nutrition.js'
+import { localDateKey } from '../../src/lib/training/dates.js'
 import { todayPlan } from '../../src/lib/training/today.js'
 import { createEnv } from '../rules/setup.js'
 
@@ -22,6 +24,8 @@ const NAME = 'João Victor'
 const PROGRAM = 'praxis_14343269-f65e-4cf1-9e51-eda8eff40431'
 const COLLECTIONS = ['programs', 'sessions', 'exercises', 'foods', 'meals', 'foodDays', 'weights', 'exerciseStats', 'stats', 'nutrition']
 const past = Timestamp.fromDate(new Date('2026-10-14T21:00:00Z'))
+// A aderência guarda os últimos 120 dias contados de hoje: os dias do recorte (julho de 2026) saem dela com o tempo.
+const inNutritionWindow = (dates) => dates.filter((date) => date >= windowStart(localDateKey(Date.now(), 'America/Fortaleza')))
 
 let env
 
@@ -143,6 +147,9 @@ describe('migrate-praxis no emulador', () => {
     expect(first['weights/2026-07-09']).toMatchObject({ weightKg: 80 })
     expect(first['nutrition/profile']).toMatchObject({ setBy: UID, setByName: NAME, targetKcal: 2400 })
     expect(first['stats/training']).toMatchObject({ totalSessions: 5, lastSession: { id: 'app1' } })
+    // Relatórios e aderência (fase 5) refeitos junto, com as sessões e os dias do app.
+    expect(first['stats/reports'].total).toMatchObject({ sessions: 5 })
+    expect(Object.keys(first['stats/nutrition']?.days ?? {}).sort()).toEqual(inNutritionWindow(['2026-07-09', '2026-07-20']))
     await migrate(['--apply'])
     expect(await dump()).toEqual(first)
   })
@@ -214,6 +221,8 @@ describe('migrate-praxis no emulador', () => {
     expect(after['foodDays/2026-07-09']).toMatchObject({ items: [appItem], waterMl: 500, totals: sumTotals([appItem]) })
     expect(after['foodDays/2026-07-20']).toBeUndefined()
     expect(after['stats/training']).toMatchObject({ totalSessions: 1, lastSession: { id: 'app1' } })
+    expect(after['stats/reports'].total.sessions).toBe(1)
+    expect(Object.keys(after['stats/nutrition']?.days ?? {})).toEqual(inNutritionWindow(['2026-07-09']))
     expect(after['exerciseStats/dumbbell-lateral-raise']).toMatchObject({ count: 1 })
     expect(after['exerciseStats/front-lever-press']).toBeUndefined()
     // Sem prefixo: peso e meta ficam (o relatório avisa).

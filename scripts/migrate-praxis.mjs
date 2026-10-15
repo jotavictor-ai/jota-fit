@@ -104,7 +104,7 @@ async function readExisting(db, uid) {
   const user = db.doc(`users/${uid}`)
   const all = (name) => user.collection(name).get()
   const ids = (name) => user.collection(name).select().get()
-  const [profileDoc, programs, sessions, exercises, foods, meals, days, weights, exerciseStats, training, body, nutrition] = await Promise.all([
+  const [profileDoc, programs, sessions, exercises, foods, meals, days, weights, exerciseStats, training, body, nutrition, reports, nutritionStats] = await Promise.all([
     user.get(),
     all('programs'),
     all('sessions'),
@@ -117,6 +117,8 @@ async function readExisting(db, uid) {
     user.collection('stats').doc('training').get(),
     user.collection('stats').doc('body').get(),
     user.collection('nutrition').doc('profile').get(),
+    user.collection('stats').doc('reports').get(),
+    user.collection('stats').doc('nutrition').get(),
   ])
   const versions = new Map()
   const track = (path, snap) => snap.exists && versions.set(path, snap.updateTime)
@@ -126,6 +128,8 @@ async function readExisting(db, uid) {
   track('stats/training', training)
   track('stats/body', body)
   track('nutrition/profile', nutrition)
+  track('stats/reports', reports)
+  track('stats/nutrition', nutritionStats)
   const existing = {
     sessions: sessions.docs.map((snap) => {
       const data = snap.data()
@@ -142,8 +146,10 @@ async function readExisting(db, uid) {
       ['meals', meals.docs.map((snap) => snap.id)],
     ]),
     exerciseStatsIds: exerciseStats.docs.map((snap) => snap.id),
-    programs: programs.docs.map((snap) => ({ id: snap.id, name: snap.data().name, active: snap.data().active === true })),
+    programs: programs.docs.map((snap) => ({ id: snap.id, name: snap.data().name, active: snap.data().active === true, days: (snap.data().days ?? []).length })),
     hasTrainingStats: training.exists,
+    hasReportsStats: reports.exists,
+    hasNutritionStats: nutritionStats.exists,
   }
   return { existing, versions, user: profileDoc.exists ? profileDoc.data() : null }
 }
@@ -210,7 +216,7 @@ function trainingLines(report, writes) {
     row('séries', sessions.sourceSets, sessions.sets, `${n(skippedSets)} estão nas sessões que ficaram fora`),
     `      ${n(sessions.failure)} com RIR 0 viram "Até a falha"; ${n(sessions.prs)} recordes recalculados em ordem cronológica`,
     `      duração: ${n(timing.normal ?? 0)} normais, ${n(timing.aberta ?? 0)} abertas depois do treino (até a última série), ${n(timing.lancada ?? 0)} lançadas de uma vez (registradas depois, sem duração)`,
-    `      resumos: ${plural(report.exerciseStats, 'exerciseStats', 'exerciseStats')} + stats/training · último treino ${sessions.last ? `${sessions.last.dayName} em ${formatDayMonth(sessions.last.date)}` : '—'}${next ? ` · Hoje: ${next.name}` : ''}`,
+    `      resumos: ${plural(report.exerciseStats, 'exerciseStats', 'exerciseStats')} + stats/training e stats/reports · último treino ${sessions.last ? `${sessions.last.dayName} em ${formatDayMonth(sessions.last.date)}` : '—'}${next ? ` · Hoje: ${next.name}` : ''}`,
     `      fora do catálogo (viram exercício próprio): ${report.ownExercises.length ? report.ownExercises.map((item) => item.name).join('; ') : 'nenhum'}`,
   ]
   if (sessions.appSessions) lines.push(`      ${plural(sessions.appSessions, 'sessão do app entra', 'sessões do app entram')} nos resumos junto com as da Praxis`)
@@ -227,6 +233,7 @@ function foodLines(report) {
     row('registros de comida', logs.source, logs.items, `itens em ${plural(logs.days, 'dia', 'dias')}${logs.servingsFromGrams ? ` (${n(logs.servingsFromGrams)} com a porção refeita pelo peso)` : ''}${logs.invalidDate ? ` · ${n(logs.invalidDate)} com data inválida ficam fora` : ''}${logs.daysMerged ? ` · ${n(logs.daysMerged)} dias já tinham itens do app` : ''}`),
     row('meta (nutrition/profile)', profile.status === 'sem perfil na Praxis' ? 0 : 1, ['novo', 'substituído'].includes(profile.status) ? 1 : 0, profileNote[profile.status] ?? profile.status),
     row('peso', weights.source, weights.migrated, `${weights.kept ? `${n(weights.kept)} já existia no app (mantido) · ` : ''}stats/body refeito`),
+    row('aderência da dieta', '', report.nutritionDays, 'dias em stats/nutrition (últimos 120), refeito'),
     row('água', report.water, report.water),
     row('regime e suplementos', report.regimen.items, 0, `${n(report.regimen.logs)} marcações: o app ainda não tem regime`),
   ]
@@ -270,7 +277,7 @@ function printUndo({ label, uid, report, writes }) {
   ]
   console.log(`Apagados (só praxis_*): ${removed.join(', ')}.`)
   console.log(`Dias de comida: ${plural(report.itemsRemoved, 'item praxis_* tirado', 'itens praxis_* tirados')}; ${plural(report.daysChanged, 'dia fica', 'dias ficam')} com os itens do app, ${plural(report.daysRemoved, 'dia vazio sai', 'dias vazios saem')}.`)
-  console.log(`Resumos refeitos com ${plural(report.remainingSessions, 'sessão que sobrou', 'sessões que sobraram')}: stats/training e ${n(writes.filter((item) => item.path.startsWith('exerciseStats/')).length)} exerciseStats (${n(report.statsRemoved)} apagados).`)
+  console.log(`Resumos refeitos com ${plural(report.remainingSessions, 'sessão que sobrou', 'sessões que sobraram')}: stats/training, stats/reports, stats/nutrition e ${n(writes.filter((item) => item.path.startsWith('exerciseStats/')).length)} exerciseStats (${n(report.statsRemoved)} apagados).`)
   console.log(`Ficam (sem prefixo praxis_): ${plural(report.keptWeights, 'peso', 'pesos')}, stats/body${report.keptProfile ? ' e a meta (nutrition/profile)' : ''}.`)
 }
 

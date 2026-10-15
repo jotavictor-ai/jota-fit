@@ -196,9 +196,11 @@ export function SessionView({ uid, initial, program, mode }) {
     try {
       controller.flush()
       const current = controller.getSession()
+      // Dias do programa ativo (ciclos completos e "3/4" do painel do personal): só se a sessão é dele.
+      const programDays = program?.id === current.programId ? program.days?.length : undefined
       const result = editing
         ? await saveEditedWorkout(uid, initial, current, { durationSec, note })
-        : await finishWorkout(uid, current, { durationSec, note })
+        : await finishWorkout(uid, current, { durationSec, note, programDays })
       await settleWrite(result.commit, { ms: 1200 })
       controller.stopWriting()
       queryClient.setQueryData(trainingKeys.session(uid, session.id), result.session)
@@ -206,6 +208,8 @@ export function SessionView({ uid, initial, program, mode }) {
       // Resumo pendente (sem rede e sem cópia): a tela relê depois, em vez de mostrar "sem treinos".
       if (result.trainingStats) queryClient.setQueryData(trainingKeys.stats(uid), result.trainingStats)
       else queryClient.invalidateQueries({ queryKey: trainingKeys.stats(uid) })
+      if (result.reportsStats) queryClient.setQueryData(trainingKeys.reports(uid), result.reportsStats)
+      else queryClient.invalidateQueries({ queryKey: trainingKeys.reports(uid) })
       for (const [exerciseId, stats] of Object.entries(result.exerciseStats)) {
         queryClient.setQueryData(trainingKeys.exerciseStats(uid, exerciseId), stats)
       }

@@ -7,15 +7,18 @@ import { ConfirmAction } from '@/components/ConfirmAction'
 import { PageHeader } from '@/components/EmptyState'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { Spinner } from '@/components/StatusScreen'
-import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { useToday } from '@/features/food/shared'
 import { createInvite, deleteInvite, revokeInvite } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
 import { NOTE_MAX, inviteLink, isExpired, toMillis, validateNote } from '@/lib/invite-model'
+import { periodLabel, periodOf } from '@/lib/reports/training'
 import { dayMonth, plural } from '@/lib/utils'
+import { useStudentPanel } from './panel'
 import { keys, useOpenInvites, useStudents } from './queries'
+import { StudentCard } from './StudentCard'
 import { useShareFeedback } from './useShareFeedback'
 
 function linkFor(token) {
@@ -167,6 +170,7 @@ function InvitePanel({ uid, personalName }) {
 
 // ---------- Alunos ----------
 
+// Pausado: o personal não lê os dados (regras), então a linha é só o vínculo (a seção já diz "Pausados").
 function StudentRow({ link }) {
   const since = dayMonth(toMillis(link.createdAt))
   return (
@@ -180,46 +184,69 @@ function StudentRow({ link }) {
           <span className="block truncate font-semibold">{link.alunoName}</span>
           {since && <span className="block truncate text-sm text-muted-foreground">Desde {since}</span>}
         </span>
-        <StatusPill status={link.status} />
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>
     </li>
   )
 }
 
-function StudentsSection({ query }) {
-  const students = [...(query.data ?? [])].sort((a, b) => (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1))
+// Painel: um card por aluno ativo com a semana dele (sumidos primeiro, depois por nome).
+function PanelSection({ query, panel, today }) {
+  const links = query.data ?? []
+  const paused = links.filter((link) => link.status !== 'active')
 
   let body
-  if (query.isPending) body = <LoadingLine>Carregando alunos</LoadingLine>
+  // Até os resumos chegarem (do cache, quase sempre na hora): sem cards trocando de lugar na tela.
+  if (query.isPending || panel.loading) body = <LoadingLine>Carregando a semana dos alunos</LoadingLine>
   else if (query.isError) body = <ErrorBlock message={errorMessage(query.error)} onRetry={() => query.refetch()} />
-  else if (students.length === 0) {
+  else if (links.length === 0) {
     body = (
       <div className="jf-surface rounded-3xl p-6">
         <Users className="size-7 text-primary" strokeWidth={1.75} aria-hidden="true" />
         <p className="mt-4 text-lg font-semibold">Nenhum aluno ainda</p>
         <p className="mt-1 max-w-[60ch] text-muted-foreground">
-          Gere um link, mande para o aluno e, quando ele aceitar, ele aparece aqui.
+          Gere um link logo abaixo, mande para o aluno e, quando ele aceitar, a semana dele aparece aqui.
         </p>
       </div>
     )
+  } else if (!panel.cards.length) {
+    body = <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">Nenhum aluno ativo agora. Os pausados estão logo abaixo.</p>
   } else {
     body = (
-      <ul className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
-        {students.map((link) => (
-          <StudentRow key={link.id} link={link} />
+      <ul className="grid grid-cols-1 gap-3">
+        {panel.cards.map((card) => (
+          <li key={card.id}>
+            <StudentCard card={card} />
+          </li>
         ))}
       </ul>
     )
   }
 
   return (
-    <section aria-labelledby="students-heading" className="mt-10">
-      <h2 id="students-heading" className="jf-display mb-4 text-[1.75rem]">
-        Seus alunos
-      </h2>
-      {body}
-    </section>
+    <>
+      <section aria-labelledby="students-heading">
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h2 id="students-heading" className="jf-display text-[1.75rem]">
+            Esta semana
+          </h2>
+          <p className="text-[13px] text-muted-foreground">{periodLabel(periodOf('semana', today))}</p>
+        </div>
+        {body}
+      </section>
+      {paused.length > 0 && (
+        <section aria-labelledby="paused-heading" className="mt-10">
+          <h2 id="paused-heading" className="jf-display mb-4 text-[1.75rem]">
+            Pausados
+          </h2>
+          <ul className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
+            {paused.map((link) => (
+              <StudentRow key={link.id} link={link} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   )
 }
 
@@ -309,19 +336,26 @@ export function StudentsPage() {
   const { user, profile } = useAuth()
   const students = useStudents()
   const invites = useOpenInvites()
+  const today = useToday()
+  const panel = useStudentPanel(students.data ?? [], today)
 
   let subtitle = 'Quem treina com você.'
   if (students.data?.length) {
     const active = students.data.filter((link) => link.status === 'active').length
     const paused = students.data.length - active
-    subtitle = plural(active, 'aluno ativo', 'alunos ativos') + (paused ? `, ${plural(paused, 'pausado', 'pausados')}` : '')
+    const missing = panel.cards.filter((card) => card.missing).length
+    subtitle = [plural(active, 'aluno ativo', 'alunos ativos'), missing ? `${missing} ${missing === 1 ? 'sumiu' : 'sumiram'}` : null, paused ? plural(paused, 'pausado', 'pausados') : null]
+      .filter(Boolean)
+      .join(' · ')
   }
 
   return (
     <>
       <PageHeader title="Alunos" subtitle={subtitle} />
-      <InvitePanel uid={user.uid} personalName={profile.name} />
-      <StudentsSection query={students} />
+      <PanelSection query={students} panel={panel} today={today} />
+      <section aria-label="Convidar" className="mt-10">
+        <InvitePanel uid={user.uid} personalName={profile.name} />
+      </section>
       <InvitesSection query={invites} uid={user.uid} />
     </>
   )

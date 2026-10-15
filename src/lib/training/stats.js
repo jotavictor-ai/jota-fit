@@ -9,6 +9,7 @@ export const HISTORY_MAX = 60
 export const CALENDAR_MONTHS = 12
 export const RECENT_MAX = 5
 export const LAST_BY_DAY_MAX = 30
+export const PROGRAMS_MAX = 5
 
 const round2 = (value) => Math.round(value * 100) / 100
 
@@ -163,6 +164,29 @@ export function bestBefore(stats, sessionId, date) {
   return earlier.length ? bestFromEntries(earlier) : null
 }
 
+// "Melhor resultado" (padrão FO): a melhor marca do exercício, quando foi e quanto subiu desde a primeira
+// sessão do histórico guardado (as últimas 60: a tela diz a data de partida). Sem histórico: null.
+export function bestResult(stats, tracking) {
+  const best = stats?.best
+  const history = stats?.history ?? []
+  if (!best || !history.length) return null
+  let kind = 'weightKg'
+  let top = 'topWeightKg'
+  if (tracking === 'duration') [kind, top] = ['durationSec', 'topDurationSec']
+  else if (tracking === 'distance') [kind, top] = ['distanceM', 'topDistanceM']
+  else if (tracking === 'reps' || !(best.weightKg > 0)) [kind, top] = ['reps', 'topReps']
+  const value = best[kind] ?? 0
+  if (!(value > 0)) return null
+  const first = history.find((entry) => (entry[top] ?? 0) > 0)
+  const result = { kind, value, date: best.dates?.[kind] ?? null, from: null }
+  if (kind === 'weightKg') result.reps = best.reps ?? 0
+  // A marca veio depois da primeira sessão guardada: dá para dizer quanto subiu desde ela.
+  if (first && history.length > 1 && (!result.date || result.date > first.date)) {
+    result.from = { value: first[top], date: first.date, delta: round2(value - first[top]) }
+  }
+  return result
+}
+
 // Diferença da última vez para a anterior (selo de evolução): na carga, ou na grandeza do registro.
 export function lastProgress(stats, tracking) {
   const history = stats?.history ?? []
@@ -196,6 +220,7 @@ export function emptyTrainingStats(today) {
     totalSessions: 0,
     recent: [],
     lastByDay: {},
+    programs: {},
   }
 }
 
@@ -309,8 +334,58 @@ function capByDay(lastByDay) {
   return Object.fromEntries(entries.slice(0, LAST_BY_DAY_MAX))
 }
 
-// Soma uma sessão concluída (ao vivo ou retroativa) ao resumo do treino.
-export function applyToTrainingStats(prev, session, today) {
+// programs: { [programId]: { days, counts: { [dayId]: sessões }, since, last } } dos 5 programas usados por
+// último. Ciclos completos do programa (marco no Hoje) e dias do programa (denominador do painel).
+// `days` = quantos dias o programa tem (quem conclui sabe, pelo programa ativo); desconhecido fica null.
+function capPrograms(programs) {
+  const entries = Object.entries(programs)
+  if (entries.length <= PROGRAMS_MAX) return programs
+  entries.sort(([, a], [, b]) => (a.last < b.last ? 1 : a.last > b.last ? -1 : 0))
+  return Object.fromEntries(entries.slice(0, PROGRAMS_MAX))
+}
+
+function addProgramSession(programs, summary, programDays) {
+  if (!summary.programId || !summary.dayId) return programs ?? {}
+  const prev = programs?.[summary.programId]
+  const counts = { ...(prev?.counts ?? {}) }
+  counts[summary.dayId] = (counts[summary.dayId] ?? 0) + 1
+  const entry = {
+    days: Number.isInteger(programDays) && programDays > 0 ? programDays : (prev?.days ?? null),
+    counts,
+    since: prev?.since && prev.since < summary.date ? prev.since : summary.date,
+    last: prev?.last && prev.last > summary.date ? prev.last : summary.date,
+  }
+  return capPrograms({ ...(programs ?? {}), [summary.programId]: entry })
+}
+
+// Excluir: desconta a sessão do dia dela. Começo e fim do programa são refeitos pelas sessões que sobraram
+// (as últimas 60; programa com mais que isso fica com o começo que tinha).
+function removeProgramSession(programs, removed, remaining) {
+  const prev = programs?.[removed.programId]
+  if (!prev) return programs ?? {}
+  const counts = { ...prev.counts }
+  const left = (counts[removed.dayId] ?? 0) - 1
+  if (left > 0) counts[removed.dayId] = left
+  else delete counts[removed.dayId]
+  const next = { ...programs }
+  if (!Object.keys(counts).length) {
+    delete next[removed.programId]
+    return next
+  }
+  const dates = remaining.filter((item) => item.programId === removed.programId).map((item) => item.date).sort()
+  const complete = remaining.length < 60
+  next[removed.programId] = {
+    ...prev,
+    counts,
+    since: prev.since === removed.date && dates.length && complete ? dates[0] : prev.since,
+    last: prev.last === removed.date && dates.length ? dates.at(-1) : prev.last,
+  }
+  return next
+}
+
+// Soma uma sessão concluída (ao vivo ou retroativa) ao resumo do treino. `programDays`: quantos dias tem o
+// programa da sessão (o app passa o do programa ativo; sem ele, fica o que o resumo já sabia).
+export function applyToTrainingStats(prev, session, today, { programDays } = {}) {
   const summary = sessionSummary(session)
   const base = currentWeek(prev ?? emptyTrainingStats(today), today)
   const next = { ...base }
@@ -327,6 +402,7 @@ export function applyToTrainingStats(prev, session, today) {
   next.lastByDay = { ...(base.lastByDay ?? {}) }
   if (!previousOfDay || summary.date >= previousOfDay.date) next.lastByDay[summary.dayId] = byDayOf(summary)
   next.lastByDay = capByDay(next.lastByDay)
+  next.programs = addProgramSession(base.programs, summary, programDays)
   next.streakWeeks = streakWeeks(next.calendar, today)
   return next
 }
@@ -368,6 +444,7 @@ export function removeFromTrainingStats(prev, removed, { remaining, sameDayLeft,
   next.weekSessions = week.length
   next.weekVolumeKg = round2(week.reduce((sum, item) => sum + item.volumeKg, 0))
   next.weekSets = week.reduce((sum, item) => sum + item.sets, 0)
+  next.programs = removeProgramSession(base.programs, removed, summaries)
   next.streakWeeks = streakWeeks(next.calendar, today)
   return next
 }

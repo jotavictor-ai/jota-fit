@@ -113,6 +113,7 @@ export function SummaryPage() {
     onSuccess: (result) => {
       queryClient.removeQueries({ queryKey: trainingKeys.session(uid, sessionId) })
       if (result.trainingStats) queryClient.setQueryData(trainingKeys.stats(uid), result.trainingStats)
+      if (result.reportsStats) queryClient.setQueryData(trainingKeys.reports(uid), result.reportsStats)
       for (const [exerciseId, stats] of Object.entries(result.exerciseStats)) {
         queryClient.setQueryData(trainingKeys.exerciseStats(uid, exerciseId), stats)
       }
