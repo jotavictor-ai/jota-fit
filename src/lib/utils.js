@@ -30,13 +30,6 @@ export function todayLabel(date = new Date()) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-// Celular/tablet: login do Google por redirect (popup costuma ser bloqueado ou abre aba solta).
-export function prefersRedirect(env = globalThis) {
-  const coarse = env.matchMedia?.('(pointer: coarse)').matches ?? false
-  const ua = env.navigator?.userAgent ?? ''
-  return coarse || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
-}
-
 // "22 de outubro" (com o ano só se não for o ano corrente). Escrita pendente (sem data) vira ''.
 export function dayMonth(ms, now = new Date()) {
   if (ms == null) return ''

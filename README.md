@@ -1,12 +1,12 @@
 # Jota Fit
 
-App de treino e alimentação dos alunos do personal João Victor, com progressão de skills de calistenia (gamificação). O João usa como personal e como aluno.
+App de treino, calistenia, dieta e evolução para quem treina, com ou sem personal. Quem é personal convida alunos, monta os programas e acompanha a semana deles. O João usa como personal e também treina nele.
 
 - Plano completo: [`docs/PRD-JOTA-FIT-APP.md`](docs/PRD-JOTA-FIT-APP.md)
-- Stack: Vite + React 19 + Tailwind 3 + shadcn (PWA), Firebase (Auth + Firestore em `southamerica-east1`, projeto `jota-fitnessapp`), deploy na Vercel.
-- Segredos só nas variáveis da Vercel (`FIREBASE_SERVICE_ACCOUNT_B64`, `VITE_FIREBASE_*`). Nunca no repositório.
+- Stack: Vite + React 19 + Tailwind 3 + shadcn (PWA), Firebase (Auth + Firestore em `southamerica-east1`, projeto `jota-fitnessapp`), publicado no Firebase Hosting em https://jota-fit.web.app (`scripts/deploy-hosting.sh`). A Vercel só redireciona para lá e fica para rotas `/api`.
+- Segredos fora do repositório: `/root/.hermes/secrets/` e variáveis da Vercel (`FIREBASE_SERVICE_ACCOUNT_B64`). A config web (`VITE_FIREBASE_*`) é pública por natureza, mas também não entra no git.
 
-Status: fases 0 a 6 prontas: login, convite de aluno, biblioteca com mapa muscular, programa e editor, treino registrado (sessão com descanso, resumo, histórico e progresso), alimentação (diário por refeição, busca, recentes, refeições salvas, texto livre, código de barras pelo Open Food Facts, macros contra a meta, água, peso e metas pelo personal), tudo funcionando sem internet; migração dos dados do João da Praxis (`scripts/migrate-praxis.mjs`); relatórios (`/progresso`: Treino · Músculos · Corpo · Dieta por Semana · Mês · Geral, marcos no Hoje, melhor resultado por exercício) e o painel do personal em `/alunos` (a semana de cada aluno, quem sumiu).
+Status: fases 0 a 6 prontas: login, convite de aluno, biblioteca com mapa muscular, programa e editor, treino registrado (sessão com descanso, resumo, histórico e progresso), alimentação (diário por refeição, busca, recentes, refeições salvas, texto livre, código de barras pelo Open Food Facts, macros contra a meta, água, peso e metas pelo personal), tudo funcionando sem internet; migração dos dados do João da Praxis (`scripts/migrate-praxis.mjs`); relatórios (`/progresso`: Treino · Músculos · Corpo · Dieta por Semana · Mês · Geral, marcos no Hoje, melhor resultado por exercício) e o painel do personal em `/alunos` (a semana de cada aluno, quem sumiu). Fase 9: login do Google no iPhone pelo próprio domínio e entrada aberta a qualquer pessoa (ver "Login do Google": a URI do cliente OAuth vem antes do deploy).
 
 ## Rodar
 
@@ -80,7 +80,7 @@ A pessoa precisa ter entrado no app uma vez; o papel vale no próximo token (sai
 - `src/app`: rotas, guards e shell (header + nav em ilha)
 - `src/features`: telas por área (`auth`, `profile`, `today`, `training`, `food`, `students`)
 - `src/components`: marca, avatar, estados vazios, aviso de versão; `ui/` = shadcn
-- `src/lib`: Firebase, perfil, erros em PT-BR, utilidades
+- `src/lib`: Firebase, perfil, erros em PT-BR, utilidades; `auth-flow.js` (login do Google: domínio por host, popup ou redirect, erros e o estado do botão) e `pwa-routes.js` (o que o service worker não responde)
 - `src/lib/catalog`: catálogo de exercícios (build, músculos, apelidos curados, busca)
 - `src/lib/program`: regras do programa de treino (esquema, duração, bi-set, editor) e gravação no Firestore
 - `src/lib/training`: treino registrado. Funções puras e testadas (datas locais e semana ISO, e1RM e recordes, pré-preenchimento, ordem do bi-set, descanso por timestamp, resumos `exerciseStats` e `stats/training`, rotação do dia) + `store.js` (Firestore) e `service.js` (concluir, editar e excluir num batch só; resumo pendente quando conclui sem internet e sem cópia no aparelho)
@@ -93,6 +93,26 @@ A pessoa precisa ter entrado no app uma vez; o papel vale no próximo token (sai
 - `public/catalog`: catálogos estáticos no precache do PWA (`exercises.v1.json`, `foods.v1.json`) e `NOTICE.md` com a origem e a licença
 - `firestore.rules` + `tests/rules`: permissões (nega tudo por padrão)
 
-## Login do Google no celular (redirect)
+## Login do Google (fase 9)
 
-O `vercel.json` faz proxy de `/__/auth/*` para `jota-fitnessapp.firebaseapp.com`. Para o redirect funcionar em navegadores que isolam cookies de terceiros (Safari, Chrome novo), `VITE_FIREBASE_AUTH_DOMAIN` na Vercel deve ser o domínio do app (`jota-fit.vercel.app`) e `https://jota-fit.vercel.app/__/auth/handler` precisa estar nas URIs de redirecionamento do cliente OAuth no Google Cloud.
+O Safari do iPhone barra o popup e isola o armazenamento de outro domínio: com o login rodando em `jota-fitnessapp.firebaseapp.com`, a volta do Google perdia o estado ("Unable to process request due to missing initial state") e o botão ficava girando. Como ficou:
+
+- **Login no próprio domínio.** Em `jota-fit.web.app` (e `jota-fitnessapp.web.app`) o app usa o host atual como `authDomain` (`src/lib/auth-flow.js`). O Firebase Hosting serve `/__/auth/handler` e `/__/auth/iframe` em todo site e atende `/__/` antes de qualquer rewrite. Em localhost, preview e emulador vale `VITE_FIREBASE_AUTH_DOMAIN` (`jota-fitnessapp.firebaseapp.com`).
+- **Redirect no celular, popup no computador.** iPhone, iPad, Android e app instalado vão direto por redirect; o computador abre popup e cai para o redirect se o navegador barrar. Na volta, a tela mostra "Entrando…"; erro aparece em PT-BR com "Tentar de novo" e a sugestão do link por e-mail. O botão tem teto de espera e destrava quando a pessoa volta para a aba. O `?next=` (o convite, por exemplo) volta junto.
+- **Service worker fora de `/__/`.** `navigateFallbackDenylist` vem de `src/lib/pwa-routes.js`, e `node scripts/check-build.mjs` (roda no deploy, depois do build) confere no `dist/sw.js` que o app nunca responde `/__/auth/*`.
+
+### Configuração exigida (manual, antes do deploy)
+
+Google Cloud, projeto `jota-fitnessapp` → APIs e serviços → Credenciais → cliente OAuth **"Web client (auto created by Google Service)"** → **URIs de redirecionamento autorizados** (a API não edita esse cliente):
+
+| URI | Para quê |
+|---|---|
+| `https://jota-fit.web.app/__/auth/handler` | **Nova e obrigatória:** o app publicado, a partir da fase 9 |
+| `https://jota-fitnessapp.firebaseapp.com/__/auth/handler` | Já existe: localhost e qualquer endereço fora da lista acima |
+| `https://jota-fitnessapp.web.app/__/auth/handler` | Só se o app for publicado também no site padrão do projeto |
+
+Firebase → Authentication → Configurações → Domínios autorizados: conferir que estão `localhost`, `jota-fitnessapp.firebaseapp.com`, `jota-fitnessapp.web.app` (esses três vêm de fábrica) e `jota-fit.web.app`.
+
+**Ordem:** primeiro a URI no cliente OAuth, depois `scripts/deploy-hosting.sh`. Publicar antes quebra o login do Google em `jota-fit.web.app`, inclusive no computador (o Google responde `redirect_uri_mismatch`); o link por e-mail continua funcionando. Se acontecer, adicionar a URI resolve sem novo deploy (o Google pode levar alguns minutos para aplicar).
+
+Depois de publicar, testar em aparelho de verdade: Safari do iPhone, app instalado no iPhone, Chrome do Android e computador.

@@ -9,6 +9,7 @@ import {
   signOut as firebaseSignOut,
 } from 'firebase/auth'
 import { clearIndexedDbPersistence, terminate } from 'firebase/firestore'
+import { canFallBackToRedirect, clearGoogleRedirect, consumeGoogleRedirect, markGoogleRedirect } from '@/lib/auth-flow'
 import { auth, db } from '@/lib/firebase'
 import { safeNext } from '@/lib/invite-model'
 import { signOutAndClear } from '@/lib/session'
@@ -21,23 +22,37 @@ function googleProvider() {
   return provider
 }
 
-// Popup em todos os aparelhos: o login roda em jota-fitnessapp.firebaseapp.com
-// (único retorno autorizado no cliente OAuth) e popup funciona entre domínios.
-// Redirect só se o navegador bloquear o popup.
-export async function signInWithGoogle() {
-  try {
-    await signInWithPopup(auth, googleProvider())
-  } catch (error) {
-    if (error?.code === 'auth/popup-blocked') {
-      await signInWithRedirect(auth, googleProvider())
-      return
+// `method` vem de googleSignInMethod (celular e app instalado: redirect; computador: popup). O popup precisa
+// abrir no mesmo toque: nada de await antes dele. Popup barrado segue por redirect (`onRedirect` avisa a tela).
+// O redirect volta para a URL atual, com ?next= e tudo; ele não resolve (a página sai para o Google).
+export async function signInWithGoogle(method, { onRedirect } = {}) {
+  if (method === 'popup') {
+    try {
+      return await signInWithPopup(auth, googleProvider())
+    } catch (error) {
+      if (!canFallBackToRedirect(error)) throw error
+      onRedirect?.()
     }
+  }
+  markGoogleRedirect(globalThis.sessionStorage, Date.now())
+  try {
+    return await signInWithRedirect(auth, googleProvider())
+  } catch (error) {
+    clearGoogleRedirect(globalThis.sessionStorage)
     throw error
   }
 }
 
-export function completeGoogleRedirect() {
-  return getRedirectResult(auth)
+// Esta carga da página é a volta do Google? Lido (e apagado) uma vez, ao abrir o app: vale para a tela de
+// entrada e para o convite, que mostram "Entrando..." enquanto o SDK termina o login.
+export const returnedFromGoogle = consumeGoogleRedirect(globalThis.sessionStorage, Date.now())
+
+// Volta do redirect: o SDK entrega o resultado (ou o erro) uma vez só e depois devolve null. Guardar a promessa
+// deixa a tela montar de novo (StrictMode, convite → login) sem perder o erro.
+let redirectOutcome = null
+export function googleRedirectOutcome() {
+  redirectOutcome ??= getRedirectResult(auth)
+  return redirectOutcome
 }
 
 // `next` vai no próprio link: quem abre o e-mail volta para onde estava (ex.: o convite).

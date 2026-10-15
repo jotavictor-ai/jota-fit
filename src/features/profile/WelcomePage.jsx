@@ -44,7 +44,9 @@ export function WelcomePage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-6 pb-8 pt-[max(env(safe-area-inset-top),3.5rem)] sm:justify-center">
       <BrandMark />
       <h1 className="jf-display mt-12 text-[2.75rem] leading-[0.95]">Como você quer ser chamado?</h1>
-      <p className="mt-3 text-muted-foreground">É o nome que o seu personal vai ver.</p>
+      <p className="mt-3 text-muted-foreground">
+        {next.startsWith('/convite/') ? 'É o nome que o seu personal vai ver.' : 'É como o app vai te chamar.'}
+      </p>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-3" noValidate>
         <label htmlFor="name" className="block text-sm font-medium text-secondary-foreground">

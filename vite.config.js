@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { SW_NAVIGATE_DENYLIST } from './src/lib/pwa-routes.js'
 
 // `npm run test:rules` roda dentro do emulador, que exporta FIRESTORE_EMULATOR_HOST.
 const onEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST)
@@ -34,7 +35,7 @@ export default defineConfig({
       manifest: {
         name: 'Jota Fit',
         short_name: 'Jota Fit',
-        description: 'Treino e alimentação com o seu personal.',
+        description: 'Treino, calistenia, dieta e evolução num app só.',
         lang: 'pt-BR',
         start_url: '/',
         scope: '/',
@@ -53,8 +54,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'catalog/*.json'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
-        // /__/auth é o handler do Firebase Auth (proxy na Vercel); nunca servir o app ali.
-        navigateFallbackDenylist: [/^\/__\//, /^\/api\//],
+        // /__/auth/handler e /__/auth/iframe: login do Google no próprio domínio. Nunca servir o app ali
+        // (conferido no build por scripts/check-build.mjs).
+        navigateFallbackDenylist: SW_NAVIGATE_DENYLIST,
         cleanupOutdatedCaches: true,
       },
     }),

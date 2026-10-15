@@ -7,6 +7,7 @@ import { ErrorLine } from '@/components/Feedback'
 import { Spinner, StatusScreen } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { returnedFromGoogle } from '@/features/auth/actions'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { intakeQuery } from '@/features/intake/queries'
 import { keys } from '@/features/students/queries'
@@ -183,7 +184,8 @@ export function InvitePage() {
   const { status, profile, profileStatus, profileError, refetchProfile } = useAuth()
   const here = `/convite/${token}`
 
-  if (status === 'loading') return <StatusScreen loading />
+  // Voltando do Google (o login do convite volta para cá), enquanto o SDK ainda está entrando.
+  if (status === 'loading') return <StatusScreen loading title={returnedFromGoogle ? 'Entrando com o Google' : undefined} />
   if (status === 'signedOut') return <LoginPage next={here} />
   if (profileStatus === 'error') {
     return (

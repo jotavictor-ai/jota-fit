@@ -13,7 +13,7 @@ export function RouteError() {
   return (
     <StatusScreen
       title={chunk ? 'Tem versão nova do app' : 'Algo deu errado nesta tela'}
-      message={chunk ? 'Recarregue para abrir a versão nova. Sem internet, tente de novo quando voltar.' : 'Recarregue o app. Se continuar, avise o João.'}
+      message={chunk ? 'Recarregue para abrir a versão nova. Sem internet, tente de novo quando voltar.' : 'Recarregue o app. Se o erro voltar, tente mais tarde.'}
       action="Recarregar"
       onAction={() => window.location.reload()}
     />

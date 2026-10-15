@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dayMonth, firstName, greeting, initials, plural, prefersRedirect, todayLabel } from './utils.js'
+import { dayMonth, firstName, greeting, initials, plural, todayLabel } from './utils.js'
 import { errorMessage } from './errors.js'
 
 describe('initials', () => {
@@ -29,17 +29,6 @@ test('greeting pelo horário', () => {
 
 test('todayLabel em PT-BR com maiúscula', () => {
   expect(todayLabel(new Date(2026, 9, 15, 12))).toBe('Quinta-feira, 15 de outubro')
-})
-
-describe('prefersRedirect', () => {
-  const env = (coarse, userAgent) => ({ matchMedia: () => ({ matches: coarse }), navigator: { userAgent } })
-  test('celular usa redirect', () => {
-    expect(prefersRedirect(env(true, 'Mozilla/5.0 (iPhone)'))).toBe(true)
-    expect(prefersRedirect(env(false, 'Mozilla/5.0 (Linux; Android 14) Mobile'))).toBe(true)
-  })
-  test('desktop usa popup', () => {
-    expect(prefersRedirect(env(false, 'Mozilla/5.0 (Windows NT 10.0)'))).toBe(false)
-  })
 })
 
 describe('errorMessage', () => {

@@ -80,7 +80,7 @@ function MyCoachSection({ uid, isPersonal }) {
   else if (query.data.length === 0) {
     body = (
       <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">
-        Você ainda não treina com um personal. Quando receber o link de convite, é só abrir e aceitar.
+        Você treina por conta própria. Se um personal te mandar um convite, é só abrir o link e aceitar.
       </p>
     )
   } else {
@@ -213,16 +213,12 @@ export function ProfilePage() {
         <dl className="divide-y divide-border/70">
           <InfoRow label="Nome">{profile?.name}</InfoRow>
           <InfoRow label="E-mail">{user?.email}</InfoRow>
-          <InfoRow label="Papel">
-            <span
-              className={cn(
-                'inline-flex rounded-full px-2.5 py-1 text-sm font-semibold',
-                isPersonal ? 'bg-primary/15 text-primary' : 'bg-secondary text-secondary-foreground',
-              )}
-            >
-              {ROLES[role]}
-            </span>
-          </InfoRow>
+          {/* Só o personal tem papel a mostrar: quem treina sozinho não é "aluno" de ninguém. */}
+          {isPersonal && (
+            <InfoRow label="Papel">
+              <span className="inline-flex rounded-full bg-primary/15 px-2.5 py-1 text-sm font-semibold text-primary">{ROLES.personal}</span>
+            </InfoRow>
+          )}
         </dl>
         {isPersonal && <ActiveStudentsRow />}
       </div>

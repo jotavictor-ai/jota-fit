@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router'
 import { Mail, MailCheck } from 'lucide-react'
 import { BrandMark } from '@/components/BrandMark'
@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/errors'
 import { safeNext } from '@/lib/invite-model'
 import { useAuth } from './AuthProvider'
-import { completeGoogleRedirect, sendEmailLink, signInWithGoogle } from './actions'
+import { sendEmailLink } from './actions'
+import { useGoogleSignIn } from './useGoogleSignIn'
 
 function GoogleGlyph() {
   return (
@@ -19,38 +20,31 @@ function GoogleGlyph() {
   )
 }
 
+// Texto do botão do Google em cada fase (src/lib/auth-flow.js).
+const GOOGLE_LABEL = {
+  idle: 'Entrar com Google',
+  opening: 'Abrindo o Google…',
+  returning: 'Entrando…',
+  done: 'Entrando…',
+  error: 'Tentar de novo',
+}
+
 // `next` (prop) é usado quando o login aparece dentro de outra tela pública, como o convite.
 export function LoginPage({ next: nextProp }) {
   const { status } = useAuth()
   const location = useLocation()
   const [searchParams] = useSearchParams()
-  // ?next= sobrevive ao redirect do Google; state.from vem do RequireAuth.
+  // ?next= sobrevive ao redirect do Google (ele volta para esta mesma URL); state.from vem do RequireAuth.
   const next = safeNext(nextProp) ?? safeNext(searchParams.get('next')) ?? safeNext(location.state?.from)
   const fromInvite = next?.startsWith('/convite/') ?? false
+  const google = useGoogleSignIn()
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState(null)
-  const [pending, setPending] = useState(null) // 'google' | 'email' | null
+  const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
-
-  // Volta do redirect do Google (celular): mostra o erro, se houver.
-  useEffect(() => {
-    completeGoogleRedirect().catch((err) => setError(errorMessage(err)))
-  }, [])
 
   if (status === 'signedIn') {
     return <Navigate to={next ?? '/'} replace />
-  }
-
-  async function handleGoogle() {
-    setError(null)
-    setPending('google')
-    try {
-      await signInWithGoogle()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setPending(null)
-    }
   }
 
   async function handleEmail(event) {
@@ -61,18 +55,19 @@ export function LoginPage({ next: nextProp }) {
       setError('Digite seu e-mail.')
       return
     }
-    setPending('email')
+    setSending(true)
     try {
       await sendEmailLink(value, next)
       setSentTo(value)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
-      setPending(null)
+      setSending(false)
     }
   }
 
-  const busy = pending !== null
+  // Indo para o Google, o e-mail espera; voltando dele ("Entrando..."), o e-mail continua à mão.
+  const emailLocked = sending || google.phase === 'opening'
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-6 pb-8 pt-[max(env(safe-area-inset-top),3.5rem)] sm:justify-center sm:pt-12">
@@ -82,20 +77,38 @@ export function LoginPage({ next: nextProp }) {
 
       <div className="jf-rise mt-10" style={{ '--jf-delay': '80ms' }}>
         <h1 className="jf-display text-[3.25rem] leading-[0.92]">
-          {fromInvite ? 'Você foi convidado para treinar no Jota Fit.' : 'Seu treino e sua dieta, num lugar só.'}
+          {fromInvite ? (
+            'Você recebeu um convite para treinar no Jota Fit.'
+          ) : (
+            // Duas batidas: a pergunta quebra na vírgula, nunca no meio de "se você pode ser?".
+            <>
+              Por que só parecer forte, <span className="block">se você pode ser?</span>
+            </>
+          )}
         </h1>
-        <p className="mt-4 text-[17px] text-muted-foreground">
+        <p className="mt-4 text-[17px] text-muted-foreground [text-wrap:balance]">
           {fromInvite
             ? 'Entre para ver quem te convidou e aceitar. Depois do login, você volta direto para o convite.'
-            : 'Para os alunos do João Victor: o que treinar hoje, o que comer e quanto você já evoluiu.'}
+            : 'Treino, calistenia, dieta e evolução num app só.'}
         </p>
       </div>
 
       <div className="jf-rise mt-auto space-y-5 pt-10 sm:mt-12" style={{ '--jf-delay': '160ms' }}>
-        <Button size="lg" className="w-full" onClick={handleGoogle} disabled={busy}>
-          {pending === 'google' ? <Spinner className="size-5 text-primary-foreground" /> : <GoogleGlyph />}
-          Entrar com Google
-        </Button>
+        <div className="space-y-3">
+          <Button size="lg" className="w-full" onClick={google.start} disabled={google.busy || sending}>
+            {google.busy ? <Spinner className="size-5 text-primary-foreground" /> : <GoogleGlyph />}
+            {GOOGLE_LABEL[google.phase]}
+          </Button>
+          <p className="sr-only" role="status">
+            {google.busy ? GOOGLE_LABEL[google.phase] : ''}
+          </p>
+          {google.error && (
+            <ErrorLine>
+              {google.error.message}
+              {google.error.email && ' Se preferir, entre pelo link no e-mail.'}
+            </ErrorLine>
+          )}
+        </div>
 
         <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
           <span className="h-px flex-1 bg-border" />
@@ -137,10 +150,10 @@ export function LoginPage({ next: nextProp }) {
               placeholder="voce@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              disabled={busy}
+              disabled={emailLocked}
             />
-            <Button type="submit" variant="secondary" className="w-full" disabled={busy}>
-              {pending === 'email' ? <Spinner className="size-[18px]" /> : <Mail />}
+            <Button type="submit" variant="secondary" className="w-full" disabled={emailLocked}>
+              {sending ? <Spinner className="size-[18px]" /> : <Mail />}
               Receber link no e-mail
             </Button>
           </form>
@@ -148,7 +161,7 @@ export function LoginPage({ next: nextProp }) {
 
         <ErrorLine>{error}</ErrorLine>
 
-        <p className="text-center text-sm text-muted-foreground">Sem senha. Na primeira vez, sua conta de aluno é criada.</p>
+        <p className="text-center text-sm text-muted-foreground">Sem senha. Na primeira vez, sua conta é criada.</p>
       </div>
     </main>
   )
