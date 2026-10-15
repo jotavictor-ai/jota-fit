@@ -1,4 +1,6 @@
-# Catálogo de exercícios: origem e licença
+# Catálogos: origem e licença
+
+## Exercícios
 
 `exercises.v1.json` é gerado por `scripts/build-catalog.mjs` a partir do catálogo de exercícios da Praxis.
 
@@ -26,3 +28,13 @@ para o Jota Fit. As imagens do app são o mapa muscular desenhado com
 
 Nomes em português, apelidos de academia e correções de músculo-alvo dos exercícios mais comuns são curadoria do
 Jota Fit (`src/lib/catalog/aliases.js`).
+
+## Alimentos
+
+`foods.v1.json` é gerado por `scripts/build-food-catalog.mjs` a partir do seed BR da Praxis
+(`api/nutritionSeedBr.js`): valores típicos por porção, aproximações de tabelas como TACO e USDA e de rótulos
+comuns. Não é laudo de laboratório; o app avisa "Valores aproximados; não substitui nutricionista".
+Os apelidos curtos ("pão", "frango", "macaxeira") são curadoria do Jota Fit (`src/lib/food/aliases.js`).
+
+Produtos lidos pelo código de barras vêm do [Open Food Facts](https://world.openfoodfacts.org) (dados sob a
+Open Database License) e ficam guardados só nos alimentos de quem leu.

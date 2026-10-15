@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/EmptyState'
 import { Notice } from '@/components/Notice'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { firstName, greeting, todayLabel } from '@/lib/utils'
+import { TodayFood } from '@/features/food/TodayFood'
 import { TodayTraining } from './TodayTraining'
 
 export function TodayPage() {
@@ -22,7 +23,7 @@ export function TodayPage() {
     <>
       <PageHeader title={name ? `${greeting()}, ${name}` : greeting()} subtitle={todayLabel()} />
       {flash && <Notice onClose={() => setFlash(null)}>{flash}</Notice>}
-      <TodayTraining />
+      <TodayTraining between={<TodayFood />} />
     </>
   )
 }

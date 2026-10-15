@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { serverOrCache } from './reads.js'
+import { readCacheFirst, serverOrCache } from './reads.js'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -28,5 +28,26 @@ describe('servidor com prazo, cache como reserva', () => {
   test('outro erro do servidor (sem permissão) não é mascarado pelo cache', async () => {
     const denied = Object.assign(new Error('x'), { code: 'permission-denied' })
     await expect(serverOrCache(() => Promise.reject(denied), () => Promise.resolve('cache'))).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+})
+
+describe('cache primeiro, servidor em segundo plano', () => {
+  const snap = (label, fromCache) => ({ label, metadata: { fromCache } })
+
+  test('com cópia no aparelho: devolve na hora e entrega a versão do servidor depois', async () => {
+    const fresh = []
+    const result = await readCacheFirst('ref', (value) => fresh.push(value.label), {
+      fromCache: () => Promise.resolve(snap('cache', true)),
+      fromServer: () => Promise.resolve(snap('servidor', false)),
+    })
+    expect(result.label).toBe('cache')
+    await vi.runAllTimersAsync()
+    expect(fresh).toEqual(['servidor'])
+  })
+
+  test('sem cópia: vai ao servidor; sem os dois, unavailable', async () => {
+    const miss = () => Promise.reject(new Error('miss'))
+    await expect(readCacheFirst('ref', null, { fromCache: miss, fromServer: () => Promise.resolve(snap('servidor', false)) })).resolves.toMatchObject({ label: 'servidor' })
+    await expect(readCacheFirst('ref', null, { fromCache: miss, fromServer: () => Promise.reject(offline()) })).rejects.toMatchObject({ code: 'unavailable' })
   })
 })

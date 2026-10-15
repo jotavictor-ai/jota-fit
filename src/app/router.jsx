@@ -3,7 +3,11 @@ import { AppShell } from '@/app/AppShell'
 import { RequireAuth, RequirePersonal } from '@/app/guards'
 import { EmailLinkPage } from '@/features/auth/EmailLinkPage'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { AddFoodPage } from '@/features/food/AddFoodPage'
 import { FoodPage } from '@/features/food/FoodPage'
+import { GoalsPage } from '@/features/food/GoalsPage'
+import { WeightPage } from '@/features/food/WeightPage'
+import { WriteFoodPage } from '@/features/food/WriteFoodPage'
 import { InvitePage } from '@/features/invite/InvitePage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { WelcomePage } from '@/features/profile/WelcomePage'
@@ -44,6 +48,10 @@ export const router = createBrowserRouter([
           { path: 'treino/novo', element: <ProgramEditorPage />, handle: { focused: true } },
           { path: 'treino/editar/:programId', element: <ProgramEditorPage />, handle: { focused: true } },
           { path: 'comida', element: <FoodPage /> },
+          { path: 'comida/adicionar', element: <AddFoodPage />, handle: { focused: true } },
+          { path: 'comida/escrever', element: <WriteFoodPage />, handle: { focused: true } },
+          { path: 'comida/metas', element: <GoalsPage />, handle: { focused: true } },
+          { path: 'peso', element: <WeightPage /> },
           { path: 'perfil', element: <ProfilePage /> },
           {
             element: <RequirePersonal />,

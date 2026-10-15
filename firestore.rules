@@ -51,6 +51,31 @@ service cloud.firestore {
       return photoURL == null || (photoURL is string && photoURL.size() <= 2048);
     }
 
+    function isDateKey(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function inRange(value, min, max) {
+      return value is number && value >= min && value <= max;
+    }
+
+    // Totais de alimentação: kcal e macros em gramas. `min` abaixo de 0 só no dia: lançar e remover são
+    // increments, e somar e subtrair decimais deixa resto de ponto flutuante (ex.: -2e-16).
+    function isMacroTotals(totals, min) {
+      return totals is map
+        && totals.keys().hasAll(['kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG'])
+        && totals.keys().hasOnly(['kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG'])
+        && inRange(totals.kcal, min, 100000)
+        && inRange(totals.proteinG, min, 10000)
+        && inRange(totals.carbsG, min, 10000)
+        && inRange(totals.fatG, min, 10000)
+        && inRange(totals.fiberG, min, 10000);
+    }
+
+    function isMealSlot(slot) {
+      return slot in ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra'];
+    }
+
     // ---------- users ----------
 
     match /users/{uid} {
@@ -82,7 +107,7 @@ service cloud.firestore {
 
       // Coleções com regra própria abaixo (e nada abaixo delas): a regra genérica não vale para elas.
       function hasOwnRules(collection) {
-        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats'];
+        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition'];
       }
 
       // Dados do aluno (comida, metas...). Qualquer profundidade abaixo da subcoleção.
@@ -267,8 +292,8 @@ service cloud.firestore {
         allow delete: if isOwner(uid);
       }
 
-      // ---------- users/{uid}/stats/training ----------
-      // Base do Hoje (rotação, semana, sequência, calendário) e do painel do personal (fase 5).
+      // ---------- users/{uid}/stats/{training|body} ----------
+      // training: base do Hoje (rotação, semana, sequência, calendário) e do painel do personal (fase 5).
       match /stats/{statsId} {
         function isValidTrainingStats(data) {
           let last = data.lastSession;
@@ -287,8 +312,176 @@ service cloud.firestore {
             && data.updatedAt == request.time;
         }
 
+        function isWeightPoint(point) {
+          return point is map
+            && point.keys().hasAll(['date', 'weightKg'])
+            && point.keys().hasOnly(['date', 'weightKg'])
+            && isDateKey(point.date)
+            && inRange(point.weightKg, 20, 400);
+        }
+
+        // stats/body: o gráfico do peso lê só este documento (últimos 90 registros, tendência e ritmo).
+        function isValidBodyStats(data) {
+          return data.keys().hasAll(['last', 'first', 'recent', 'trendKg', 'weeklyRateKg', 'updatedAt'])
+            && data.keys().hasOnly(['last', 'first', 'recent', 'trendKg', 'weeklyRateKg', 'updatedAt'])
+            && (data.last == null || isWeightPoint(data.last))
+            && (data.first == null || isWeightPoint(data.first))
+            && data.recent is list && data.recent.size() <= 90
+            && (data.trendKg == null || inRange(data.trendKg, 20, 400))
+            && (data.weeklyRateKg == null || inRange(data.weeklyRateKg, -20, 20))
+            && data.updatedAt == request.time;
+        }
+
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
-        allow create, update: if isOwner(uid) && statsId == 'training' && isValidTrainingStats(request.resource.data);
+        allow create, update: if isOwner(uid)
+          && ((statsId == 'training' && isValidTrainingStats(request.resource.data))
+            || (statsId == 'body' && isValidBodyStats(request.resource.data)));
+        allow delete: if false;
+      }
+
+      // ---------- users/{uid}/foodDays/{YYYY-MM-DD} ----------
+      // Um documento por dia: itens (snapshot do alimento + quantidade), água, totais e a meta do dia.
+      // Lançar, editar e remover são deltas (arrayUnion/arrayRemove + increment): na fila offline ou com
+      // dois aparelhos, uma gravação nunca apaga o que a outra lançou. A regra não percorre a lista: o app
+      // limpa cada item antes de gravar. Só o dono escreve; o personal com vínculo ativo lê.
+      match /foodDays/{dayId} {
+        function isValidGoalSnapshot(goal) {
+          return goal is map
+            && goal.keys().hasAll(['kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'waterMl'])
+            && goal.keys().hasOnly(['kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'waterMl'])
+            && inRange(goal.kcal, 0, 8000)
+            && inRange(goal.proteinG, 0, 500)
+            && inRange(goal.carbsG, 0, 1000)
+            && inRange(goal.fatG, 0, 400)
+            && inRange(goal.fiberG, 0, 150)
+            && inRange(goal.waterMl, 0, 10000);
+        }
+
+        function isValidFoodDay(data) {
+          let goal = data.get('goalSnapshot', null);
+          return data.keys().hasAll(['date', 'items', 'waterMl', 'totals', 'updatedAt'])
+            && data.keys().hasOnly(['date', 'items', 'waterMl', 'totals', 'goalSnapshot', 'updatedAt'])
+            && isDateKey(dayId)
+            && data.date == dayId
+            && data.items is list && data.items.size() <= 120
+            && inRange(data.waterMl, 0, 10000)
+            && isMacroTotals(data.totals, -1)
+            && (goal == null || isValidGoalSnapshot(goal))
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create, update: if isOwner(uid) && isValidFoodDay(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- users/{uid}/foods/{foodId} ----------
+      // Alimento próprio, do Open Food Facts (id `bc-<código>`, cache do código de barras) ou do
+      // catálogo marcado como favorito. Só o dono escreve; o personal com vínculo ativo lê.
+      match /foods/{foodId} {
+        function isValidFood(data) {
+          let brand = data.get('brand', null);
+          let grams = data.get('servingGrams', null);
+          let barcode = data.get('barcode', null);
+          return data.keys().hasAll(['name', 'servingLabel', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'favorite', 'source', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['name', 'brand', 'servingLabel', 'servingGrams', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'barcode', 'favorite', 'source', 'createdAt', 'updatedAt'])
+            && isValidName(data.name, 1)
+            && (brand == null || (brand is string && brand.size() <= 60))
+            && data.servingLabel is string && data.servingLabel.size() >= 1 && data.servingLabel.size() <= 40
+            && (grams == null || (grams is number && grams > 0 && grams <= 5000))
+            && inRange(data.kcal, 0, 10000)
+            && inRange(data.proteinG, 0, 1000)
+            && inRange(data.carbsG, 0, 1000)
+            && inRange(data.fatG, 0, 1000)
+            && inRange(data.fiberG, 0, 1000)
+            && (barcode == null || (barcode is string && barcode.matches('^[0-9]{8,14}$')))
+            && data.favorite is bool
+            && data.source in ['proprio', 'off', 'catalogo']
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create: if isOwner(uid)
+          && isValidFood(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid)
+          && isValidFood(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- users/{uid}/meals/{mealId} ----------
+      // Refeição salva (modelo): nome, refeição padrão e os itens com snapshot, para lançar de uma vez.
+      match /meals/{mealId} {
+        function isValidMeal(data) {
+          return data.keys().hasAll(['name', 'slot', 'items', 'totals', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['name', 'slot', 'items', 'totals', 'createdAt', 'updatedAt'])
+            && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+            && isMealSlot(data.slot)
+            && data.items is list && data.items.size() >= 1 && data.items.size() <= 40
+            && isMacroTotals(data.totals, 0)
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create: if isOwner(uid)
+          && isValidMeal(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid)
+          && isValidMeal(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- users/{uid}/weights/{YYYY-MM-DD} ----------
+      // Um peso por dia. Grava no mesmo batch que stats/body (o gráfico lê só o resumo).
+      match /weights/{dayId} {
+        function isValidWeight(data) {
+          let note = data.get('note', null);
+          return data.keys().hasAll(['date', 'weightKg', 'updatedAt'])
+            && data.keys().hasOnly(['date', 'weightKg', 'note', 'updatedAt'])
+            && isDateKey(dayId)
+            && data.date == dayId
+            && inRange(data.weightKg, 20, 400)
+            && (note == null || (note is string && note.size() <= 140))
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create, update: if isOwner(uid) && isValidWeight(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- users/{uid}/nutrition/profile ----------
+      // Meta de alimentação: o dono ou o personal com vínculo ativo definem. Quem grava assina
+      // (setBy = quem está logado, setByName = o nome do perfil dele): a tela diz quem definiu.
+      match /nutrition/{docId} {
+        function isValidNutritionProfile(data) {
+          let weight = data.get('targetWeightKg', null);
+          return data.keys().hasAll(['sex', 'birthYear', 'heightCm', 'activity', 'goal', 'targetKcal', 'targetProteinG', 'targetCarbsG', 'targetFatG', 'targetFiberG', 'targetWaterMl', 'setBy', 'setByName', 'updatedAt'])
+            && data.keys().hasOnly(['sex', 'birthYear', 'heightCm', 'activity', 'goal', 'targetKcal', 'targetProteinG', 'targetCarbsG', 'targetFatG', 'targetFiberG', 'targetWaterMl', 'targetWeightKg', 'setBy', 'setByName', 'updatedAt'])
+            && (data.sex == null || data.sex in ['feminino', 'masculino'])
+            && (data.birthYear == null || (data.birthYear is int && data.birthYear >= 1920 && data.birthYear <= 2020))
+            && (data.heightCm == null || inRange(data.heightCm, 100, 250))
+            && (data.activity == null || data.activity in ['sedentario', 'leve', 'moderado', 'alto', 'atleta'])
+            && data.goal in ['perder', 'manter', 'ganhar']
+            && inRange(data.targetKcal, 800, 8000)
+            && inRange(data.targetProteinG, 0, 500)
+            && inRange(data.targetCarbsG, 0, 1000)
+            && inRange(data.targetFatG, 0, 400)
+            && inRange(data.targetFiberG, 0, 150)
+            && inRange(data.targetWaterMl, 0, 10000)
+            && (weight == null || inRange(weight, 30, 300))
+            && data.setBy == request.auth.uid
+            && isValidName(data.setByName, 1)
+            && data.setByName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow create, update: if docId == 'profile'
+          && (isOwner(uid) || isActiveCoachOf(uid))
+          && isValidNutritionProfile(request.resource.data);
         allow delete: if false;
       }
     }

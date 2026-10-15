@@ -20,7 +20,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { toMillis } from '@/lib/invite-model'
-import { serverOrCache as raceServer, unavailableError as unavailable } from '@/lib/reads'
+import { serverOrCache as raceServer, readCacheFirst, unavailableError as unavailable } from '@/lib/reads'
 import { sanitizeExercises } from './session'
 
 // Treino registrado no Firestore: users/{uid}/sessions, exerciseStats e stats/training.
@@ -90,28 +90,7 @@ function finishedFields(session) {
 // raceServer: servidor com prazo de 2,5 s, cache como reserva, 'unavailable' sem os dois (src/lib/reads.js).
 
 // Documento: cache na hora (+ servidor em segundo plano via `onServer`); sem cache, o servidor.
-async function readDoc(ref, onServer) {
-  let cached
-  try {
-    cached = await getDocFromCache(ref)
-  } catch {
-    cached = null
-  }
-  if (cached) {
-    if (onServer) {
-      getDoc(ref)
-        .then((snap) => {
-          if (!snap.metadata.fromCache) onServer(snap)
-        })
-        .catch(() => {})
-    }
-    return cached
-  }
-  return raceServer(
-    () => getDoc(ref),
-    () => getDocFromCache(ref),
-  )
-}
+const readDoc = (ref, onServer) => readCacheFirst(ref, onServer)
 
 const statsData = (snap) => (snap.exists() ? snap.data() : null)
 

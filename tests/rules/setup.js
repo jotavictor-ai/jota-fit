@@ -327,3 +327,131 @@ export function aluno(env, uid) {
 export function personal(env, uid) {
   return env.authenticatedContext(uid, { email: `${uid}@exemplo.com`, role: 'personal' }).firestore()
 }
+
+// ---------- alimentação, peso e metas (fase 4) ----------
+
+export const TODAY = '2026-10-15'
+export const YESTERDAY = '2026-10-14'
+
+// Item do dia como o app grava: snapshot do alimento (base por porção) e a quantidade lançada.
+export function foodItem(overrides = {}) {
+  return {
+    id: 'it1',
+    slot: 'cafe',
+    foodId: 'seed_ovo_inteiro',
+    name: 'Ovo de galinha inteiro',
+    brand: null,
+    qty: { servings: 2, grams: 100 },
+    per: { label: '1 unidade', grams: 50, kcal: 74, proteinG: 6.3, carbsG: 0.6, fatG: 5, fiberG: 0 },
+    kcal: 148,
+    proteinG: 12.6,
+    carbsG: 1.2,
+    fatG: 10,
+    fiberG: 0,
+    source: 'catalogo',
+    createdAt: 1760522400000,
+    ...overrides,
+  }
+}
+
+export function goalSnapshot(overrides = {}) {
+  return { kcal: 2400, proteinG: 150, carbsG: 280, fatG: 70, fiberG: 30, waterMl: 2500, ...overrides }
+}
+
+export function foodDayData(date, overrides = {}) {
+  return {
+    date,
+    items: [foodItem()],
+    waterMl: 500,
+    totals: { kcal: 148, proteinG: 12.6, carbsG: 1.2, fatG: 10, fiberG: 0 },
+    goalSnapshot: goalSnapshot(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Alimento próprio (ou vindo do Open Food Facts, com barcode).
+export function foodData(overrides = {}) {
+  return {
+    name: 'Pão de queijo da padaria',
+    brand: null,
+    servingLabel: '1 unidade',
+    servingGrams: 40,
+    kcal: 130,
+    proteinG: 3,
+    carbsG: 14,
+    fatG: 7,
+    fiberG: 0.3,
+    barcode: null,
+    favorite: false,
+    source: 'proprio',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Refeição salva: nome, refeição padrão e os itens (mesma forma dos itens do dia).
+export function mealData(overrides = {}) {
+  return {
+    name: 'Café padrão',
+    slot: 'cafe',
+    items: [foodItem()],
+    totals: { kcal: 148, proteinG: 12.6, carbsG: 1.2, fatG: 10, fiberG: 0 },
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+export function weightData(date, overrides = {}) {
+  return { date, weightKg: 82.4, note: null, updatedAt: serverTimestamp(), ...overrides }
+}
+
+export function bodyStatsData(overrides = {}) {
+  const last = { date: TODAY, weightKg: 82.4 }
+  return {
+    last,
+    first: { date: '2026-09-01', weightKg: 85 },
+    recent: [{ date: '2026-09-01', weightKg: 85 }, last],
+    trendKg: 82.4,
+    weeklyRateKg: -0.4,
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Meta como o app grava: quem definiu é quem está logado (nome igual ao do perfil).
+export function nutritionProfileData(setBy, overrides = {}) {
+  return {
+    sex: 'feminino',
+    birthYear: 1995,
+    heightCm: 165,
+    activity: 'moderado',
+    goal: 'perder',
+    targetKcal: 1800,
+    targetProteinG: 130,
+    targetCarbsG: 180,
+    targetFatG: 55,
+    targetFiberG: 25,
+    targetWaterMl: 2500,
+    targetWeightKg: 60,
+    setBy,
+    setByName: setBy,
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Ana: dia de ontem com 1 item, alimento próprio, refeição salva, peso, stats/body e meta do João.
+export async function seedFood(env) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'users', ANA, 'foodDays', YESTERDAY), foodDayData(YESTERDAY, { updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'foods', 'f1'), foodData({ createdAt: past, updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'meals', 'm1'), mealData({ createdAt: past, updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'weights', TODAY), weightData(TODAY, { updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'stats', 'body'), bodyStatsData({ updatedAt: past }))
+    await setDoc(doc(db, 'users', ANA, 'nutrition', 'profile'), nutritionProfileData(JOAO, { updatedAt: past }))
+  })
+}

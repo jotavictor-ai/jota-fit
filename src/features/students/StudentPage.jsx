@@ -10,6 +10,7 @@ import { Spinner } from '@/components/StatusScreen'
 import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { StudentDiet } from '@/features/food/StudentDiet'
 import { DayCard } from '@/features/training/display'
 import { useActiveProgram } from '@/features/training/queries'
 import { getStudentLink, getStudentProfile, removeLink, setLinkStatus } from '@/lib/coach'
@@ -192,6 +193,7 @@ export function StudentPage() {
       </header>
 
       <StudentProgram alunoId={alunoId} first={first} active={active} />
+      <StudentDiet alunoId={alunoId} first={first} active={active} />
 
       <h2 className="jf-display mb-4 mt-10 text-[1.75rem]">Dados</h2>
       <dl className="jf-surface divide-y divide-border/70 rounded-3xl">

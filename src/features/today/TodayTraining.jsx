@@ -142,7 +142,8 @@ function NoProgram({ coach }) {
 }
 
 // Treino de hoje com a rotação real (o dia depois do último feito), semana e últimos treinos.
-export function TodayTraining() {
+// `between`: o que entra entre o treino do dia e o histórico (a alimentação do dia).
+export function TodayTraining({ between = null }) {
   const { user } = useAuth()
   const uid = user.uid
   const program = useActiveProgram(uid)
@@ -175,6 +176,7 @@ export function TodayTraining() {
         </h2>
         {body}
       </section>
+      {between}
       {(hasProgram || stats.data?.totalSessions > 0) && (
         <>
           <WeekStrip stats={stats.data} today={today} />

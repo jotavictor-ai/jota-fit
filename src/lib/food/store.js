@@ -1,0 +1,248 @@
+// Alimentação no Firestore: users/{uid}/foodDays, foods, meals, weights, stats/body e nutrition/profile.
+// Mostrar: o que o aparelho já tem, na hora; o servidor confere em segundo plano. Consultas: servidor
+// com prazo de 2,5 s e o cache como reserva (src/lib/reads.js).
+// Gravar: offline-first (o cache local já mostra; a fila sobe quando a internet voltar). O dia só muda por
+// deltas (arrayUnion/arrayRemove + increment): duas gravações na fila, ou dois aparelhos, nunca se apagam.
+import {
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocFromCache,
+  getDocs,
+  getDocsFromCache,
+  getDocsFromServer,
+  increment,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import { readCacheFirst, serverOrCache, unavailableError } from '@/lib/reads'
+import { sanitizeItem } from './day'
+import { sumTotals } from './totals'
+
+const daysOf = (uid) => collection(db, 'users', uid, 'foodDays')
+const dayRef = (uid, date) => doc(db, 'users', uid, 'foodDays', date)
+const foodsOf = (uid) => collection(db, 'users', uid, 'foods')
+const foodRef = (uid, id) => doc(db, 'users', uid, 'foods', id)
+const mealsOf = (uid) => collection(db, 'users', uid, 'meals')
+const mealRef = (uid, id) => doc(db, 'users', uid, 'meals', id)
+const weightsOf = (uid) => collection(db, 'users', uid, 'weights')
+const weightRef = (uid, date) => doc(db, 'users', uid, 'weights', date)
+const bodyRef = (uid) => doc(db, 'users', uid, 'stats', 'body')
+const profileRef = (uid) => doc(db, 'users', uid, 'nutrition', 'profile')
+
+// Em memória: sem updatedAt/createdAt do servidor (Timestamp não serve para cache nem comparação).
+function plain(snap) {
+  if (!snap.exists()) return null
+  const data = { ...snap.data() }
+  delete data.updatedAt
+  delete data.createdAt
+  return { id: snap.id, ...data }
+}
+
+function toDay(snap) {
+  const data = plain(snap)
+  if (!data) return null
+  return { date: snap.id, items: data.items ?? [], waterMl: data.waterMl ?? 0, totals: data.totals ?? sumTotals(data.items), goalSnapshot: data.goalSnapshot ?? null }
+}
+
+const queryServerOrCache = (target) =>
+  serverOrCache(
+    () => getDocs(target),
+    () => getDocsFromCache(target),
+  )
+
+const docServerOrCache = (ref) =>
+  serverOrCache(
+    () => getDoc(ref),
+    () => getDocFromCache(ref),
+  )
+
+// ---------- dia ----------
+
+export async function getFoodDay(uid, date, onServer) {
+  return toDay(await readCacheFirst(dayRef(uid, date), onServer && ((fresh) => onServer(toDay(fresh)))))
+}
+
+// Dias com registro numa faixa (faixa de dias do topo): consulta simples por `date`, sem índice composto.
+// `complete`: veio do servidor (dia ausente = sem registro). Só do cache, dia ausente = não se sabe.
+export async function getFoodRange(uid, from, to) {
+  const snap = await queryServerOrCache(query(daysOf(uid), where('date', '>=', from), where('date', '<=', to)))
+  return { days: Object.fromEntries(snap.docs.map((item) => [item.id, toDay(item)])), complete: !snap.metadata.fromCache }
+}
+
+// Últimos dias com registro (recentes): `orderBy date desc`, índice simples.
+export async function getRecentDays(uid, count = 7) {
+  const snap = await queryServerOrCache(query(daysOf(uid), orderBy('date', 'desc'), limit(count)))
+  return snap.docs.map(toDay)
+}
+
+function totalsDelta(items, sign = 1) {
+  return Object.fromEntries(Object.entries(sumTotals(items)).map(([key, value]) => [key, increment(sign * value)]))
+}
+
+// Merge que cria o dia se ainda não existe e nunca sobrescreve o que já está lá.
+function dayDelta(date, items, totals, { waterMl = 0, goal = null } = {}) {
+  const data = { date, items, waterMl: increment(waterMl), totals, updatedAt: serverTimestamp() }
+  if (goal) data.goalSnapshot = goal
+  return data
+}
+
+// Lançar itens e/ou água.
+export function addToDayDoc(uid, date, items, { waterMl = 0, goal = null } = {}) {
+  const clean = items.map(sanitizeItem)
+  return setDoc(dayRef(uid, date), dayDelta(date, arrayUnion(...clean), totalsDelta(clean), { waterMl, goal }), { merge: true })
+}
+
+// Remover: o item exatamente como está gravado (arrayRemove compara o objeto inteiro) e os totais menos ele.
+export function removeFromDayDoc(uid, date, item, { goal = null } = {}) {
+  return setDoc(dayRef(uid, date), dayDelta(date, arrayRemove(item), totalsDelta([item], -1), { goal }), { merge: true })
+}
+
+// Editar (quantidade ou refeição): tira o antigo e põe o novo no mesmo batch.
+export function replaceInDayDoc(uid, date, before, after, { goal = null } = {}) {
+  const clean = sanitizeItem(after)
+  const batch = writeBatch(db)
+  batch.set(dayRef(uid, date), dayDelta(date, arrayRemove(before), totalsDelta([before], -1)), { merge: true })
+  batch.set(dayRef(uid, date), dayDelta(date, arrayUnion(clean), totalsDelta([clean]), { goal }), { merge: true })
+  return batch.commit()
+}
+
+// ---------- alimentos ----------
+
+function toFood(snap) {
+  const data = plain(snap)
+  return data && { ...data, favorite: Boolean(data.favorite) }
+}
+
+export async function listFoods(uid) {
+  const snap = await queryServerOrCache(foodsOf(uid))
+  return snap.docs.map(toFood)
+}
+
+// Um alimento pelo id (cache do código de barras): com cópia no aparelho, nem vai à rede.
+export async function getFood(uid, id) {
+  try {
+    const cached = await getDocFromCache(foodRef(uid, id))
+    if (cached.exists()) return toFood(cached)
+  } catch {
+    // sem cópia: pergunta ao servidor
+  }
+  return toFood(await docServerOrCache(foodRef(uid, id)))
+}
+
+const FOOD_KEYS = ['name', 'brand', 'servingLabel', 'servingGrams', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'barcode', 'favorite', 'source']
+
+function foodFields(food) {
+  return Object.fromEntries(FOOD_KEYS.map((key) => [key, food[key] ?? (key === 'favorite' ? false : null)]))
+}
+
+export function createFoodDoc(uid, id, food) {
+  return setDoc(foodRef(uid, id), { ...foodFields(food), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+}
+
+export function updateFoodDoc(uid, id, patch) {
+  return updateDoc(foodRef(uid, id), { ...patch, updatedAt: serverTimestamp() })
+}
+
+export function deleteFoodDoc(uid, id) {
+  return deleteDoc(foodRef(uid, id))
+}
+
+export function newFoodId(uid) {
+  return doc(foodsOf(uid)).id
+}
+
+// ---------- refeições salvas ----------
+
+export async function listMeals(uid) {
+  const snap = await queryServerOrCache(mealsOf(uid))
+  return snap.docs.map(plain)
+}
+
+export function newMealId(uid) {
+  return doc(mealsOf(uid)).id
+}
+
+export function createMealDoc(uid, id, meal) {
+  return setDoc(mealRef(uid, id), { name: meal.name, slot: meal.slot, items: meal.items, totals: meal.totals, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+}
+
+export function updateMealDoc(uid, id, meal) {
+  return updateDoc(mealRef(uid, id), { name: meal.name, slot: meal.slot, items: meal.items, totals: meal.totals, updatedAt: serverTimestamp() })
+}
+
+export function deleteMealDoc(uid, id) {
+  return deleteDoc(mealRef(uid, id))
+}
+
+// ---------- meta ----------
+
+export async function getNutritionProfile(uid, onServer) {
+  return plain(await readCacheFirst(profileRef(uid), onServer && ((fresh) => onServer(plain(fresh)))))
+}
+
+export function saveNutritionProfileDoc(uid, profile) {
+  return setDoc(profileRef(uid), { ...profile, updatedAt: serverTimestamp() })
+}
+
+// ---------- peso ----------
+
+const toBody = (snap) => {
+  const data = plain(snap)
+  if (!data) return null
+  delete data.id
+  return data
+}
+
+export async function getBodyStats(uid, onServer) {
+  return toBody(await readCacheFirst(bodyRef(uid), onServer && ((fresh) => onServer(toBody(fresh)))))
+}
+
+// Para gravar: servidor primeiro, cache sem rede; sem os dois, erro (nunca recalcula do zero).
+export async function getBodyStatsFresh(uid) {
+  return toBody(await docServerOrCache(bodyRef(uid)))
+}
+
+export async function getWeight(uid, date) {
+  const data = plain(await readCacheFirst(weightRef(uid, date)))
+  return data && { date: data.date, weightKg: data.weightKg, note: data.note ?? null }
+}
+
+// Os mais antigos (recalcular o "inicial" quando o resumo não tem todos): só o servidor vale.
+export async function getOldestWeights(uid, count = 2) {
+  const target = query(weightsOf(uid), orderBy('date', 'asc'), limit(count))
+  const snap = await serverOrCache(
+    () => getDocsFromServer(target),
+    () => Promise.reject(unavailableError()),
+    8000,
+  )
+  return snap.docs.map((item) => ({ date: item.data().date, weightKg: item.data().weightKg }))
+}
+
+// Peso + resumo no mesmo batch. `note: undefined` = observação desconhecida (sem rede): fica a que estava.
+export function commitWeight(uid, entry, stats) {
+  const batch = writeBatch(db)
+  const weight = { date: entry.date, weightKg: entry.weightKg, updatedAt: serverTimestamp() }
+  if (entry.note !== undefined) weight.note = entry.note || null
+  batch.set(weightRef(uid, entry.date), weight, { merge: true })
+  batch.set(bodyRef(uid), { ...stats, updatedAt: serverTimestamp() })
+  return batch.commit()
+}
+
+export function commitWeightRemoval(uid, date, stats) {
+  const batch = writeBatch(db)
+  batch.delete(weightRef(uid, date))
+  batch.set(bodyRef(uid), { ...stats, updatedAt: serverTimestamp() })
+  return batch.commit()
+}
+
