@@ -100,4 +100,4 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 ## 9. Decisões em aberto (perguntar ao João na Fase 0)
 - Nome do domínio do app.
 - Se o aluno pode montar o próprio treino ou só o personal.
-- **Mídia dos exercícios** (fase 2): mapa muscular próprio em SVG, sem custo (padrão), ou comprar animações com licença comercial (Gym visual ~US$ 0,90/GIF a partir de 10; MoveKit US$ 299 por 582 exercícios 3D). Os GIFs que a Praxis usa hoje são © Gym visual e **não podem** ser reaproveitados sem licença.
+- ~~**Mídia dos exercícios**~~ **Decidido em 2026-10-15 (João aprovou a amostra): mapa muscular em SVG** com `react-body-highlighter` (MIT), corpo cinza `hsl(240 5% 22%)` e músculos em ouro, thumb 60px recortado na região do músculo-alvo, corpo inteiro frente/costas no card do dia. Revisitar depois: comprar animações com licença comercial (Gym visual ~US$ 0,90/GIF a partir de 10; MoveKit US$ 299 por 582 exercícios 3D). Os GIFs que a Praxis usa hoje são © Gym visual e **não podem** ser reaproveitados sem licença.
