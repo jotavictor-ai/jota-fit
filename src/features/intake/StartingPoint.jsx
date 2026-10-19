@@ -46,7 +46,7 @@ function TargetsCard({ uid, intake, coach }) {
       <p className="jf-surface rounded-3xl px-5 py-4 text-[15px] text-muted-foreground">
         {setByLabel(nutrition.data, uid) ?? 'Já existe uma meta de dieta'}. Ela continua valendo e está em{' '}
         <Link to="/comida/metas" className="font-semibold text-primary underline-offset-4 hover:underline">
-          Comida, Metas
+          Nutrição, Metas
         </Link>
         .
       </p>
@@ -56,14 +56,14 @@ function TargetsCard({ uid, intake, coach }) {
   if (nutrition.data && state !== 'saved') return null
   const form = suggestion.form
   const goal = NUTRITION_GOALS.find((item) => item.id === form.goal)?.label.toLowerCase()
-  const later = coach ? `${coach} pode ajustar depois.` : 'Dá para ajustar em Comida, Metas.'
+  const later = coach ? `${coach} pode ajustar depois.` : 'Dá para ajustar em Nutrição, Metas.'
 
   if (state === 'later') {
     return (
       <p className="jf-surface rounded-3xl px-5 py-4 text-[15px] text-muted-foreground">
         Sem meta por enquanto. Dá para definir quando quiser, em{' '}
         <Link to="/comida/metas" className="font-semibold text-primary underline-offset-4 hover:underline">
-          Comida, Metas
+          Nutrição, Metas
         </Link>
         .
       </p>
@@ -109,7 +109,7 @@ function TargetsCard({ uid, intake, coach }) {
         <p className="mt-4 flex items-start gap-2 text-[14px] text-secondary-foreground">
           <Check className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={2.5} aria-hidden="true" />
           <span>
-            Valem a partir de hoje na Comida. {later}
+            Valem a partir de hoje na Nutrição. {later}
           </span>
         </p>
       ) : (

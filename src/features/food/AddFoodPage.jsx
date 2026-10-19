@@ -332,7 +332,7 @@ export function AddFoodPage() {
 
   return (
     <>
-      <BackLink to={backHref}>Comida</BackLink>
+      <BackLink to={backHref}>Nutrição</BackLink>
       <header className="mb-4 mt-3">
         <h1 className="jf-display text-[2.5rem] leading-[0.95]">{slotLabel(slot)}</h1>
         <p className="mt-1.5 text-muted-foreground">{capitalize(relativeDay(date, today))} · busque, use os recentes ou leia o código</p>

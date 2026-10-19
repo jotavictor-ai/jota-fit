@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, ScrollRestoration, useMatches } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router'
 import { CalendarCheck2, Dumbbell, Route, UserRound, Users, UtensilsCrossed } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { BrandMark } from '@/components/BrandMark'
@@ -6,19 +6,21 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { usePendingRepair } from '@/features/training/usePendingRepair'
 import { cn } from '@/lib/utils'
 
-// Skills (fase 11) entre Treino e Comida. Personal ganha Alunos como 6º item: o painel e as validações ficam a um
+// Skills (fase 11) entre Treino e Nutrição. Personal ganha Alunos como 6º item: o painel e as validações ficam a um
 // toque, e quem é só aluno vê os mesmos 5 de sempre. 6 itens em 390 px ainda dão ~55 px de largura cada.
 const NAV = [
   { to: '/', label: 'Hoje', icon: CalendarCheck2, end: true },
   { to: '/treino', label: 'Treino', icon: Dumbbell },
   { to: '/skills', label: 'Skills', icon: Route },
-  { to: '/comida', label: 'Comida', icon: UtensilsCrossed },
+  // Nutrição = Alimentação (/comida) + Suplementos e remédios (/suplementos): o item fica aceso nas duas.
+  { to: '/comida', label: 'Nutrição', icon: UtensilsCrossed, also: '/suplementos' },
   { to: '/alunos', label: 'Alunos', icon: Users, personalOnly: true },
   { to: '/perfil', label: 'Perfil', icon: UserRound },
 ]
 
 function BottomNav({ isPersonal }) {
   const items = NAV.filter((item) => !item.personalOnly || isPersonal)
+  const { pathname } = useLocation()
   return (
     <nav
       aria-label="Principal"
@@ -28,7 +30,7 @@ function BottomNav({ isPersonal }) {
         className="jf-nav-island pointer-events-auto grid w-full max-w-[720px] gap-1 rounded-[1.75rem] p-1.5"
         style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       >
-        {items.map(({ to, label, icon: Icon, end }) => (
+        {items.map(({ to, label, icon: Icon, end, also }) => (
           <li key={to}>
             <NavLink
               to={to}
@@ -36,16 +38,19 @@ function BottomNav({ isPersonal }) {
               className={({ isActive }) =>
                 cn(
                   'flex h-[3.75rem] flex-col items-center justify-center gap-1 rounded-[1.375rem] text-xs font-medium transition-colors duration-150 ease-out',
-                  isActive ? 'bg-primary/[0.12] text-primary' : 'text-muted-foreground hover:text-foreground',
+                  isActive || (also && pathname.startsWith(also)) ? 'bg-primary/[0.12] text-primary' : 'text-muted-foreground hover:text-foreground',
                 )
               }
             >
-              {({ isActive }) => (
+              {({ isActive: active }) => {
+                const isActive = active || Boolean(also && pathname.startsWith(also))
+                return (
                 <>
                   <Icon className="size-[22px]" strokeWidth={isActive ? 2.25 : 1.75} aria-hidden="true" />
                   {label}
                 </>
-              )}
+                )
+              }}
             </NavLink>
           </li>
         ))}

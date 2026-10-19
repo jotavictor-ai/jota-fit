@@ -191,7 +191,7 @@ export function WriteFoodPage() {
 
   return (
     <>
-      <BackLink to={backHref}>Comida</BackLink>
+      <BackLink to={backHref}>Nutrição</BackLink>
       <header className="mb-4 mt-3">
         <h1 className="jf-display text-[2.5rem] leading-[0.95]">Escrever o que comi</h1>
         <p className="mt-1.5 text-muted-foreground">

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, Plus } from 'lucide-react'
-import { BackLink } from '@/components/BackLink'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
+import { NutritionTabs } from '@/components/NutritionTabs'
 import { PillTabs, TabPanel } from '@/components/PillTabs'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -22,8 +22,6 @@ const TABS = [
   { id: 'hoje', label: 'Hoje' },
   { id: 'todos', label: 'Todos' },
 ]
-
-const BACK = { '/': 'Hoje', '/perfil': 'Perfil' }
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -156,9 +154,7 @@ function AllItems({ items, onCreate, actions }) {
 export function SupplementsPage() {
   const { user } = useAuth()
   const uid = user.uid
-  const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const [from] = useState(() => (BACK[location.state?.from] ? location.state.from : '/'))
   const [sheet, setSheet] = useState(() => (params.get('novo') ? { item: null } : null))
   const today = useToday()
   const items = useSupplements(uid)
@@ -205,10 +201,10 @@ export function SupplementsPage() {
 
   return (
     <>
-      <BackLink to={from}>{BACK[from]}</BackLink>
       <header className="mb-6 mt-4">
-        <h1 className="jf-display text-[2.25rem] leading-[0.95]">Suplementos e remédios</h1>
-        <p className="mt-2 text-muted-foreground">{subtitle}</p>
+        <h1 className="jf-display text-[2.75rem] sm:text-5xl">Nutrição</h1>
+        <NutritionTabs className="mt-4" />
+        <p className="mt-4 text-muted-foreground">{subtitle}</p>
       </header>
       {body}
       {hasMedication && <MedicationNotice className="mt-6 px-1" />}

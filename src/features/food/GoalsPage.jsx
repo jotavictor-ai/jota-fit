@@ -206,7 +206,7 @@ export function GoalsPage() {
   const body = useBodyStats(ownerUid, { enabled: active })
   // A ficha só preenche o perfil quando ainda não há meta: lida uma vez, do cache primeiro.
   const intake = useIntake(ownerUid, { enabled: active })
-  const back = alunoId ? { to: `/alunos/${alunoId}`, label: 'Aluno' } : { to: '/comida', label: 'Comida' }
+  const back = alunoId ? { to: `/alunos/${alunoId}`, label: 'Aluno' } : { to: '/comida', label: 'Nutrição' }
   const studentName = link.data?.alunoName
 
   let content

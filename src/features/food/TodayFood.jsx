@@ -45,7 +45,7 @@ export function TodayFood() {
         </Link>
       </div>
 
-      <Link to="/comida" aria-label="Dieta de hoje: abrir a Comida" className="jf-surface jf-press block rounded-3xl p-5 hover:bg-card-raised">
+      <Link to="/comida" aria-label="Dieta de hoje: abrir a Nutrição" className="jf-surface jf-press block rounded-3xl p-5 hover:bg-card-raised">
         <DaySummaryCompact totals={totals} goal={goal} />
         <p className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3 text-[14px] text-muted-foreground">
           {goal ? `Meta de ${new Intl.NumberFormat('pt-BR').format(goal.kcal)} kcal` : profile.isError ? 'Meta indisponível sem internet' : 'Sem meta definida'}

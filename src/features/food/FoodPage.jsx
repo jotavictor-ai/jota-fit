@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { BookOpen, CopyPlus, NotebookPen } from 'lucide-react'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
+import { NutritionTabs } from '@/components/NutritionTabs'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
@@ -224,8 +225,9 @@ export function FoodPage() {
   return (
     <>
       <header className="mb-4 mt-4">
-        <h1 className="jf-display text-[2.75rem] sm:text-5xl">Comida</h1>
-        <p className="mt-1 text-muted-foreground">
+        <h1 className="jf-display text-[2.75rem] sm:text-5xl">Nutrição</h1>
+        <NutritionTabs className="mt-4" />
+        <p className="mt-4 text-muted-foreground">
           {date === today ? 'Hoje, ' : ''}
           {date === today ? formatLongDate(date) : capitalize(formatLongDate(date))}
         </p>
