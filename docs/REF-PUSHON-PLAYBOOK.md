@@ -40,3 +40,18 @@ O pushon.app é vitrine e funil do treinador Michael Smith, feito no template pr
 
 ## Gatilho para retomar
 Quando houver decisão de página pública de venda ou plano pago. Aí abrir também o app de demo do Playbook (tela de treino, exercício, séries) para complementar o `BENCHMARK-FITFOLIO-FITNESS-ONLINE.md`. Gasto, trial real e cadastro com e-mail do João só com OK dele.
+
+## Anexo: padrões de movimento (Arc UI "Live checkout")
+
+Fonte: post de @eliakuratli (30/10/2026, https://x.com/eliakuratli/status/2116099810055086507) e https://uiarc.dev/components/blocks/checkout-live. O código é do plano **Arc Pro (pago)**; não comprar. O preview e a documentação são públicos, e o efeito se reproduz com React + Tailwind + shadcn + lib Motion. O vídeo do post não foi visto (X bloqueou o navegador); o que vale aqui vem do texto do post e da doc.
+
+Padrões a replicar na fase de polimento:
+- **Número rolando dígito por dígito** (spring), animando só os dígitos que mudaram. Usos: XP, séries, repetições, calorias e macros do dia, peso.
+- **Resumo que recalcula ao vivo** enquanto a pessoa edita (ex.: totais do dia ao marcar refeição, volume do treino ao fechar série).
+- **Destaque compartilhado que desliza** entre opções (anel do plano, pílula mensal/anual). Usos: menu inferior (Hoje, Treino, Skills, Nutrição, Perfil), abas Alimentação/Suplementos e remédios, seletor de dia.
+- **Linhas que abrem/fecham com altura animada** (smooth spring) em vez de aparecer de uma vez.
+- **Sucesso que vira recibo**: o formulário some, o resumo desliza pro centro e se desdobra. Uso: tela de fim de treino (resumo da sessão) e skill conquistada.
+- **Acessibilidade**: valor completo em texto oculto para leitor de tela (não ler dígito solto), foco movido ao título do resultado, e `prefers-reduced-motion` troca deslocamento por mudança instantânea.
+- **Responsivo**: duas colunas com resumo fixo em tela larga; em celular o resumo sobe e vira total recolhível.
+
+Regra: movimento é acabamento. Entra depois do conteúdo e do fluxo estarem certos, sem gasto e sem dependência paga.
