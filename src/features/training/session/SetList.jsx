@@ -1,6 +1,8 @@
 import { Check, ChevronsDown, ChevronsUpDown, Flame, Plus, Trash2, Trophy, Zap } from 'lucide-react'
+import { Chip } from '@/components/Chip'
 import { Stepper } from '@/components/Stepper'
 import { Button } from '@/components/ui/button'
+import { ASSIST_BANDS, HEIGHTS, allowsAssist, allowsHeight, assistLabel, assistText, cleanAssist, toggleBand } from '@/lib/training/assist'
 import { SET_TYPE_LABELS } from '@/lib/training/metrics'
 import { PR_LABELS } from '@/lib/training/records'
 import { SESSION_LIMITS } from '@/lib/training/session'
@@ -71,6 +73,7 @@ export function PrBadge({ kinds }) {
 
 function SetValues({ set, tracking }) {
   const parts = setParts(set, tracking)
+  const extra = assistText(set)
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
       {parts.map((part, index) => (
@@ -80,6 +83,7 @@ function SetValues({ set, tracking }) {
           {part.unit && <span className="text-[13px] text-muted-foreground">{part.unit}</span>}
         </span>
       ))}
+      {extra && <span className="min-w-0 truncate text-[13px] font-semibold text-primary/90">{extra}</span>}
     </span>
   )
 }
@@ -149,7 +153,53 @@ function SetEditor({ set, exercise, onChange }) {
       />,
     )
   }
-  return <div className={cn('grid gap-3', steppers.length > 1 && 'grid-cols-2')}>{steppers}</div>
+  const showAssist = allowsAssist(tracking) || Boolean(cleanAssist(set.assist))
+  const showHeight = allowsHeight(exercise.exerciseId) || Boolean(set.height)
+  return (
+    <>
+      <div className={cn('grid gap-3', steppers.length > 1 && 'grid-cols-2')}>{steppers}</div>
+      {showAssist && <AssistPicker assist={set.assist} onChange={(assist) => onChange({ assist })} />}
+      {showHeight && <HeightPicker height={set.height} onChange={(height) => onChange({ height })} />}
+    </>
+  )
+}
+
+// Elástico da série: um toque liga ou desliga cada um; dois ligados = combinação (médio + fino).
+function AssistPicker({ assist, onChange }) {
+  const current = cleanAssist(assist) ?? []
+  return (
+    <fieldset className="mt-3">
+      <legend className="mb-2 text-[13px] font-semibold text-muted-foreground">
+        Elástico{current.length > 1 ? <span className="font-normal"> · {assistLabel(current)}</span> : null}
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        <Chip pressed={current.length === 0} onClick={() => onChange(null)}>
+          Sem
+        </Chip>
+        {ASSIST_BANDS.map((band) => (
+          <Chip key={band.key} pressed={current.includes(band.key)} onClick={() => onChange(toggleBand(current, band.key))}>
+            {band.label}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+// Até onde a barra chegou no corpo (barra explosiva). Tocar de novo na escolhida limpa.
+function HeightPicker({ height, onChange }) {
+  return (
+    <fieldset className="mt-3">
+      <legend className="mb-2 text-[13px] font-semibold text-muted-foreground">Altura da barra</legend>
+      <div className="flex flex-wrap gap-2">
+        {HEIGHTS.map((option) => (
+          <Chip key={option.key} pressed={height === option.key} onClick={() => onChange(height === option.key ? null : option.key)}>
+            {option.label}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  )
 }
 
 // Séries do exercício: linha compacta (tipo, valores, ✓) e, na selecionada, o editor.

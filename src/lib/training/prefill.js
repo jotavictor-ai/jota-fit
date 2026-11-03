@@ -2,6 +2,8 @@
 // Com histórico: a série de trabalho N vem da série de trabalho N da última vez (aquecimentos voltam
 // como estavam). Sem histórico: a meta do personal. O número de séries de trabalho é o da prescrição.
 
+import { copyAssist } from './assist.js'
+
 // Campos que cada tipo de registro guarda na série.
 export const SET_FIELDS = {
   weight_reps: ['weightKg', 'reps'],
@@ -23,12 +25,13 @@ export function targetOf(item) {
   return target
 }
 
+// Valores da série de origem: os números do registro e, se houver, o elástico e a altura da última vez.
 function pick(source, tracking) {
   const values = {}
   for (const field of fieldsFor(tracking)) {
     if (typeof source?.[field] === 'number') values[field] = source[field]
   }
-  return values
+  return copyAssist(source, values)
 }
 
 // Da meta: carga prescrita e o mínimo da faixa (registrar sem mexer não inventa repetição a mais).

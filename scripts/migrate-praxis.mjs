@@ -227,7 +227,7 @@ function trainingLines(report, writes) {
     `      fora: ${reasons.join(' · ') || 'nenhuma'}`,
     row('exercícios das sessões', sessions.sourceExercises, sessions.exercises, `${n(sessions.skippedExercises)} sem série entram como pulados`),
     row('séries', sessions.sourceSets, sessions.sets, `${n(skippedSets)} estão nas sessões que ficaram fora`),
-    `      ${n(sessions.failure)} com RIR 0 viram "Até a falha"; ${n(sessions.prs)} recordes recalculados em ordem cronológica`,
+    `      ${n(sessions.failure)} com RIR 0 viram "Até a falha"; ${n(sessions.bands)} com elástico (band_level) vão com o elástico; ${n(sessions.prs)} recordes recalculados em ordem cronológica`,
     `      duração: ${n(timing.normal ?? 0)} normais, ${n(timing.aberta ?? 0)} abertas depois do treino (até a última série), ${n(timing.lancada ?? 0)} lançadas de uma vez (registradas depois, sem duração)`,
     `      resumos: ${plural(report.exerciseStats, 'exerciseStats', 'exerciseStats')} + stats/training e stats/reports · último treino ${sessions.last ? `${sessions.last.dayName} em ${formatDayMonth(sessions.last.date)}` : '—'}${next ? ` · Hoje: ${next.name}` : ''}`,
     `      fora do catálogo (viram exercício próprio): ${report.ownExercises.length ? report.ownExercises.map((item) => item.name).join('; ') : 'nenhum'}`,
@@ -297,7 +297,6 @@ function printPlan({ args, label, uid, userName, report, writes }) {
   const lost = [
     `${n(report.program.dayNotes)} notas de dia`,
     `${n(report.sessions.setNotes)} notas de série`,
-    `${n(report.sessions.bands)} séries com elástico`,
     'RIR e qualidade técnica',
     `${n(report.logs.notes)} notas de registro de comida`,
     `${n(report.meals.notes)} notas de refeição`,

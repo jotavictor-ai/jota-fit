@@ -1,6 +1,7 @@
 // Resumos gravados junto com a sessão (sem Firebase), testados em stats.test.js.
 // exerciseStats/{exerciseId}: última vez, melhores marcas e histórico curto (máx. 60 sessões).
 // stats/training: última sessão, semana ISO, sequência de semanas, calendário (máx. 12 meses) e recentes.
+import { assistFrontier, copyAssist, mergeFrontier } from './assist.js'
 import { addDays, isoWeekKey, monthKey } from './dates.js'
 import { summarizeSets } from './metrics.js'
 import { fieldsFor } from './prefill.js'
@@ -15,7 +16,7 @@ const round2 = (value) => Math.round(value * 100) / 100
 
 // ---------- exerciseStats ----------
 
-// Séries feitas, compactas (sem `done`, sem PR), só com os campos do tipo de registro.
+// Séries feitas, compactas (sem `done`, sem PR), só com os campos do tipo de registro (e elástico/altura).
 export function compactSets(sets, tracking) {
   const fields = fieldsFor(tracking)
   return (sets ?? [])
@@ -23,7 +24,7 @@ export function compactSets(sets, tracking) {
     .map((set) => {
       const out = { type: set.type ?? 'work' }
       for (const field of fields) if (typeof set[field] === 'number') out[field] = set[field]
-      return out
+      return copyAssist(set, out)
     })
 }
 
@@ -46,7 +47,7 @@ export function hasCountedSets(entry) {
 }
 
 function bestOfEntry(entry) {
-  return {
+  const best = {
     weightKg: entry.topWeightKg ?? 0,
     reps: entry.topReps ?? 0,
     volumeKg: entry.volumeKg ?? 0,
@@ -54,6 +55,10 @@ function bestOfEntry(entry) {
     durationSec: entry.topDurationSec ?? 0,
     distanceM: entry.topDistanceM ?? 0,
   }
+  // Marca por assistência (assist.js): só quando a sessão teve série com elástico.
+  const assist = assistFrontier(entry.sets)
+  if (assist) best.assist = assist
+  return best
 }
 
 // Junta duas marcas (por tipo, a maior; repetições andam junto com a carga do recorde).
@@ -69,6 +74,14 @@ function mergeBest(a, b, dateA, dateB) {
   take('weightKg', weightFromB)
   take('reps', weightFromB)
   for (const kind of ['volumeKg', 'e1rm', 'durationSec', 'distanceM']) take(kind, b[kind] > a[kind])
+  // Marca por assistência: começa na primeira sessão com elástico. Sessão depois dela sem elástico entra como
+  // ajuda zero (a melhor série sem carga dela).
+  let assist = mergeFrontier(a.assist, b.assist)
+  if (a.assist && !b.assist && !(b.weightKg > 0)) {
+    const free = Math.max(b.reps ?? 0, b.durationSec ?? 0)
+    if (free > 0) assist = { ...assist, 0: Math.max(assist['0'] ?? 0, free) }
+  }
+  if (assist) best.assist = assist
   return best
 }
 
@@ -151,6 +164,11 @@ export function removeFromExerciseStats(prev, sessionId, date) {
     else if (stored.weightKg === 0 && lost.reps > 0 && lost.reps === stored.reps) recompute(['weightKg', 'reps'])
     for (const kind of ['volumeKg', 'e1rm', 'durationSec', 'distanceM']) {
       if (lost[kind] > 0 && lost[kind] === stored[kind]) recompute([kind])
+    }
+    // Marca por assistência: a sessão tirada tinha elástico, recalcula pela janela guardada.
+    if (lost.assist) {
+      if (fromWindow.assist) best.assist = fromWindow.assist
+      else delete best.assist
     }
   }
   return { name: prev.name, last: lastOf(remaining), best, history: remaining, count }

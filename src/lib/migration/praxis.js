@@ -18,6 +18,7 @@ import { applyWeight, cleanWeight, NOTE_MAX as WEIGHT_NOTE_MAX } from '../food/w
 import { LIMITS, cleanText, defaultsFor, sanitizeItem as sanitizeProgramItem, sanitizeProgram, snapshotOf } from '../program/model.js'
 import { isDateKey, localDateKey } from '../training/dates.js'
 import { fieldsFor, targetOf } from '../training/prefill.js'
+import { assistFromPraxis } from '../training/assist.js'
 import { SESSION_LIMITS, exerciseSnapshot, exercisesById, finishSession, sanitizeExercises } from '../training/session.js'
 import { applyToExerciseStats, applyToTrainingStats, emptyTrainingStats, previousForDay } from '../training/stats.js'
 import { buildNutritionStats } from '../reports/nutrition.js'
@@ -289,6 +290,8 @@ export function mapSessions(data, { resolve, includeSmoke = false }) {
           if (cleanText(set.notes)) report.setNotes += 1
           if (set.band_level && set.band_level !== 'none') report.bands += 1
           const out = { type, done: true, doneAt: parseTime(set.completed_at) ?? timing.startedAt }
+          const assist = assistFromPraxis(set.band_level)
+          if (assist) out.assist = assist
           for (const [column, field] of Object.entries(SET_FIELDS)) {
             if (set[column] == null) continue
             if (fields.includes(field)) out[field] = set[column]

@@ -2,6 +2,7 @@
 // Horários em ms aqui; a camada do Firestore converte para Timestamp. Cada função devolve uma sessão nova.
 import { clamp, cleanText, defaultsFor, newId, snapshotOf } from '../program/model.js'
 import { sessionTotals, summarizeSets } from './metrics.js'
+import { copyAssist } from './assist.js'
 import { fieldsFor, nextSet, prefillSets, targetOf } from './prefill.js'
 import { markRecords, withoutPr } from './records.js'
 
@@ -74,6 +75,7 @@ function cleanValue(field, value) {
 }
 
 // Série pronta para gravar: tipo válido, só os campos do registro, números no intervalo, nada undefined.
+// Elástico (`assist`) e altura (`height`) são opcionais e só vão com valor conhecido (assist.js).
 export function sanitizeSet(set, tracking) {
   const type = ['work', 'warmup', 'drop', 'failure'].includes(set.type) ? set.type : 'work'
   const clean = { type }
@@ -81,6 +83,7 @@ export function sanitizeSet(set, tracking) {
     const value = cleanValue(field, set[field])
     if (value != null) clean[field] = value
   }
+  copyAssist(set, clean)
   clean.done = Boolean(set.done)
   if (clean.done && typeof set.doneAt === 'number') clean.doneAt = set.doneAt
   if (clean.done && Array.isArray(set.pr) && set.pr.length) clean.pr = [...set.pr]

@@ -1,5 +1,6 @@
 // Números do treino em pt-BR (sem Firebase), testados em format.test.js.
 import { formatDistance, formatNumber, formatSeconds } from '../program/model.js'
+import { assistLabel, assistText } from './assist.js'
 
 const GROUPED = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const ONE_DECIMAL = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
@@ -48,11 +49,14 @@ export function setParts(set, tracking) {
   ]
 }
 
-// Uma linha só: "40 kg × 10", "12 reps", "45 s", "1,5 km em 8 min".
+// Uma linha só: "40 kg × 10", "12 reps", "45 s", "1,5 km em 8 min", "3 reps (médio + fino, cintura)".
+// Elástico e altura entre parênteses: nas listas as séries já são separadas por "·".
 export function formatSet(set, tracking) {
-  return setParts(set, tracking)
+  const values = setParts(set, tracking)
     .map((part, index) => `${index && part.joiner ? `${part.joiner} ` : ''}${part.value}${part.unit ? ` ${part.unit}` : ''}`)
     .join(' ')
+  const extra = assistText(set)
+  return extra ? `${values} (${extra})` : values
 }
 
 // Número gigante da última vez: a grandeza principal do registro.
@@ -82,17 +86,19 @@ export function formatPercent(pct) {
 
 // Recorde em texto: "45 kg", "11 reps com 40 kg", "56,3 kg", "1.520 kg", "1 min 15 s", "5,2 km".
 export function formatRecordValue(record) {
+  const band = assistLabel(record.assist)
   switch (record.kind) {
     case 'weight':
       return `${formatNumber(record.value)} kg`
     case 'reps':
+      if (band) return `${record.value} reps com elástico ${band}`
       return record.weightKg > 0 ? `${record.value} reps com ${formatNumber(record.weightKg)} kg` : `${record.value} reps`
     case 'e1rm':
       return `${ONE_DECIMAL.format(record.value)} kg`
     case 'volume':
       return formatVolume(record.value)
     case 'duration':
-      return formatSeconds(record.value)
+      return band ? `${formatSeconds(record.value)} com elástico ${band}` : formatSeconds(record.value)
     case 'distance':
       return formatDistance(record.value)
     default:
@@ -102,5 +108,6 @@ export function formatRecordValue(record) {
 
 export function formatRecordBefore(record) {
   if (!(record.before > 0)) return null
-  return formatRecordValue({ ...record, value: record.before })
+  // A marca de antes pode ter sido com outro elástico (o mesmo ou menos): só o número.
+  return formatRecordValue({ ...record, value: record.before, assist: null })
 }
