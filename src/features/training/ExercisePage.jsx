@@ -12,7 +12,8 @@ import { errorMessage } from '@/lib/errors'
 import { formatSeconds, playableVideo } from '@/lib/program/model'
 import { Scheme } from './display'
 import { ExerciseHistory } from './ExerciseHistory'
-import { useActiveProgram, useLibrary } from './queries'
+import { isAlternateProgram, workoutPath } from '@/lib/program/alternates'
+import { useActiveProgram, useLibrary, useProgram } from './queries'
 
 const TABS = [
   { id: 'como', label: 'Como fazer' },
@@ -115,11 +116,14 @@ export function ExercisePage() {
   const alunoId = params.get('aluno')
   const skillId = params.get('skill')
   const library = useLibrary()
-  const active = useActiveProgram(alunoId ?? user.uid, { enabled: Boolean(itemId) })
+  const alternateId = !alunoId && isAlternateProgram(params.get('alternativo')) ? params.get('alternativo') : null
+  const main = useActiveProgram(alunoId ?? user.uid, { enabled: Boolean(itemId) && !alternateId })
+  const alternate = useProgram(user.uid, alternateId, { enabled: Boolean(itemId) })
+  const active = alternateId ? alternate : main
 
   // Veio de uma progressão da árvore de skills: volta para a skill.
   let back = { to: '/treino/biblioteca', label: 'Biblioteca' }
-  if (dayId) back = { to: `/treino/dia/${dayId}${alunoId ? `?aluno=${alunoId}` : ''}`, label: 'Dia' }
+  if (dayId) back = { to: alternateId ? workoutPath('dia', { dayId, programId: alternateId }) : `/treino/dia/${dayId}${alunoId ? `?aluno=${alunoId}` : ''}`, label: 'Dia' }
   else if (skillId && /^[a-z0-9-]{1,48}$/.test(skillId)) back = { to: `/skills/${skillId}?aba=progressoes`, label: 'Skill' }
 
   const program = active.data

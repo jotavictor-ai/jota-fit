@@ -7,11 +7,12 @@ import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
+import { ALTERNATES_PATH, isAlternateProgram, workoutPath } from '@/lib/program/alternates'
 import { daySummary } from '@/lib/program/model'
 import { formatSet } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
 import { DayHero, ExerciseItemRow } from './display'
-import { useActiveProgram, useActiveSession, useExerciseStatsMany } from './queries'
+import { useActiveProgram, useActiveSession, useExerciseStatsMany, useProgram } from './queries'
 
 function lastLabel(stats, tracking) {
   const top = topSet(stats?.last?.sets)
@@ -25,8 +26,12 @@ export function DayPage() {
   // Personal vendo o treino de um aluno: ?aluno=<uid> (as regras exigem vínculo ativo).
   const alunoId = params.get('aluno')
   const owner = alunoId ?? user.uid
-  const back = alunoId ? { to: `/alunos/${alunoId}`, label: 'Aluno' } : { to: '/treino', label: 'Treino' }
-  const active = useActiveProgram(owner)
+  const alternateId = !alunoId && isAlternateProgram(params.get('alternativo')) ? params.get('alternativo') : null
+  let back = alunoId ? { to: `/alunos/${alunoId}`, label: 'Aluno' } : { to: '/treino', label: 'Treino' }
+  if (alternateId) back = { to: ALTERNATES_PATH, label: 'Treinos alternativos' }
+  const main = useActiveProgram(owner, { enabled: !alternateId })
+  const alternate = useProgram(owner, alternateId)
+  const active = alternateId ? alternate : main
   const day = active.data?.days?.find((item) => item.id === dayId)
   const exerciseIds = useMemo(() => (day?.items ?? []).map((item) => item.exerciseId), [day])
   // "última: 40 kg × 10" em cada linha: 1 leitura por exercício, do cache.
@@ -65,6 +70,8 @@ export function DayPage() {
 
   const summary = daySummary(day)
   const query = new URLSearchParams({ dia: day.id })
+  if (alternateId) query.set('alternativo', alternateId)
+  const sessionPath = workoutPath('sessao', { programId: program.id, dayId: day.id })
   if (alunoId) query.set('aluno', alunoId)
 
   return (
@@ -105,16 +112,16 @@ export function DayPage() {
               Editar este dia
             </Link>
           </Button>
-        ) : session.data?.dayId === day.id ? (
+        ) : session.data?.dayId === day.id && session.data?.programId === program.id ? (
           <Button asChild size="lg" className="h-14 w-full rounded-2xl text-base">
-            <Link to={`/treino/sessao/${day.id}`}>
+            <Link to={sessionPath}>
               <History />
               Continuar treino
             </Link>
           </Button>
         ) : (
           <Button asChild size="lg" className="h-14 w-full rounded-2xl text-base">
-            <Link to={`/treino/sessao/${day.id}`} state={day.items.length ? { start: true } : null}>
+            <Link to={sessionPath} state={day.items.length ? { start: true } : null}>
               <Play />
               Começar treino
             </Link>

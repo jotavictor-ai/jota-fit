@@ -5,11 +5,12 @@ import { useMyCoaches } from '@/features/students/queries'
 import { loadCatalog } from '@/lib/catalog/catalog'
 import { buildIndex } from '@/lib/catalog/search'
 import { listOwnExercises } from '@/lib/exercises'
-import { getActiveProgram, getProgram } from '@/lib/program/programs'
+import { getActiveProgram, getProgram, listAlternatePrograms } from '@/lib/program/programs'
 import { getActiveSession, getExerciseStats, getHistoryPage, getReportsStats, getSession, getTrainingStats } from '@/lib/training/store'
 
 export const trainingKeys = {
   catalog: ['catalog', 1],
+  alternates: (ownerUid) => ['alternatePrograms', ownerUid],
   active: (ownerUid) => ['program', ownerUid, 'active'],
   program: (ownerUid, programId) => ['program', ownerUid, programId],
   own: (uid) => ['ownExercises', uid],
@@ -44,6 +45,15 @@ export function useActiveProgram(ownerUid, { enabled = true } = {}) {
   return useQuery({
     queryKey: trainingKeys.active(ownerUid),
     queryFn: () => getActiveProgram(ownerUid),
+    enabled: Boolean(ownerUid) && enabled,
+    staleTime: PROGRAM_STALE,
+  })
+}
+
+export function useAlternatePrograms(ownerUid, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: trainingKeys.alternates(ownerUid),
+    queryFn: () => listAlternatePrograms(ownerUid),
     enabled: Boolean(ownerUid) && enabled,
     staleTime: PROGRAM_STALE,
   })

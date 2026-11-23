@@ -1,3 +1,4 @@
+import { workoutPath } from '@/lib/program/alternates'
 import { Link } from 'react-router'
 import { ChevronRight, CircleCheck, Dumbbell, Play, Plus } from 'lucide-react'
 import { BodyPair } from '@/components/BodyMap'
@@ -50,7 +51,7 @@ function ContinueCard({ session }) {
         </div>
       </div>
       <Button asChild size="lg" className="mt-5 h-14 w-full text-base">
-        <Link to={`/treino/sessao/${session.dayId}`}>
+        <Link to={workoutPath('sessao', session)}>
           <Play />
           Continuar treino
         </Link>

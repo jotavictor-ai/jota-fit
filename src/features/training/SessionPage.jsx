@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Play } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
@@ -11,6 +11,7 @@ import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
+import { ALTERNATES_PATH, isAlternateProgram, workoutPath } from '@/lib/program/alternates'
 import { daySummary } from '@/lib/program/model'
 import { isDateKey, localDateKey, relativeDay } from '@/lib/training/dates'
 import { sessionProgress } from '@/lib/training/flow'
@@ -18,7 +19,7 @@ import { createSession } from '@/lib/training/session'
 import { createSessionDoc, discardSession, getExerciseStatsMany, newSessionId } from '@/lib/training/store'
 import { settleWrite } from '@/lib/writes'
 import { DayStatsLine } from './display'
-import { trainingKeys, useActiveProgram, useActiveSession, useSession } from './queries'
+import { trainingKeys, useActiveProgram, useActiveSession, useProgram, useSession } from './queries'
 import { SessionView } from './session/SessionView'
 
 // Começar: lê os resumos dos exercícios (cache, em paralelo), monta a sessão já preenchida e grava.
@@ -47,13 +48,19 @@ function Frame({ back, children }) {
 // /treino/sessao/:dayId — sessão em andamento desse dia, ou começar (o "Começar treino" chega com state.start).
 export function SessionPage() {
   const { dayId } = useParams()
+  const [params] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const uid = user.uid
   const active = useActiveSession(uid)
-  const program = useActiveProgram(uid)
+  const requested = params.get('alternativo')
+  const current = active.data?.dayId === dayId ? active.data.programId : null
+  const alternateId = isAlternateProgram(requested) ? requested : isAlternateProgram(current) ? current : null
+  const main = useActiveProgram(uid, { enabled: !alternateId })
+  const alternate = useProgram(uid, alternateId)
+  const program = alternateId ? alternate : main
   const startedRef = useRef(false)
   // "Começar treino" chega com state.start (e state.retroDate no registro de outro dia).
   const wantsStart = Boolean(location.state?.start)
@@ -67,7 +74,7 @@ export function SessionPage() {
   // Tira o "começar" do histórico (recarregar ou voltar não abre outra sessão). Callback da chamada:
   // não roda se a pessoa voltou durante o "Preparando as séries".
   const { mutate } = start
-  const pathname = location.pathname
+  const pathname = location.pathname + location.search
   const begin = useCallback(
     (retroDate) => mutate(retroDate, { onSuccess: () => navigate(pathname, { replace: true, state: null }) }),
     [mutate, navigate, pathname],
@@ -77,7 +84,7 @@ export function SessionPage() {
   const session = active.data
   const ready = !active.isPending && !program.isPending
   // Sessão em andamento deste dia abre na hora, sem esperar o programa (ele só dá a observação e o vídeo).
-  const resumable = !active.isPending && session?.dayId === dayId
+  const resumable = !active.isPending && session?.dayId === dayId && (!alternateId || session?.programId === alternateId)
 
   useEffect(() => {
     if (!wantsStart || startedRef.current || !ready || session || !day?.items?.length) return
@@ -85,7 +92,7 @@ export function SessionPage() {
     begin(retroDate)
   }, [wantsStart, retroDate, ready, session, day, begin])
 
-  const back = { to: day ? `/treino/dia/${day.id}` : '/treino', label: day?.name ?? 'Treino' }
+  const back = { to: day ? workoutPath('dia', { programId: program.data.id, dayId }) : alternateId ? ALTERNATES_PATH : '/treino', label: day?.name ?? 'Treino' }
 
   if (resumable && !start.isPending) {
     return <SessionView key={session.id} uid={uid} initial={session} program={program.data} mode={session.retro ? 'retro' : 'live'} />
@@ -168,7 +175,7 @@ function OtherSessionRunning({ uid, session, day, back, onDiscarded }) {
       </p>
       <div className="mt-6 grid gap-3">
         <Button asChild size="lg" className="h-14 text-base">
-          <Link to={`/treino/sessao/${session.dayId}`}>
+          <Link to={workoutPath('sessao', session)}>
             <Play />
             Continuar {session.dayName}
           </Link>
@@ -194,7 +201,10 @@ export function SessionEditPage() {
   const { sessionId } = useParams()
   const { user } = useAuth()
   const query = useSession(user.uid, sessionId)
-  const program = useActiveProgram(user.uid)
+  const alternateId = isAlternateProgram(query.data?.programId) ? query.data.programId : null
+  const main = useActiveProgram(user.uid, { enabled: !alternateId })
+  const alternate = useProgram(user.uid, alternateId)
+  const program = alternateId ? alternate : main
   const back = { to: `/treino/resumo/${sessionId}`, label: 'Resumo' }
 
   if (query.isPending) {

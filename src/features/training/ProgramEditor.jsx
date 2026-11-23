@@ -137,7 +137,7 @@ function EditorRow({ items, index, onOpen, onMove }) {
 // Editor: rascunho local; "Salvar" grava o documento inteiro. Abrir a biblioteca empilha ?adicionar=<dia>
 // no histórico: o voltar do celular fecha o seletor sem sair do editor. `start`: o rascunho já com o exercício
 // de "Adicionar ao meu treino" ({ days, dayId, text }), ainda não salvo.
-export function ProgramEditor({ ownerUid, programId, isNew, initial, start = null, author, title, subtitle, back }) {
+export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate = false, readyToSave = false, start = null, author, title, subtitle, back }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
@@ -278,7 +278,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, start = nul
     setSaving(snapshot)
     setError(null)
     try {
-      const deactivate = creating ? await otherActiveIds(ownerUid, programId) : []
+      const deactivate = creating && !alternate ? await otherActiveIds(ownerUid, programId) : []
       const { clean, commit } = saveProgram({ ownerUid, programId, program: snapshot, isNew: creating, author, deactivate })
       createRef.current = false
       const result = await settleWrite(commit, {
@@ -288,18 +288,18 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, start = nul
           setBaseline(null)
           setStatus(null)
           setError(errorMessage(err))
-          queryClient.invalidateQueries({ queryKey: trainingKeys.active(ownerUid) })
+          queryClient.invalidateQueries({ queryKey: alternate ? trainingKeys.alternates(ownerUid) : trainingKeys.active(ownerUid) })
           if (!creating) queryClient.invalidateQueries({ queryKey: trainingKeys.program(ownerUid, programId) })
         },
       })
       // O programa salvo vai direto para o cache (a tela de edição abre sem reler); o ativo relê.
       const key = trainingKeys.program(ownerUid, programId)
       if (creating) {
-        queryClient.setQueryData(key, { id: programId, ...clean, active: true, createdBy: author.uid, createdByName: author.name })
+        queryClient.setQueryData(key, { id: programId, ...clean, active: !alternate, createdBy: author.uid, createdByName: author.name })
       } else {
         queryClient.setQueryData(key, (old) => (old ? { ...old, ...clean } : old))
       }
-      queryClient.invalidateQueries({ queryKey: trainingKeys.active(ownerUid) })
+      queryClient.invalidateQueries({ queryKey: alternate ? trainingKeys.alternates(ownerUid) : trainingKeys.active(ownerUid) })
       const saved = { name: clean.name, goal: clean.goal ?? '', days: clean.days }
       setBaseline(saved)
       // Quem editou durante a gravação mantém o que digitou.
@@ -309,6 +309,8 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, start = nul
         allowLeaveRef.current = true
         const query = new URLSearchParams(params)
         query.delete('adicionar')
+        query.delete('alternativo')
+        query.delete('modelo')
         if (day) query.set('dia', day.id)
         navigate(`/treino/editar/${programId}?${query}`, { replace: true, state: { saved: result } })
       }
@@ -548,7 +550,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, start = nul
           <p role="status" className={cn('min-w-0 flex-1 text-sm', statusKey === 'dirty' ? 'text-primary' : 'text-muted-foreground')}>
             {error ? <span className="text-destructive">{error}</span> : STATUS_TEXT[statusKey]}
           </p>
-          <Button onClick={save} disabled={Boolean(saving) || (!dirty && !error)} className="shrink-0">
+          <Button onClick={save} disabled={Boolean(saving) || (!dirty && !error && !(readyToSave && isNew && baseline === null))} className="shrink-0">
             {saving && <Spinner className="size-[18px] text-primary-foreground" />}
             Salvar
           </Button>

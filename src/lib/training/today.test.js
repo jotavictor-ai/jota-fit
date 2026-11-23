@@ -30,6 +30,13 @@ describe('rotação do treino de hoje', () => {
     expect(todayPlan({ program, stats: { lastSession: last('dA') }, activeSession, today: '2026-10-15' })).toEqual({ kind: 'continue', session: activeSession })
   })
 
+  test('alternativo mais recente não altera a rotação do principal', () => {
+    const lastSession = last('dAlt', { programId: 'alt_casa', date: '2026-10-15' })
+    const stats = { lastSession, programs: { p1: { lastCompleted: last('dB') } } }
+    expect(todayPlan({ program, stats, today: '2026-10-15' })).toMatchObject({ day: { id: 'dC' }, doneToday: lastSession })
+    expect(todayPlan({ program, stats: { lastSession, lastByDay: { dB: { date: '2026-10-14' } } }, today: '2026-10-15' }).day.id).toBe('dC')
+  })
+
   test('treinou hoje: mostra o próximo e o que foi feito', () => {
     const plan = todayPlan({ program, stats: { lastSession: last('dA', { date: '2026-10-15' }) }, activeSession: null, today: '2026-10-15' })
     expect(plan.kind).toBe('day')

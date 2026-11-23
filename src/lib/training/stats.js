@@ -1,6 +1,7 @@
 // Resumos gravados junto com a sessão (sem Firebase), testados em stats.test.js.
 // exerciseStats/{exerciseId}: última vez, melhores marcas e histórico curto (máx. 60 sessões).
 // stats/training: última sessão, semana ISO, sequência de semanas, calendário (máx. 12 meses) e recentes.
+import { isAlternateProgram } from '../program/alternates.js'
 import { assistFrontier, copyAssist, mergeFrontier } from './assist.js'
 import { addDays, isoWeekKey, monthKey } from './dates.js'
 import { summarizeSets } from './metrics.js'
@@ -363,13 +364,14 @@ function capPrograms(programs) {
 }
 
 function addProgramSession(programs, summary, programDays) {
-  if (!summary.programId || !summary.dayId) return programs ?? {}
+  if (!summary.programId || !summary.dayId || isAlternateProgram(summary.programId)) return programs ?? {}
   const prev = programs?.[summary.programId]
   const counts = { ...(prev?.counts ?? {}) }
   counts[summary.dayId] = (counts[summary.dayId] ?? 0) + 1
   const entry = {
     days: Number.isInteger(programDays) && programDays > 0 ? programDays : (prev?.days ?? null),
     counts,
+    lastCompleted: !prev?.lastCompleted || summary.date >= prev.lastCompleted.date ? lastSessionOf(summary) : prev.lastCompleted,
     since: prev?.since && prev.since < summary.date ? prev.since : summary.date,
     last: prev?.last && prev.last > summary.date ? prev.last : summary.date,
   }
@@ -390,11 +392,13 @@ function removeProgramSession(programs, removed, remaining) {
     delete next[removed.programId]
     return next
   }
-  const dates = remaining.filter((item) => item.programId === removed.programId).map((item) => item.date).sort()
+  const matching = remaining.filter((item) => item.programId === removed.programId)
+  const dates = matching.map((item) => item.date).sort()
   const complete = remaining.length < 60
   next[removed.programId] = {
     ...prev,
     counts,
+    ...(prev.lastCompleted?.id === removed.id ? { lastCompleted: matching[0] ? lastSessionOf(matching[0]) : null } : {}),
     since: prev.since === removed.date && dates.length && complete ? dates[0] : prev.since,
     last: prev.last === removed.date && dates.length ? dates.at(-1) : prev.last,
   }
@@ -420,7 +424,13 @@ export function applyToTrainingStats(prev, session, today, { programDays } = {})
   next.lastByDay = { ...(base.lastByDay ?? {}) }
   if (!previousOfDay || summary.date >= previousOfDay.date) next.lastByDay[summary.dayId] = byDayOf(summary)
   next.lastByDay = capByDay(next.lastByDay)
-  next.programs = addProgramSession(base.programs, summary, programDays)
+  const last = base.lastSession
+  const prior = base.programs?.[last?.programId]
+  const programs = isAlternateProgram(summary.programId) && prior && !isAlternateProgram(last.programId) &&
+    (!prior.lastCompleted || prior.lastCompleted.date <= last.date)
+    ? { ...base.programs, [last.programId]: { ...prior, lastCompleted: last } }
+    : base.programs
+  next.programs = addProgramSession(programs, summary, programDays)
   next.streakWeeks = streakWeeks(next.calendar, today)
   return next
 }
