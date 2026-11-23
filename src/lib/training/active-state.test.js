@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
-import { knownEmptyState, readActiveState } from './active-state.js'
+import { QueryClient } from '@tanstack/react-query'
+import { applyActiveRefresh, knownEmptyState, readActiveState } from './active-state.js'
 
 const offline = () => Object.assign(new Error('offline'), { code: 'unavailable' })
 const denied = () => Object.assign(new Error('denied'), { code: 'permission-denied' })
@@ -23,7 +24,7 @@ describe('certeza da sessão ativa', () => {
     const sources = { ...input(), fromCache: async () => session, fromServer: () => remote.promise, onServer }
     await expect(readActiveState(sources)).resolves.toBe(session)
     remote.resolve(null)
-    await vi.waitFor(() => expect(onServer).toHaveBeenCalledWith(null))
+    await vi.waitFor(() => expect(onServer).toHaveBeenCalledWith(null, session))
     expect(sources.writeKnownEmpty).toHaveBeenCalledWith(true)
   })
   test('cache vazio sem prova é desconhecido, nunca ausência', async () => {
@@ -36,8 +37,32 @@ describe('certeza da sessão ativa', () => {
       .rejects.toMatchObject({ code: 'unavailable' })
   })
   test('permissão negada não se torna ausência mesmo com prova anterior', async () => {
-    await expect(readActiveState({ ...input(), readKnownEmpty: () => true, fromServer: async () => { throw denied() } }))
+    const sources = input()
+    await expect(readActiveState({ ...sources, readKnownEmpty: () => true, fromServer: async () => { throw denied() } }))
       .rejects.toMatchObject({ code: 'permission-denied' })
+    expect(sources.writeKnownEmpty).toHaveBeenCalledWith(false)
+  })
+  test('resposta atrasada não ressuscita sessão encerrada nem descarta começo ou progresso local', async () => {
+    const queryClient = new QueryClient()
+    const key = ['session', 'owner', 'active']
+    const cached = { id: 's1', progress: 0 }
+    queryClient.setQueryData(key, { ...cached, progress: 1 })
+    expect(applyActiveRefresh(queryClient, key, null, cached)).toBe(false)
+    expect(queryClient.getQueryData(key)).toEqual({ id: 's1', progress: 1 })
+    queryClient.setQueryData(key, { id: 's2' })
+    expect(applyActiveRefresh(queryClient, key, null, cached)).toBe(false)
+    expect(queryClient.getQueryData(key)).toEqual({ id: 's2' })
+    queryClient.setQueryData(key, null)
+    expect(applyActiveRefresh(queryClient, key, cached, cached)).toBe(false)
+    expect(queryClient.getQueryData(key)).toBeNull()
+    queryClient.setQueryData(key, { ...cached })
+    expect(applyActiveRefresh(queryClient, key, null, cached)).toBe(true)
+    expect(queryClient.getQueryData(key)).toBeNull()
+    const onServer = vi.fn(() => false)
+    const sources = { ...input(), fromCache: async () => cached, fromServer: async () => null, onServer }
+    await expect(readActiveState(sources)).resolves.toBe(cached)
+    await vi.waitFor(() => expect(onServer).toHaveBeenCalledOnce())
+    expect(sources.writeKnownEmpty).not.toHaveBeenCalledWith(true)
   })
   test('ausência de servidor vira prova; sessão positiva limpa prova anterior', async () => {
     const sources = input()

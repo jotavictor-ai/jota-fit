@@ -6,6 +6,7 @@ import { loadCatalog } from '@/lib/catalog/catalog'
 import { buildIndex } from '@/lib/catalog/search'
 import { listOwnExercises } from '@/lib/exercises'
 import { getActiveProgram, getProgram, listAlternatePrograms } from '@/lib/program/programs'
+import { applyActiveRefresh } from '@/lib/training/active-state'
 import { getActiveSession, getExerciseStats, getHistoryPage, getReportsStats, getSession, getTrainingStats } from '@/lib/training/store'
 
 export const trainingKeys = {
@@ -107,7 +108,7 @@ export function useActiveSession(uid, { enabled = true } = {}) {
   const key = trainingKeys.activeSession(uid)
   return useQuery({
     queryKey: key,
-    queryFn: () => getActiveSession(uid, (fresh) => queryClient.setQueryData(key, fresh)),
+    queryFn: () => getActiveSession(uid, (fresh, basedOn) => applyActiveRefresh(queryClient, key, fresh, basedOn)),
     enabled: Boolean(uid) && enabled,
     staleTime: 30_000,
     refetchOnReconnect: 'always',
