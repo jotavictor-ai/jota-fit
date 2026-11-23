@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { workoutPath } from '@/lib/program/alternates'
 import { Link } from 'react-router'
 import { ChevronRight, CircleCheck, Dumbbell, Play, Plus } from 'lucide-react'
@@ -16,7 +17,8 @@ import { daySummary } from '@/lib/program/model'
 import { localDateKey } from '@/lib/training/dates'
 import { sessionProgress } from '@/lib/training/flow'
 import { formatClock } from '@/lib/training/format'
-import { todayPlan } from '@/lib/training/today'
+import { resolveTodayTraining } from '@/lib/training/today'
+import { markStartup } from '@/lib/startup-performance'
 import { firstName } from '@/lib/utils'
 import { RecentSessions, WeekStrip } from './WeekStrip'
 
@@ -154,19 +156,27 @@ export function TodayTraining({ between = null }) {
   const coaches = useHasCoach()
   const today = localDateKey()
 
+  const plan = resolveTodayTraining({ active, program, stats, today })
+  const actionable = plan.kind === 'continue' || (plan.kind === 'day' && plan.day.items?.length > 0)
+  useEffect(() => {
+    if (actionable) markStartup('today-training-action')
+  }, [actionable])
+
   let body
-  let title = 'Treino de hoje'
-  if (program.isPending || (stats.isPending && stats.fetchStatus !== 'idle')) body = <LoadingLine>Carregando seu treino</LoadingLine>
-  else if (program.isError) body = <ErrorBlock message={errorMessage(program.error)} onRetry={() => program.refetch()} />
-  else {
-    const plan = todayPlan({ program: program.data, stats: stats.data, activeSession: active.data, today })
-    if (plan.kind === 'continue') body = <ContinueCard session={plan.session} />
-    else if (plan.kind === 'none') body = <NoProgram coach={firstName(coaches.links[0]?.personalName)} />
-    else {
-      if (plan.doneToday) title = 'Próximo treino'
-      const others = program.data.days.filter((day) => day.id !== plan.day.id)
-      body = <NextDayCard day={plan.day} others={others} doneToday={plan.doneToday} />
-    }
+  const title = plan.kind === 'day' && plan.doneToday ? 'Próximo treino' : 'Treino de hoje'
+  if (plan.kind === 'continue') body = <ContinueCard session={plan.session} />
+  else if (plan.kind === 'loading-session') body = <LoadingLine>Verificando se há treino em andamento</LoadingLine>
+  else if (plan.kind === 'error-session') {
+    const message = plan.error?.code === 'unavailable'
+      ? 'Não deu para conferir se já tem um treino em andamento. Tente com sinal antes de começar outro.'
+      : errorMessage(plan.error)
+    body = <ErrorBlock message={message} onRetry={() => active.refetch()} />
+  } else if (plan.kind === 'loading-training') body = <LoadingLine>Carregando seu treino</LoadingLine>
+  else if (plan.kind === 'error-program') body = <ErrorBlock message={errorMessage(plan.error)} onRetry={() => program.refetch()} />
+  else if (plan.kind === 'none') body = <NoProgram coach={firstName(coaches.links[0]?.personalName)} />
+  else if (plan.kind === 'day') {
+    const others = program.data.days.filter((day) => day.id !== plan.day.id)
+    body = <NextDayCard day={plan.day} others={others} doneToday={plan.doneToday} />
   }
 
   const hasProgram = Boolean(program.data?.days?.length)
@@ -187,7 +197,7 @@ export function TodayTraining({ between = null }) {
           <RecentSessions recent={stats.data?.recent ?? []} today={today} />
         </>
       )}
-      {hasProgram && !active.data && <RetroButton program={program.data} className="w-full" />}
+      {hasProgram && active.isSuccess && active.data === null && <RetroButton program={program.data} className="w-full" />}
     </>
   )
 }

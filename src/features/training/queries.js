@@ -110,6 +110,7 @@ export function useActiveSession(uid, { enabled = true } = {}) {
     queryFn: () => getActiveSession(uid, (fresh) => queryClient.setQueryData(key, fresh)),
     enabled: Boolean(uid) && enabled,
     staleTime: 30_000,
+    refetchOnReconnect: 'always',
     retry: retryUnlessOffline,
   })
 }

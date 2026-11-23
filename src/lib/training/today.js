@@ -38,3 +38,14 @@ export function todayPlan({ program, stats, activeSession, today }) {
   const doneToday = last && last.date === today ? last : null
   return { kind: 'day', day, doneToday }
 }
+
+export function resolveTodayTraining({ active, program, stats, today }) {
+  if (active.data) return { kind: 'continue', session: active.data }
+  if (active.isError) return { kind: 'error-session', error: active.error }
+  if (!active.isSuccess || active.data !== null) return { kind: 'loading-session' }
+  if (program.isError) return { kind: 'error-program', error: program.error }
+  if (!program.isSuccess) return { kind: 'loading-training' }
+  if (!program.data?.days?.length) return { kind: 'none' }
+  if (stats.isPending && stats.fetchStatus !== 'idle') return { kind: 'loading-training' }
+  return todayPlan({ program: program.data, stats: stats.data, activeSession: null, today })
+}
