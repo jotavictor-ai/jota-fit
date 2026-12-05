@@ -40,9 +40,9 @@ Escadinhas do João mantidas na ordem dele. Entraram só degraus marcados `sourc
 | Horizontal | Remada inclinada, remada com pés elevados, arqueira, front lever grupado com remada, remada de um braço | Hoje o salto era da australiana direto para o front lever |
 | Mobilidade | Posterior (dobra, pike sentado, compressão), lateral (sapo, afastamento sentado, pancake, espacate lateral), ombro (parede) | Foco declarado do João; medido por tempo segurando a posição |
 
-**HSPU aberto (straddle): o que está confirmado e o que está pendente.**
+**HSPU aberto (straddle): definição do João.**
 - Confirmado (descrições do João de 11/11 e 23/11, repassadas pelo Alfred): o degrau é HSPU aberto **em déficit**. Ele cita a amplitude do step e um step mais alto na versão assistida. Nome, critério e loop dos nós 15 a 18 representam o déficit.
-- ⚠ **Pendente de confirmação do João:** como o elástico fica preso ao corpo (e onde se prende na barra). A leitura antiga deste doc ("pernas abertas dentro de um elástico preso na barra alta") era hipótese e não vale como definição. Resolve numa demonstração curta do João na próxima revisão da prévia. Até lá o executor não descreve a montagem em texto de tela nem em dica de execução, e a Athena não produz loop dos nós 15 a 17 (ver §5).
+- **Montagem (confirmada pelo João em áudio em 05/12/2026, registrada pela Íris na §6 do rascunho):** o exercício é feito na estrutura do agachamento, entre as duas barras verticais. Mãos no chão, um pouco atrás da linha das barras; sobe para a parada e apoia os pés abertos (straddle) nas duas barras. O elástico fica preso na cintura, embaixo da barriga. O step entra para aumentar a amplitude (déficit). Princípio dele: amplitude máxima com a carga aliviada pelo elástico, afinando o elástico (grosso, médio, fino) até sair no peso corporal. A leitura antiga deste doc (elástico preso na barra alta) está descartada. Variação rara, que ele trata como diferencial do método.
 
 ## 3. A árvore
 
@@ -68,9 +68,9 @@ Formato: `id` · nome na tela (comunidade) · nível 1 a 10 · pré-requisitos �
 | 12 | `hspu-parede-costas` | HSPU na parede, de costas | 6 | hspu-negativa-parede | 3 × 5 | J |
 | 13 | `hspu-parede-barriga` | HSPU na parede, de barriga | 7 | hspu-parede-costas, parada-parede-barriga | 3 × 3 | J |
 | 14 | `parada-livre` | Parada de mão livre | 6 | parada-parede-barriga, chute-parada | 10 s em 3 de 5 tentativas | J/A |
-| 15 | `hspu-straddle-elastico-grosso` | HSPU aberto em déficit com elástico grosso ⚠ | 7 | hspu-parede-barriga, parada-livre | 3 × 3 na amplitude do déficit (o app guarda o elástico) | J |
-| 16 | `hspu-straddle-elastico-medio` | HSPU aberto em déficit com elástico médio ⚠ | 7 | hspu-straddle-elastico-grosso | 3 × 3 na amplitude do déficit | J |
-| 17 | `hspu-straddle-elastico-fino` | HSPU aberto em déficit com elástico fino ⚠ | 8 | hspu-straddle-elastico-medio | 3 × 3 na amplitude do déficit | J |
+| 15 | `hspu-straddle-elastico-grosso` | HSPU aberto em déficit com elástico grosso | 7 | hspu-parede-barriga, parada-livre | 3 × 3 na amplitude do déficit (o app guarda o elástico) | J |
+| 16 | `hspu-straddle-elastico-medio` | HSPU aberto em déficit com elástico médio | 7 | hspu-straddle-elastico-grosso | 3 × 3 na amplitude do déficit | J |
+| 17 | `hspu-straddle-elastico-fino` | HSPU aberto em déficit com elástico fino | 8 | hspu-straddle-elastico-medio | 3 × 3 na amplitude do déficit | J |
 | 18 | `hspu-straddle` | HSPU aberto em déficit, sem elástico | 8 | hspu-straddle-elastico-fino | 1 × 3 na amplitude do déficit, série sem elástico | J |
 | 19 | `hspu-livre` | HSPU livre | 9 | hspu-straddle | 1 limpa, pernas juntas | J/A |
 | 20 | `parada-livre-30` | Parada livre de 30 s | 7 | parada-livre | 30 s | A |
@@ -81,7 +81,7 @@ Formato: `id` · nome na tela (comunidade) · nível 1 a 10 · pré-requisitos �
 
 Referências do João: parada livre consistente de 10 s com cerca de 6 meses (nó 14); HSPU com cerca de 9 meses (nó 19).
 
-⚠ Nós 15 a 17: montagem do elástico pendente de confirmação do João (ver §2). Ids, ordem e critério ficam; só o texto de execução e o loop esperam a demonstração. Na versão assistida o step é mais alto (relato do João); a altura exata do step não vira critério até ele mostrar.
+Nós 15 a 18: montagem definida pelo João (ver §2). Entre as barras verticais da estrutura do agachamento, mãos no chão um pouco atrás da linha das barras, pés abertos apoiados nas barras, elástico na cintura embaixo da barriga (nós 15 a 17) e step para o déficit. Na versão assistida o step é mais alto (relato do João); a altura exata do step não vira critério.
 
 #### Empurrar para frente (flexão, paralela, planche, maltesa, back lever)
 
@@ -272,7 +272,7 @@ Empurrar para cima 24 · Empurrar para frente 27 · Puxar na vertical 21 · Puxa
    - mesmo exercício de Pull com uma série com elástico e uma sem: aparecem distintas no registro da sessão, no histórico e no detalhe da skill; a série com elástico não conquista `barra-explosiva` nem `muscle-up`;
    - 3 reps de muscle up sem elástico e sem checklist técnico: `muscle-up-limpo` continua não conquistada (estado "aguardando confirmação técnica"); com o checklist confirmado, conquista;
    - série de HSPU aberto com elástico não conquista `hspu-straddle` (nó 18).
-10. **Pendente fora do código:** a montagem do elástico no HSPU aberto (nós 15 a 17) espera a demonstração do João na revisão da prévia. A fase pode ser construída antes; o texto de execução desses nós fica genérico ("HSPU aberto em déficit com elástico") até a confirmação, sem descrever onde o elástico se prende.
+10. **Montagem do HSPU aberto (definida pelo João em 05/12/2026):** o texto de execução e a dica dos nós 15 a 18 descrevem a montagem da §2: estrutura do agachamento, mãos no chão um pouco atrás das duas barras verticais, pés abertos apoiados nas barras, elástico preso na cintura embaixo da barriga (nós 15 a 17) e step para o déficit. Nada fica pendente fora do código para esses nós.
 
 Pronto quando: uma pessoa leiga abre o mapa, entende por onde começar em Push, Pull e Pernas, vê os chefões, testa uma skill que destravou por consequência, e o dia de Push dela começa pelo degrau atual do handstand e muda sozinho quando ela passa de fase.
 
@@ -280,4 +280,4 @@ Pronto quando: uma pessoa leiga abre o mapa, entende por onde começar em Push, 
 
 Loop curto por movimento (cerca de 110 movimentos únicos, porque vários degraus compartilham o mesmo gesto), a partir dos ids desta árvore. Ordem: primeiro as duas escadinhas do João (HSPU e muscle up, cerca de 30 loops) como piloto que o João valida; depois o resto por grupo.
 
-Storyboard do HSPU aberto: mostrar o **déficit** (mãos no step, cabeça descendo abaixo da linha das mãos, amplitude completa). O loop do nó 18 (sem elástico) entra no piloto. Os loops dos nós 15 a 17 (com elástico) só depois da demonstração do João de como o elástico se prende ao corpo; no storyboard esse quadro fica marcado "pendente de confirmação", sem desenhar a hipótese antiga como montagem. O João grava ele mesmo só se quiser, nos movimentos principais (muscle up, handstand), que viram também conteúdo do @jotav.fit.
+Storyboard do HSPU aberto (montagem definida pelo João, §2): estrutura do agachamento vista de lado; mãos no chão um pouco atrás da linha das duas barras verticais; subida para a parada com os pés abertos apoiados nas duas barras; elástico preso na cintura, embaixo da barriga (nós 15 a 17, com a espessura do nó: grosso, médio, fino); step aumentando a amplitude, com o **déficit** e a amplitude completa visíveis. O nó 18 é o mesmo quadro sem elástico. Os loops dos nós 15 a 18 entram no piloto. O João grava ele mesmo só se quiser, nos movimentos principais (muscle up, handstand), que viram também conteúdo do @jotav.fit.
