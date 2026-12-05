@@ -40,7 +40,9 @@ Escadinhas do João mantidas na ordem dele. Entraram só degraus marcados `sourc
 | Horizontal | Remada inclinada, remada com pés elevados, arqueira, front lever grupado com remada, remada de um braço | Hoje o salto era da australiana direto para o front lever |
 | Mobilidade | Posterior (dobra, pike sentado, compressão), lateral (sapo, afastamento sentado, pancake, espacate lateral), ombro (parede) | Foco declarado do João; medido por tempo segurando a posição |
 
-**Um ponto para o João só confirmar quando vir a tela:** "straddle na barra com elástico" foi lido como HSPU com as pernas abertas dentro de um elástico preso na barra alta (o elástico ajuda o equilíbrio e a subida), do grosso ao sem elástico. Se for outro movimento, troca só o texto do degrau.
+**HSPU aberto (straddle): o que está confirmado e o que está pendente.**
+- Confirmado (descrições do João de 11/11 e 23/11, repassadas pelo Alfred): o degrau é HSPU aberto **em déficit**. Ele cita a amplitude do step e um step mais alto na versão assistida. Nome, critério e loop dos nós 15 a 18 representam o déficit.
+- ⚠ **Pendente de confirmação do João:** como o elástico fica preso ao corpo (e onde se prende na barra). A leitura antiga deste doc ("pernas abertas dentro de um elástico preso na barra alta") era hipótese e não vale como definição. Resolve numa demonstração curta do João na próxima revisão da prévia. Até lá o executor não descreve a montagem em texto de tela nem em dica de execução, e a Athena não produz loop dos nós 15 a 17 (ver §5).
 
 ## 3. A árvore
 
@@ -66,10 +68,10 @@ Formato: `id` · nome na tela (comunidade) · nível 1 a 10 · pré-requisitos �
 | 12 | `hspu-parede-costas` | HSPU na parede, de costas | 6 | hspu-negativa-parede | 3 × 5 | J |
 | 13 | `hspu-parede-barriga` | HSPU na parede, de barriga | 7 | hspu-parede-costas, parada-parede-barriga | 3 × 3 | J |
 | 14 | `parada-livre` | Parada de mão livre | 6 | parada-parede-barriga, chute-parada | 10 s em 3 de 5 tentativas | J/A |
-| 15 | `hspu-straddle-elastico-grosso` | HSPU aberto com elástico grosso | 7 | hspu-parede-barriga, parada-livre | 3 × 3 | J |
-| 16 | `hspu-straddle-elastico-medio` | HSPU aberto com elástico médio | 7 | hspu-straddle-elastico-grosso | 3 × 3 | J |
-| 17 | `hspu-straddle-elastico-fino` | HSPU aberto com elástico fino | 8 | hspu-straddle-elastico-medio | 3 × 3 | J |
-| 18 | `hspu-straddle` | HSPU aberto sem elástico | 8 | hspu-straddle-elastico-fino | 1 × 3 | J |
+| 15 | `hspu-straddle-elastico-grosso` | HSPU aberto em déficit com elástico grosso ⚠ | 7 | hspu-parede-barriga, parada-livre | 3 × 3 na amplitude do déficit (o app guarda o elástico) | J |
+| 16 | `hspu-straddle-elastico-medio` | HSPU aberto em déficit com elástico médio ⚠ | 7 | hspu-straddle-elastico-grosso | 3 × 3 na amplitude do déficit | J |
+| 17 | `hspu-straddle-elastico-fino` | HSPU aberto em déficit com elástico fino ⚠ | 8 | hspu-straddle-elastico-medio | 3 × 3 na amplitude do déficit | J |
+| 18 | `hspu-straddle` | HSPU aberto em déficit, sem elástico | 8 | hspu-straddle-elastico-fino | 1 × 3 na amplitude do déficit, série sem elástico | J |
 | 19 | `hspu-livre` | HSPU livre | 9 | hspu-straddle | 1 limpa, pernas juntas | J/A |
 | 20 | `parada-livre-30` | Parada livre de 30 s | 7 | parada-livre | 30 s | A |
 | 21 | `press-handstand` | Subir para a parada sem chutar (press) | 8 | parada-livre-30, straddle-l, mob-compressao-pike | 1 limpa | A |
@@ -78,6 +80,8 @@ Formato: `id` · nome na tela (comunidade) · nível 1 a 10 · pré-requisitos �
 | ramo | `shoulder-stand` | Parada de ombro na paralela | 4 | paralela, parada-cabeca | 10 s | A |
 
 Referências do João: parada livre consistente de 10 s com cerca de 6 meses (nó 14); HSPU com cerca de 9 meses (nó 19).
+
+⚠ Nós 15 a 17: montagem do elástico pendente de confirmação do João (ver §2). Ids, ordem e critério ficam; só o texto de execução e o loop esperam a demonstração. Na versão assistida o step é mais alto (relato do João); a altura exata do step não vira critério até ele mostrar.
 
 #### Empurrar para frente (flexão, paralela, planche, maltesa, back lever)
 
@@ -134,7 +138,7 @@ Back lever: pegada por cima nos primeiros degraus; dica de carga lenta (tendão 
 | 13 | `transicao-pendulo` | Transição em pêndulo | 6 | peito-acima-barra | 3 × 3 passagens inclinando à frente (com elástico ou barra baixa vale) | J |
 | 14 | `muscle-up-negativo` | Descida do muscle up | 6 | dip-barra-reta | 3 × 3 descidas de 5 s pela transição | P |
 | 15 | `muscle-up` | Muscle up | 7 | transicao-pendulo, dip-barra-reta | 1 rep | J/A |
-| 16 | `muscle-up-limpo` | Muscle up limpo | 8 | muscle-up | 1 × 3 sem chute de perna, cotovelos subindo juntos | J |
+| 16 | `muscle-up-limpo` | Muscle up limpo | 8 | muscle-up | 1 × 3 sem elástico **e** checklist técnico confirmado (sem chute de perna, cotovelos passando juntos). Só a contagem não destrava | J |
 | 17 | `barra-l` | Barra em L | 5 | barra-10, l-sit | 1 × 5 | A |
 | 18 | `archer-barra` | Barra arqueira | 6 | barra-10 | 1 × 3 cada lado | A/J |
 | 19 | `barra-typewriter` | Barra máquina de escrever | 7 | archer-barra | 1 × 3 | A |
@@ -142,6 +146,8 @@ Back lever: pegada por cima nos primeiros degraus; dica de carga lenta (tendão 
 | 21 | `barra-um-braco` | Barra de um braço | 10 | barra-um-braco-assistida | 1 cada lado | A |
 
 Referências do João: primeiro muscle up com cerca de 3 meses (nó 15); muscle up limpo com cerca de 6 meses (nó 16). Regra do dia de Pull: sempre manter uma série de barra fixa, em qualquer degrau.
+
+Elástico no Pull: série com elástico e série sem elástico do mesmo exercício são registros distintos. Série com elástico conta para o degrau com elástico (`barra-explosiva-elastico`, e a transição assistida aceita em `transicao-pendulo`) e nunca para degrau sem elástico (`barra-explosiva`, `muscle-up`, `muscle-up-limpo`).
 
 #### Puxar na horizontal (remadas e front lever)
 
@@ -255,14 +261,23 @@ Empurrar para cima 24 · Empurrar para frente 27 · Puxar na vertical 21 · Puxa
 1. **Formato do catálogo** (`content/skills/*.yaml` → `public/catalog/skills.v1.json`, versão 2): trilha ganha `group` (`push`, `pull`, `legs`, `push-pull`, `transversal`) e `focus: true` na trilha que abre o dia (empurrar-cima, puxar-vertical). Skill ganha `boss`, `entry`, `foundation`, `consequence`, `variantOf`, `joaoRef` (texto), `source` (`joao`, `pesquisa`, `catalogo`) e `media` (`{ loop, poster }`, vazio até a Athena entregar). O build valida o grafo como hoje, aceita pré-requisito entre trilhas e recusa `variantOf` como pré-requisito de outro nó.
 2. **Mapa:** pílulas por grupo (Push, Pull, Pernas, Core e mobilidade), trilhas com nome de padrão, nó de chefão destacado e visível bloqueado desde o início, selos "Comece aqui" e "Fundamento", variante pendurada no nó principal.
 3. **Testar agora:** em skill bloqueada, registrar tentativa e, se passar no critério, conquistar (personal continua validando quando houver). Aviso de consequência nas skills marcadas.
+   - **Critério técnico além da contagem:** skill ganha `techCheck` (lista curta de itens de técnica). Com `techCheck`, bater as reps não conquista: a tentativa fica "aguardando confirmação técnica" até os itens serem confirmados um a um (pela pessoa no registro, ou pelo personal, que grava `validatedBy`). Primeira skill com `techCheck`: `muscle-up-limpo`. Vale no Testar agora e no caminho normal.
+   - **Elástico conta separado:** o critério lê `assist` da série (`57e5df8`). Degrau sem elástico só aceita série sem `assist`; degrau com elástico aceita a faixa dele. No registro da sessão, no histórico e no detalhe da skill, séries com e sem elástico aparecem distintas (rótulo do elástico na série), nunca somadas no mesmo número.
 4. **"Na experiência do João"** no detalhe da skill, com "cada corpo tem seu tempo".
 5. **Dia de treino começa pelo degrau:** dia do programa ganha `split` (`push`, `pull`, `legs`). Botão "Começar pelo degrau" põe no topo do dia um bloco ligado à trilha de foco (empurrar-cima no Push, puxar-vertical no Pull, escolha livre em Pernas), resolvido na hora da sessão para o degrau atual: conquistou, o próximo dia já começa pelo exercício seguinte. Core entra no fim do Push e do Pull. No Pull, a série de barra fixa fica sempre.
 6. **Exercícios novos no catálogo de exercícios** para os degraus que não existem lá (pike com mãos no alto, pike com elástico, pike com pés elevados, descida de HSPU, HSPU aberto com elástico, balanço na barra, balanço com impulso, transição em pêndulo, descida do muscle up, inclinação maltesa, remadas inclinada/pés elevados/arqueira/um braço, bandeira agarrada e descida, nórdica inversa e variações, flexão deslizante, alongamentos de mobilidade). O elástico de cada série já existe (`57e5df8`) e cobre os degraus com elástico.
 7. **Mídia:** `media.loop` aponta para `public/media/skills/<id>.mp4` (loop curto, mudo, leve) servido pelo Hosting; sem loop, cai no mapa muscular atual.
 8. **Progresso:** reconferir que `users/*/skills/progress` está vazio antes de publicar; se houver dado, mapear ids antigos para novos antes do deploy.
+9. **Testes obrigatórios com dados fictícios** (seed do emulador, `demo-jotafit`), além dos atuais:
+   - mesmo exercício de Pull com uma série com elástico e uma sem: aparecem distintas no registro da sessão, no histórico e no detalhe da skill; a série com elástico não conquista `barra-explosiva` nem `muscle-up`;
+   - 3 reps de muscle up sem elástico e sem checklist técnico: `muscle-up-limpo` continua não conquistada (estado "aguardando confirmação técnica"); com o checklist confirmado, conquista;
+   - série de HSPU aberto com elástico não conquista `hspu-straddle` (nó 18).
+10. **Pendente fora do código:** a montagem do elástico no HSPU aberto (nós 15 a 17) espera a demonstração do João na revisão da prévia. A fase pode ser construída antes; o texto de execução desses nós fica genérico ("HSPU aberto em déficit com elástico") até a confirmação, sem descrever onde o elástico se prende.
 
 Pronto quando: uma pessoa leiga abre o mapa, entende por onde começar em Push, Pull e Pernas, vê os chefões, testa uma skill que destravou por consequência, e o dia de Push dela começa pelo degrau atual do handstand e muda sozinho quando ela passa de fase.
 
 ## 5. Mídia (Athena, aprovado com gasto de crédito)
 
-Loop curto por movimento (cerca de 110 movimentos únicos, porque vários degraus compartilham o mesmo gesto), a partir dos ids desta árvore. Ordem: primeiro as duas escadinhas do João (HSPU e muscle up, cerca de 30 loops) como piloto que o João valida; depois o resto por grupo. O João grava ele mesmo só se quiser, nos movimentos principais (muscle up, handstand), que viram também conteúdo do @jotav.fit.
+Loop curto por movimento (cerca de 110 movimentos únicos, porque vários degraus compartilham o mesmo gesto), a partir dos ids desta árvore. Ordem: primeiro as duas escadinhas do João (HSPU e muscle up, cerca de 30 loops) como piloto que o João valida; depois o resto por grupo.
+
+Storyboard do HSPU aberto: mostrar o **déficit** (mãos no step, cabeça descendo abaixo da linha das mãos, amplitude completa). O loop do nó 18 (sem elástico) entra no piloto. Os loops dos nós 15 a 17 (com elástico) só depois da demonstração do João de como o elástico se prende ao corpo; no storyboard esse quadro fica marcado "pendente de confirmação", sem desenhar a hipótese antiga como montagem. O João grava ele mesmo só se quiser, nos movimentos principais (muscle up, handstand), que viram também conteúdo do @jotav.fit.
