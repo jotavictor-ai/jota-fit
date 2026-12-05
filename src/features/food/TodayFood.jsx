@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ChevronRight, Plus, Scale } from 'lucide-react'
-import { ErrorLine } from '@/components/Feedback'
+import { ErrorBlock, ErrorLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { emptyDay, itemsOf } from '@/lib/food/day'
@@ -11,9 +11,20 @@ import { formatKgValue, formatRate } from '@/lib/food/weight'
 import { shortDay } from '@/lib/training/dates'
 import { useDayActions, useWeightActions } from './actions'
 import { DaySummaryCompact } from './DaySummary'
+import { todayFoodReadState } from './today-food-state'
 import { useBodyStats, useFoodDay, useNutritionProfile } from './queries'
 import { foodErrorMessage, useToday } from './shared'
 import { WeightSheet } from './WeightSheet'
+
+function ReadStatus({ query, state, unavailable, cached }) {
+  if (state === 'unavailable') {
+    return <ErrorBlock message={query.isError ? foodErrorMessage(query.error) : unavailable} onRetry={() => query.refetch()} />
+  }
+  if (state === 'cached') {
+    return <ErrorBlock message={cached} onRetry={() => query.refetch()} />
+  }
+  return null
+}
 
 // Hoje: dieta do dia (anel de kcal + P/C/G, abre a Comida), água com +250 ml e peso com 1 toque.
 export function TodayFood() {
@@ -28,10 +39,14 @@ export function TodayFood() {
   const [weighing, setWeighing] = useState(false)
   const [error, setError] = useState(null)
 
-  const current = day.data ?? emptyDay(today)
-  const totals = sumTotals(itemsOf(current))
+  const dayState = todayFoodReadState(day)
+  const profileState = todayFoodReadState(profile)
+  const bodyState = todayFoodReadState(body)
+  const current = dayState === 'ready' || dayState === 'cached' ? day.data ?? emptyDay(today) : null
+  const totals = current ? sumTotals(itemsOf(current)) : null
   const goal = goalOf(profile.data)
   const last = body.data?.last ?? null
+  const weightText = bodyState === 'loading' ? 'Carregando peso…' : bodyState === 'unavailable' ? 'Peso indisponível' : 'Sem registro'
   const rate = formatRate(body.data?.weeklyRateKg)
 
   return (
@@ -46,22 +61,34 @@ export function TodayFood() {
       </div>
 
       <Link to="/comida" aria-label="Dieta de hoje: abrir a Nutrição" className="jf-surface jf-press block rounded-3xl p-5 hover:bg-card-raised">
-        <DaySummaryCompact totals={totals} goal={goal} />
+        {totals ? (
+          <DaySummaryCompact totals={totals} goal={goal} />
+        ) : (
+          <p className="text-sm text-muted-foreground" role={dayState === 'loading' ? 'status' : undefined}>
+            {dayState === 'loading' ? 'Carregando alimentação…' : 'Totais do dia indisponíveis'}
+          </p>
+        )}
         <p className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3 text-[14px] text-muted-foreground">
-          {goal ? `Meta de ${new Intl.NumberFormat('pt-BR').format(goal.kcal)} kcal` : profile.isError ? 'Meta indisponível sem internet' : 'Sem meta definida'}
+          {goal
+            ? `Meta de ${new Intl.NumberFormat('pt-BR').format(goal.kcal)} kcal`
+            : profileState === 'loading'
+              ? 'Carregando meta…'
+              : profileState === 'unavailable' ? 'Meta indisponível' : 'Sem meta definida'}
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
             Lançar comida
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
           </span>
         </p>
       </Link>
+      <ReadStatus query={day} state={dayState} unavailable="Não há uma cópia completa do dia neste aparelho. Você ainda pode registrar." cached="Exibindo o último total disponível. Não consegui atualizar o dia." />
+      <ReadStatus query={profile} state={profileState} unavailable="Não consegui carregar a meta." cached="Exibindo a última meta disponível. Não consegui atualizá-la." />
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <div className="jf-surface flex flex-col rounded-3xl p-4">
           <p className="text-[14px] font-semibold">Água</p>
           <p className="mt-2 text-[13px] text-muted-foreground" aria-live="polite">
-            <span className="jf-num text-[1.75rem] leading-none text-foreground">{formatMl(current.waterMl)}</span>
-            {goal?.waterMl ? ` / ${formatMl(goal.waterMl)}` : ''} ml
+            <span className="jf-num text-[1.75rem] leading-none text-foreground">{current ? formatMl(current.waterMl) : '—'}</span>
+            {current && goal?.waterMl ? ` / ${formatMl(goal.waterMl)}` : ''} ml
           </p>
           <Button
             className="mt-3 h-12 w-full"
@@ -88,10 +115,12 @@ export function TodayFood() {
                   <span className="jf-num text-[1.75rem] leading-none text-foreground">{formatKgValue(last.weightKg)}</span> kg
                 </>
               ) : (
-                <span className="text-[15px]">Sem registro</span>
+                <span className="text-[15px]">{weightText}</span>
               )}
             </span>
-            <span className="mt-1 block truncate text-[12px] text-muted-foreground">{last ? (rate ?? shortDay(last.date, today)) : 'Registre o primeiro'}</span>
+            {(last || bodyState === 'ready') && (
+              <span className="mt-1 block truncate text-[12px] text-muted-foreground">{last ? (rate ?? shortDay(last.date, today)) : 'Registre o primeiro'}</span>
+            )}
           </Link>
           <Button variant="secondary" className="mt-auto h-12 w-full" onClick={() => setWeighing(true)}>
             <Scale />
@@ -99,6 +128,7 @@ export function TodayFood() {
           </Button>
         </div>
       </div>
+      <ReadStatus query={body} state={bodyState} unavailable="Não consegui carregar o peso." cached="Exibindo o último peso disponível. Não consegui atualizá-lo." />
       {error && (
         <div className="mt-2">
           <ErrorLine>{error}</ErrorLine>

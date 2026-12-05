@@ -22,6 +22,7 @@ import { db } from '@/lib/firebase'
 import { toMillis } from '@/lib/invite-model'
 import { serverOrCache as raceServer, readCacheFirst, unavailableError as unavailable } from '@/lib/reads'
 import { sanitizeExercises } from './session'
+import { knownEmptyState, readActiveState } from './active-state'
 
 // Treino registrado no Firestore: users/{uid}/sessions, exerciseStats, stats/training e stats/reports.
 // Mostrar: o que o aparelho já tem, na hora (a academia nem sempre tem sinal); em paralelo, o servidor
@@ -167,28 +168,14 @@ export async function getSession(uid, id, onServer) {
 export async function getActiveSession(uid, onServer) {
   const active = query(sessionsOf(uid), where('status', '==', 'active'), limit(1))
   const pick = (snap) => (snap.empty ? null : fromSessionSnap(snap.docs[0]))
-  let cached
-  try {
-    cached = pick(await getDocsFromCache(active))
-  } catch {
-    cached = null
-  }
-  if (cached) {
-    if (onServer) {
-      getDocs(active)
-        .then((snap) => {
-          if (!snap.metadata.fromCache) onServer(pick(snap))
-        })
-        .catch(() => {})
-    }
-    return cached
-  }
-  return pick(
-    await raceServer(
-      () => getDocs(active),
-      () => getDocsFromCache(active),
-    ),
-  )
+  const knownEmpty = knownEmptyState(uid)
+  return readActiveState({
+    fromCache: async () => pick(await getDocsFromCache(active)),
+    fromServer: async () => pick(await getDocsFromServer(active)),
+    readKnownEmpty: knownEmpty.read,
+    writeKnownEmpty: knownEmpty.write,
+    onServer,
+  })
 }
 
 const byNewest = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.finishedAt ?? 0) - (a.finishedAt ?? 0))
@@ -229,6 +216,7 @@ export async function getRecalcContext(uid, removed) {
 // ---------- gravação ----------
 
 export function createSessionDoc(uid, id, session) {
+  if (session.status === 'active') knownEmptyState(uid).write(false)
   return setDoc(sessionRef(uid, id), { ...sessionDoc(session), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
 }
 

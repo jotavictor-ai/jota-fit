@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router'
 import { CalendarCheck2, Dumbbell, Route, UserRound, Users, UtensilsCrossed } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
@@ -5,6 +6,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { usePendingRepair } from '@/features/training/usePendingRepair'
 import { cn } from '@/lib/utils'
+import { markStartup } from '@/lib/startup-performance'
 
 // Skills (fase 11) entre Treino e Nutrição. Personal ganha Alunos como 6º item: o painel e as validações ficam a um
 // toque, e quem é só aluno vê os mesmos 5 de sempre. 6 itens em 390 px ainda dão ~55 px de largura cada.
@@ -62,6 +64,7 @@ function BottomNav({ isPersonal }) {
 export function AppShell() {
   const { user, profile, role } = useAuth()
   usePendingRepair(user?.uid)
+  useEffect(() => markStartup('shell-ready'), [])
   // Tela de foco (dia, exercício, editor): some a navegação, a ação fica fixa no pé.
   // Imersiva (sessão de treino): some também o cabeçalho; a tela tem o próprio topo.
   const matches = useMatches()

@@ -31,10 +31,10 @@ export function TodayPage() {
       <PageHeader title={name ? `${greeting()}, ${name}` : greeting()} subtitle={todayLabel()} />
       {flash && <Notice onClose={() => setFlash(null)}>{flash}</Notice>}
       <FirstArrival key={user.uid} uid={user.uid} />
-      <IntakeCard uid={user.uid} coachName={firstName(coach?.personalName)} />
       <TodayTraining
         between={
           <>
+            <IntakeCard uid={user.uid} coachName={firstName(coach?.personalName)} />
             <TodaySkills />
             <TodayFood />
             <TodaySupplements />

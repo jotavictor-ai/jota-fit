@@ -79,7 +79,7 @@ describe('recálculo dos resumos', () => {
     expect(rebuilt.training).toEqual(app.training)
     expect(rebuilt.reports).toEqual(app.reports)
     expect(rebuilt.nutrition).toEqual(app.nutrition)
-    expect(rebuilt.training.programs.p1).toEqual({ days: 3, counts: { dA: 2, dB: 1, dC: 1 }, since: '2026-09-28', last: '2026-10-08' })
+    expect(rebuilt.training.programs.p1).toMatchObject({ days: 3, counts: { dA: 2, dB: 1, dC: 1 }, since: '2026-09-28', last: '2026-10-08', lastCompleted: { dayId: 'dA' } })
   })
 
   test('idempotente: com os resumos já iguais, nada a gravar', () => {

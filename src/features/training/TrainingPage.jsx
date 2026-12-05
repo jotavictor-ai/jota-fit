@@ -1,9 +1,11 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ChartColumnIncreasing, History, Library, PencilLine, Play, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { ALTERNATES_PATH, workoutPath } from '@/lib/program/alternates'
+import { AlternatesPanel } from './AlternatesPanel'
 import { errorMessage } from '@/lib/errors'
 import { firstName, plural } from '@/lib/utils'
 import { DayCard } from './display'
@@ -69,17 +71,40 @@ function EmptyProgram({ coachName }) {
   )
 }
 
+function TrainingTabs({ alternate = false }) {
+  const style = 'jf-press inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold'
+  const current = ' bg-primary text-primary-foreground'
+  return <nav aria-label="Seções de treino" className="mb-5 flex flex-wrap gap-2">
+    <Link to="/treino" aria-current={alternate ? undefined : 'page'} className={style + (alternate ? '' : current)}>Programa principal</Link>
+    <Link to={ALTERNATES_PATH} aria-current={alternate ? 'page' : undefined} className={style + (alternate ? current : '')}>Treinos alternativos</Link>
+  </nav>
+}
+
+function RunningWorkout({ session }) {
+  if (!session) return null
+  return <Link to={workoutPath('sessao', session)} className="jf-press mb-4 flex min-h-14 items-center gap-3 rounded-2xl bg-primary px-4 py-3 font-semibold text-primary-foreground">
+    <Play className="size-5 shrink-0" aria-hidden="true" />
+    <span className="min-w-0 flex-1 truncate">{session.dayName} em andamento</span>
+    <span className="shrink-0">Continuar</span>
+  </Link>
+}
+
 export function TrainingPage() {
   const { user } = useAuth()
   const uid = user.uid
-  const active = useActiveProgram(uid)
+  const [params] = useSearchParams()
+  const alternate = params.get('aba') === 'alternativos'
+  const active = useActiveProgram(uid, { enabled: !alternate })
   const coaches = useHasCoach()
   const running = useActiveSession(uid)
+
+  if (alternate) return <><PageHeader title="Treino" /><TrainingTabs alternate /><RunningWorkout session={running.data} /><AlternatesPanel uid={uid} session={running.data} /></>
 
   if (active.isPending || (coaches.isPending && !active.data)) {
     return (
       <>
         <PageHeader title="Treino" />
+        <TrainingTabs />
         <LoadingLine>Carregando seu treino</LoadingLine>
       </>
     )
@@ -89,6 +114,7 @@ export function TrainingPage() {
     return (
       <>
         <PageHeader title="Treino" />
+        <TrainingTabs />
         <ErrorBlock message={errorMessage(active.error)} onRetry={() => active.refetch()} />
       </>
     )
@@ -101,6 +127,8 @@ export function TrainingPage() {
     return (
       <>
         <PageHeader title="Treino" subtitle="Sua semana de treino, dia por dia." />
+        <TrainingTabs />
+        <RunningWorkout session={running.data} />
         <EmptyProgram coachName={activeCoach?.personalName} />
       </>
     )
@@ -143,16 +171,8 @@ export function TrainingPage() {
         </div>
       </header>
 
-      {running.data && (
-        <Link
-          to={`/treino/sessao/${running.data.dayId}`}
-          className="jf-press mb-4 flex min-h-14 items-center gap-3 rounded-2xl bg-primary px-4 py-3 font-semibold text-primary-foreground"
-        >
-          <Play className="size-5 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">{running.data.dayName} em andamento</span>
-          <span className="shrink-0">Continuar</span>
-        </Link>
-      )}
+      <TrainingTabs />
+      <RunningWorkout session={running.data} />
 
       {days.length === 0 ? (
         <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">Esse programa ainda não tem dias.</p>

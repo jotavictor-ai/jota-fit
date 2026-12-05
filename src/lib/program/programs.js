@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  documentId,
   getDoc,
   getDocFromCache,
   getDocs,
@@ -13,6 +14,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { serverOrCache } from '@/lib/reads'
+import { ALTERNATE_PREFIX, isAlternateProgram } from './alternates'
 import { pickActive, sanitizeProgram } from './model'
 
 // Programas em users/{dono}/programs: um documento por programa (dias e itens dentro).
@@ -46,6 +48,15 @@ export async function getActiveProgram(ownerUid) {
   return pickActive(snap.docs.map(withId))
 }
 
+export async function listAlternatePrograms(ownerUid) {
+  const alternate = query(programsOf(ownerUid),
+    where(documentId(), '>=', ALTERNATE_PREFIX),
+    where(documentId(), '<', 'alt`'))
+  const snap = await serverOrCache(() => getDocs(alternate), () => getDocsFromCache(alternate))
+  return snap.docs.map(withId).filter((program) => isAlternateProgram(program.id) && !program.active)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+}
+
 export async function getProgram(ownerUid, programId) {
   const ref = programRef(ownerUid, programId)
   const snap = await serverOrCache(
@@ -72,13 +83,14 @@ export async function otherActiveIds(ownerUid, programId) {
 // Editar: só o conteúdo (createdBy e createdAt ficam como estão, mesmo com a criação ainda na fila offline).
 // Offline, o Firestore guarda na fila e o cache local já mostra o programa salvo.
 export function saveProgram({ ownerUid, programId, program, isNew, author, deactivate = [] }) {
+  const alternate = isAlternateProgram(programId)
   const clean = sanitizeProgram(program)
   const ref = programRef(ownerUid, programId)
   const content = { name: clean.name, goal: clean.goal, days: clean.days, videoUrls: clean.videoUrls, updatedAt: serverTimestamp() }
   const batch = writeBatch(db)
   if (isNew) {
-    batch.set(ref, { ...content, active: true, createdBy: author.uid, createdByName: author.name, createdAt: serverTimestamp() })
-    for (const id of deactivate) {
+    batch.set(ref, { ...content, active: !alternate, createdBy: author.uid, createdByName: author.name, createdAt: serverTimestamp() })
+    for (const id of alternate ? [] : deactivate) {
       batch.update(programRef(ownerUid, id), { active: false, updatedAt: serverTimestamp() })
     }
   } else {

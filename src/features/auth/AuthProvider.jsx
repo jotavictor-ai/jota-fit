@@ -1,19 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { onIdTokenChanged } from 'firebase/auth'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { auth } from '@/lib/firebase'
 import { ensureProfile } from '@/lib/profile'
 import { resolveRole } from '@/lib/profile-model'
+import { markStartup } from '@/lib/startup-performance'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient()
   const [state, setState] = useState({ status: 'loading', user: null, claimRole: null })
 
   useEffect(() => {
     // onIdTokenChanged cobre login, logout e renovação do token (claim nova de papel).
     return onIdTokenChanged(auth, async (user) => {
       if (!user) {
+        markStartup('auth-known')
         setState({ status: 'signedOut', user: null, claimRole: null })
         return
       }
@@ -24,13 +27,17 @@ export function AuthProvider({ children }) {
       } catch {
         // offline: segue sem a claim, o documento do perfil cobre a exibição
       }
+      markStartup('auth-known')
       setState({ status: 'signedIn', user, claimRole })
     })
   }, [])
 
   const profileQuery = useQuery({
     queryKey: ['profile', state.user?.uid],
-    queryFn: () => ensureProfile(state.user),
+    queryFn: () => ensureProfile(state.user, (fresh, uid, cached) => {
+      if (auth.currentUser?.uid !== uid) return
+      queryClient.setQueryData(['profile', uid], (current) => (current === cached ? fresh : current))
+    }),
     enabled: state.status === 'signedIn',
     staleTime: Infinity,
     retry: 1,

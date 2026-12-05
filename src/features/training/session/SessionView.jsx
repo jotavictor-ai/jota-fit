@@ -8,6 +8,7 @@ import { ErrorLine } from '@/components/Feedback'
 import { Sheet } from '@/components/Sheet'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
+import { workoutPath } from '@/lib/program/alternates'
 import { blockAt, playableVideo } from '@/lib/program/model'
 import { formatShortDate, localDateKey, relativeDay } from '@/lib/training/dates'
 import { firstPendingSet, sessionProgress } from '@/lib/training/flow'
@@ -187,7 +188,7 @@ export function SessionView({ uid, initial, program, mode }) {
       await settleWrite(discardSession(uid, session.id), { ms: 1200 })
       controller.stopWriting()
       queryClient.setQueryData(trainingKeys.activeSession(uid), null)
-      navigate(`/treino/dia/${session.dayId}`, { replace: true })
+      navigate(workoutPath('dia', session), { replace: true })
     } catch (err) {
       setActionError(errorMessage(err))
     }

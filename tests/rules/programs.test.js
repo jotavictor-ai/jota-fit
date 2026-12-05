@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import {
   collection,
   deleteDoc,
+  documentId,
   doc,
   getDoc,
   getDocs,
@@ -110,6 +111,19 @@ describe('programs: aluno', () => {
     const active = query(collection(db, 'users', ANA, 'programs'), where('active', '==', true), limit(1))
     await assertSucceeds(getDocs(active))
     await assertSucceeds(getDoc(programRef(db, ANA, 'p1')))
+  })
+
+  test('dono cria e edita um alternativo inativo, sem trocar o programa principal', async () => {
+    const db = aluno(env, BETO)
+    const ref = programRef(db, BETO, 'alt_superiores_completo')
+    await assertSucceeds(setDoc(ref, newProgram(BETO, { name: 'Superiores completo', active: false })))
+    await assertSucceeds(updateDoc(ref, { name: 'Superiores', updatedAt: serverTimestamp() }))
+    const programs = collection(db, 'users', BETO, 'programs')
+    const alternates = query(programs, where(documentId(), '>=', 'alt_'), where(documentId(), '<', 'alt`'))
+    expect((await assertSucceeds(getDocs(alternates))).docs.map(doc => doc.id)).toEqual(['alt_superiores_completo'])
+    expect((await assertSucceeds(getDocs(query(programs, where('active', '==', true))))).docs.map(doc => doc.id)).toEqual(['b1'])
+    await assertFails(setDoc(ref, newProgram(BETO, { name: 'Segunda criação', active: false })))
+    await assertFails(getDoc(programRef(aluno(env, ANA), BETO, 'alt_superiores_completo')))
   })
 
   test('aluno não edita nem apaga programa montado pelo personal', async () => {

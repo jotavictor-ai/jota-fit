@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { StatusScreen } from '@/components/StatusScreen'
+import { AppOpening } from '@/components/AppOpening'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { entryRedirect } from '@/lib/intake/model'
@@ -10,7 +11,7 @@ export function RequireAuth() {
   const { status, profile, profileStatus, profileError, refetchProfile } = useAuth()
   const location = useLocation()
 
-  if (status === 'loading') return <StatusScreen loading />
+  if (status === 'loading') return <AppOpening />
   const here = location.pathname + location.search
   // ?next= (e não só state) para o destino sobreviver ao redirect do Google.
   if (status === 'signedOut') {
@@ -26,7 +27,7 @@ export function RequireAuth() {
       />
     )
   }
-  if (!profile) return <StatusScreen loading title="Abrindo seu perfil" />
+  if (!profile) return <AppOpening profile />
   const redirect = entryRedirect(profile, location.pathname)
   if (redirect) return <Navigate to={redirect} replace state={{ from: here }} />
 

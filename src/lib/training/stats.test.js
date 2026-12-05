@@ -304,12 +304,23 @@ describe('programs (ciclos do programa e dias do painel)', () => {
     let stats = applyToTrainingStats(null, day('2026-09-21', 'dA'), TODAY, { programDays: 3 })
     stats = applyToTrainingStats(stats, day('2026-09-23', 'dB'), TODAY)
     stats = applyToTrainingStats(stats, day('2026-09-25', 'dA'), TODAY, { programDays: 3 })
-    expect(stats.programs).toEqual({ p1: { days: 3, counts: { dA: 2, dB: 1 }, since: '2026-09-21', last: '2026-09-25' } })
+    expect(stats.programs.p1).toMatchObject({ days: 3, counts: { dA: 2, dB: 1 }, since: '2026-09-21', last: '2026-09-25', lastCompleted: { dayId: 'dA' } })
     // Retroativa mais antiga: começo volta; outro programa entra separado e sem dias conhecidos.
     stats = applyToTrainingStats(stats, day('2026-09-20', 'dC'), TODAY)
     stats = applyToTrainingStats(stats, day('2026-10-01', 'x1', { programId: 'p2' }), TODAY)
     expect(stats.programs.p1).toMatchObject({ counts: { dA: 2, dB: 1, dC: 1 }, since: '2026-09-20' })
-    expect(stats.programs.p2).toEqual({ days: null, counts: { x1: 1 }, since: '2026-10-01', last: '2026-10-01' })
+    expect(stats.programs.p2).toMatchObject({ days: null, counts: { x1: 1 }, since: '2026-10-01', last: '2026-10-01', lastCompleted: { dayId: 'x1' } })
+  })
+
+  test('alternativos contam no histórico sem ocupar vagas do ciclo do plano principal', () => {
+    let stats = applyToTrainingStats(null, day('2026-09-21', 'dB'), TODAY, { programDays: 3 })
+    delete stats.programs.p1.lastCompleted // documento pré-alternativos
+    for (let i = 0; i < 7; i += 1) stats = applyToTrainingStats(stats, day(addDays('2026-10-01', i), `altDay${i}`, { programId: `alt_${i}` }), TODAY)
+    expect(Object.keys(stats.programs)).toEqual(['p1'])
+    expect(stats.programs.p1).toMatchObject({ counts: { dB: 1 }, lastCompleted: { dayId: 'dB' } })
+    expect(stats.totalSessions).toBe(8)
+    expect(stats.lastSession.programId).toBe('alt_6')
+    expect(stats.recent).toHaveLength(5)
   })
 
   test('no máximo 5 programas: ficam os usados por último', () => {
@@ -325,9 +336,9 @@ describe('programs (ciclos do programa e dias do painel)', () => {
     let stats = null
     for (const item of [a, b, c]) stats = applyToTrainingStats(stats, item, TODAY, { programDays: 2 })
     let after = removeFromTrainingStats(stats, a, { remaining: [c, b], sameDayLeft: false, today: TODAY })
-    expect(after.programs.p1).toEqual({ days: 2, counts: { dA: 1, dB: 1 }, since: '2026-09-23', last: '2026-09-25' })
+    expect(after.programs.p1).toMatchObject({ days: 2, counts: { dA: 1, dB: 1 }, since: '2026-09-23', last: '2026-09-25', lastCompleted: { id: c.id } })
     after = removeFromTrainingStats(after, c, { remaining: [b], sameDayLeft: false, today: TODAY })
-    expect(after.programs.p1).toEqual({ days: 2, counts: { dB: 1 }, since: '2026-09-23', last: '2026-09-23' })
+    expect(after.programs.p1).toMatchObject({ days: 2, counts: { dB: 1 }, since: '2026-09-23', last: '2026-09-23', lastCompleted: { id: b.id } })
     after = removeFromTrainingStats(after, b, { remaining: [], sameDayLeft: false, today: TODAY })
     expect(after.programs).toEqual({})
   })
@@ -342,7 +353,7 @@ describe('programs (ciclos do programa e dias do painel)', () => {
     const legacy = applyToTrainingStats(null, day('2026-10-01', 'dA'), TODAY)
     delete legacy.programs
     const next = applyToTrainingStats(legacy, day('2026-10-08', 'dB'), TODAY, { programDays: 2 })
-    expect(next.programs).toEqual({ p1: { days: 2, counts: { dB: 1 }, since: '2026-10-08', last: '2026-10-08' } })
+    expect(next.programs.p1).toMatchObject({ days: 2, counts: { dB: 1 }, since: '2026-10-08', last: '2026-10-08', lastCompleted: { dayId: 'dB' } })
     expect(next.totalSessions).toBe(2)
   })
 })
