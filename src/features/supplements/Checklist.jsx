@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Pill } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Chip } from '@/components/Chip'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { ProgressRing } from '@/components/ProgressRing'
@@ -34,19 +34,16 @@ function Header({ plan }) {
     )
   }
   const all = plan.done === plan.due
-  // O anel mostra o progresso; o número fica no texto ao lado (sem repetir "1/3" dentro dele). A marcação
-  // é anunciada pelo aviso de desfazer (role=status), não por aqui.
-  const Icon = all ? Check : Pill
   return (
-    <div className="flex items-center gap-4 px-5 pb-2 pt-5">
-      <ProgressRing value={plan.done / plan.due} size={52} stroke={5}>
-        <Icon className={cn('size-5', all ? 'text-primary' : 'text-muted-foreground')} strokeWidth={all ? 2.75 : 2} aria-hidden="true" />
+    <div className="flex items-center gap-4 border-b border-border px-5 py-5">
+      <ProgressRing value={plan.done / plan.due} size={64} stroke={5} label={`${plan.done} de ${plan.due} tomados hoje`}>
+        {all ? <Check aria-hidden="true" className="size-7 text-primary" /> : <span className="jf-num text-2xl">{plan.done}/{plan.due}</span>}
       </ProgressRing>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">
-          <span className="jf-num text-[1.375rem] leading-none">{plan.done}</span> de <span className="jf-num text-[1.375rem] leading-none">{plan.due}</span> tomados hoje
+        <p className="jf-display text-[1.75rem]">{all ? 'Tudo tomado hoje' : 'Tomados hoje'}</p>
+        <p className={cn('mt-1 text-sm', all ? 'text-primary' : 'text-muted-foreground')}>
+          {all ? `${plan.done} de ${plan.due} registrados` : pendingText(plan)}
         </p>
-        <p className={cn('mt-0.5 truncate text-[13px]', all ? 'text-primary' : 'text-muted-foreground')}>{pendingText(plan)}</p>
       </div>
     </div>
   )
@@ -55,14 +52,14 @@ function Header({ plan }) {
 // Linha de um item previsto: o toque na linha inteira marca e desmarca (o check grande fica à direita).
 function Row({ entry, onToggle }) {
   const { item, taken, at } = entry
-  const detail = [item.dose, taken && at ? `tomado às ${formatTime(at)}` : null].filter(Boolean).join(' · ')
+  const detail = [item.dose, taken ? (at ? `Tomado às ${formatTime(at)}` : 'Tomado') : null].filter(Boolean).join(' · ')
   return (
     <li>
       <button
         type="button"
         aria-pressed={taken}
         onClick={() => onToggle(entry)}
-        className="flex min-h-[4.25rem] w-full items-center gap-3 px-5 py-2.5 text-left transition-colors duration-150 ease-out focus-visible:-outline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-secondary/40"
+        className="aria-pressed:bg-primary/[0.04] flex min-h-[4.25rem] w-full items-center gap-3 px-5 py-2.5 text-left transition-colors duration-150 ease-out focus-visible:-outline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-secondary/40"
       >
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-2">
@@ -85,7 +82,7 @@ export function SupplementChecklist({ uid, items, date, className }) {
   const undo = useUndo()
   const [error, setError] = useState(null)
 
-  if (day.isPending) return <LoadingLine>Abrindo o dia</LoadingLine>
+  if (day.isPending) return <div className="jf-surface flex min-h-48 items-center rounded-3xl px-5"><LoadingLine>Abrindo o dia</LoadingLine></div>
   if (day.isError) return <ErrorBlock message={errorMessage(day.error)} onRetry={() => day.refetch()} />
 
   const plan = dayPlan(items, day.data, date)
@@ -106,15 +103,15 @@ export function SupplementChecklist({ uid, items, date, className }) {
   return (
     <div className={className}>
       <div className="jf-surface overflow-hidden rounded-3xl">
-        <Header plan={plan} />
+        {!unknown && <Header plan={plan} />}
         {unknown && (
-          <p role="status" className="mx-5 mb-2 rounded-2xl bg-secondary/60 px-4 py-3 text-[14px] text-secondary-foreground">
+          <p role="status" className="m-5 rounded-2xl bg-secondary/60 px-4 py-3 text-[14px] text-secondary-foreground">
             Sem internet e sem cópia de hoje neste aparelho. O que você marcar fica guardado e sobe quando a rede voltar.
           </p>
         )}
         {plan.groups.map((group) => (
-          <div key={group.id} role="group" aria-labelledby={`momento-${group.id}`} className="pt-2">
-            <p id={`momento-${group.id}`} className="px-5 pb-1 text-[13px] font-semibold text-muted-foreground">
+          <div key={group.id} role="group" aria-labelledby={`momento-${group.id}`} className="pt-3">
+            <p id={`momento-${group.id}`} className="px-5 pb-1 text-sm font-semibold text-muted-foreground">
               {group.label}
             </p>
             <ul className="divide-y divide-border/50">

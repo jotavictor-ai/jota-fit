@@ -68,7 +68,7 @@ export function RecentSessions({ recent, today }) {
         <h2 id="recentes-titulo" className="jf-display text-[1.75rem]">
           Últimos treinos
         </h2>
-        <Link to="/treino/historico" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link to="/treino/historico" className="-my-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Ver histórico
         </Link>
       </div>

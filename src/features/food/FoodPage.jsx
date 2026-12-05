@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CopyPlus, NotebookPen } from 'lucide-react'
+import { BookOpen, CopyPlus, NotebookPen, Plus } from 'lucide-react'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { NutritionTabs } from '@/components/NutritionTabs'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ import { SaveMealSheet } from './MealSheets'
 import { PortionSheet } from './PortionSheet'
 import { foodKeys, useFoodDay, useFoodRange, useNutritionProfile } from './queries'
 import { DISCLAIMER, briefly, foodErrorMessage, useFlash, useToday } from './shared'
+import { todayFoodReadState } from './today-food-state'
 import { WaterCard } from './WaterCard'
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -115,7 +116,8 @@ export function FoodPage() {
   // Sem rede e sem cópia deste dia no aparelho (ex.: primeiro acesso do dia já na academia): mostra o
   // dia vazio e deixa lançar; o lançamento soma no servidor (arrayUnion), sem apagar o que já está lá.
   const day = dayQuery.data ?? emptyDay(date)
-  const unknownOffline = Boolean(day.unknown)
+  const unknownOffline = todayFoodReadState(dayQuery) === 'unavailable'
+  const goalState = todayFoodReadState(profile)
   const items = itemsOf(day)
   const slots = bySlot(items)
   const totals = sumTotals(items)
@@ -125,7 +127,7 @@ export function FoodPage() {
   const copier = useCopyYesterday({
     uid,
     date,
-    day,
+    day: unknownOffline ? { ...day, unknown: true } : day,
     onCopy: async (source) => {
       const copied = copyItems(source)
       const saving = actions.add(copied)
@@ -165,7 +167,7 @@ export function FoodPage() {
   }
 
   let body
-  if (dayQuery.isPending) body = <LoadingLine>Abrindo o dia</LoadingLine>
+  if (dayQuery.isPending && !unknownOffline) body = <div className="jf-surface mt-4 flex min-h-48 items-center rounded-3xl px-5"><LoadingLine>Abrindo o dia</LoadingLine></div>
   else if (dayQuery.isError) body = <ErrorBlock message={errorMessage(dayQuery.error)} onRetry={() => dayQuery.refetch()} />
   else {
     body = (
@@ -175,16 +177,18 @@ export function FoodPage() {
             Sem internet e sem cópia deste dia no aparelho. O que você lançar agora fica guardado e sobe quando a internet voltar.
           </p>
         )}
-        <DaySummary className="mt-4" totals={totals} goal={goal} goalUnknown={!goal && profile.isError && profile.error?.code === 'unavailable'} goalHref="/comida/metas" />
-        <WaterCard
-          className="mt-4"
-          waterMl={day.waterMl}
-          goalMl={goal?.waterMl}
-          onAdd={() => run(actions.water(250))}
-          onRemove={() => run(actions.water(-250))}
-        />
-
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        {unknownOffline ? (
+          <p className="jf-surface mt-4 rounded-3xl p-5 text-muted-foreground">Totais do dia indisponíveis</p>
+        ) : (
+          <DaySummary className="mt-4" totals={totals} goal={goal} goalUnknown={!goal && (goalState === 'unavailable' || goalState === 'loading')} goalHref="/comida/metas" />
+        )}
+        <Button asChild size="lg" className="mt-4 w-full">
+          <Link to={`/comida/adicionar?slot=${slotNow}&date=${date}`}>
+            <Plus />
+            Registrar alimento
+          </Link>
+        </Button>
+        <div className="mt-2 grid grid-cols-3 gap-2">
           <Button variant="secondary" className={QUICK} onClick={copier.start} disabled={copier.pending || Boolean(copier.confirm)}>
             <CopyPlus />
             Copiar ontem
@@ -207,17 +211,28 @@ export function FoodPage() {
           {error || copier.error ? <ErrorLine>{error || copier.error}</ErrorLine> : <Flash>{flash}</Flash>}
         </div>
 
-        <section aria-label="Refeições do dia" className="mt-3 space-y-3">
-          {slots.map((slot) => (
-            <MealCard
-              key={slot.id}
-              slot={slot}
-              addHref={`/comida/adicionar?slot=${slot.id}&date=${date}`}
-              onItem={setEditing}
-              onSaveMeal={() => setSaving(slot)}
-            />
-          ))}
+        <section aria-labelledby="refeicoes-titulo" className="mt-4 space-y-3">
+          <h2 id="refeicoes-titulo" className="jf-display mb-4 text-[1.75rem]">Refeições do dia</h2>
+          <div className="jf-surface divide-y divide-border overflow-hidden rounded-3xl">
+            {slots.map((slot) => (
+              <MealCard
+                key={slot.id}
+                slot={slot}
+                addHref={`/comida/adicionar?slot=${slot.id}&date=${date}`}
+                onItem={setEditing}
+                onSaveMeal={() => setSaving(slot)}
+              />
+            ))}
+          </div>
         </section>
+        <WaterCard
+          className="mt-6"
+          waterMl={day.waterMl}
+          unknown={unknownOffline}
+          goalMl={goal?.waterMl}
+          onAdd={() => run(actions.water(250))}
+          onRemove={() => run(actions.water(-250))}
+        />
       </>
     )
   }
@@ -226,11 +241,11 @@ export function FoodPage() {
     <>
       <header className="mb-4 mt-4">
         <h1 className="jf-display text-[2.75rem] sm:text-5xl">Nutrição</h1>
-        <NutritionTabs className="mt-4" />
-        <p className="mt-4 text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
           {date === today ? 'Hoje, ' : ''}
           {date === today ? formatLongDate(date) : capitalize(formatLongDate(date))}
         </p>
+        <NutritionTabs className="mt-4" />
       </header>
 
       <DayStrip today={today} selected={date} marked={range.data?.days ?? {}} onSelect={select} />

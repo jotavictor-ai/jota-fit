@@ -23,8 +23,6 @@ const TABS = [
   { id: 'todos', label: 'Todos' },
 ]
 
-const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
-
 // Linha da lista: nome (e "Remédio"), dose · momento · frequência; abre o item. Ordenando, as setas.
 function ItemRow({ item, ordering, index, count, onMove }) {
   return (
@@ -171,7 +169,7 @@ export function SupplementsPage() {
   const activeCount = list.filter((item) => item.active).length
   const subtitle = list.length
     ? [plural(activeCount, 'ativo', 'ativos'), list.length > activeCount ? plural(list.length - activeCount, 'pausado', 'pausados') : null].filter(Boolean).join(' · ')
-    : 'O que você toma e quando, com o check do dia.'
+    : ''
 
   let body
   if (items.isPending) body = <LoadingLine>Carregando a lista</LoadingLine>
@@ -180,11 +178,13 @@ export function SupplementsPage() {
   else {
     body = (
       <>
-        <PillTabs tabs={TABS} value={tab} onChange={(id) => setParams(id === 'todos' ? { aba: 'todos' } : {}, { replace: true, preventScrollReset: true })} label="Suplementos e remédios" idPrefix="suplementos" fill />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <PillTabs tabs={TABS} value={tab} onChange={(id) => setParams(id === 'todos' ? { aba: 'todos' } : {}, { replace: true, preventScrollReset: true })} label="Suplementos e remédios" idPrefix="suplementos" />
+          <span className="text-sm text-muted-foreground">{subtitle}</span>
+        </div>
         <TabPanel idPrefix="suplementos" id={tab} className="mt-4">
           {tab === 'hoje' ? (
             <>
-              <p className="mb-3 px-1 text-[13px] text-muted-foreground">{capitalize(formatLongDate(today))}</p>
               {list.some((item) => item.active) ? (
                 <SupplementChecklist uid={uid} items={list} date={today} />
               ) : (
@@ -201,10 +201,10 @@ export function SupplementsPage() {
 
   return (
     <>
-      <header className="mb-6 mt-4">
+      <header className="mb-4 mt-4">
         <h1 className="jf-display text-[2.75rem] sm:text-5xl">Nutrição</h1>
+        <p className="mt-2 text-muted-foreground">Hoje, {formatLongDate(today)}</p>
         <NutritionTabs className="mt-4" />
-        <p className="mt-4 text-muted-foreground">{subtitle}</p>
       </header>
       {body}
       {hasMedication && <MedicationNotice className="mt-6 px-1" />}

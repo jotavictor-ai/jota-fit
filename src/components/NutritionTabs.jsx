@@ -10,7 +10,7 @@ const TABS = [
 
 export function NutritionTabs({ className }) {
   return (
-    <nav aria-label="Nutrição" className={cn('flex gap-1.5', className)}>
+    <nav aria-label="Nutrição" className={cn('flex gap-1 rounded-full bg-card p-1', className)}>
       {TABS.map(({ to, label }) => (
         <NavLink
           key={to}
@@ -19,8 +19,8 @@ export function NutritionTabs({ className }) {
           preventScrollReset
           className={({ isActive }) =>
             cn(
-              'jf-press flex h-11 flex-auto items-center justify-center whitespace-nowrap rounded-full px-3 text-[14px] font-semibold',
-              isActive ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground hover:bg-secondary/70',
+              'jf-press flex min-h-11 flex-auto items-center justify-center rounded-full px-2 text-center text-[14px] font-semibold',
+              isActive ? 'jf-surface-2 text-primary' : 'text-muted-foreground hover:text-foreground',
             )
           }
         >

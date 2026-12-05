@@ -68,7 +68,7 @@ export function TodaySupplements() {
   if (items.isSuccess && !items.data.some((item) => item.active)) return null
 
   let body
-  if (items.isPending) body = <LoadingLine>Carregando seus suplementos</LoadingLine>
+  if (items.isPending) body = <div className="jf-surface flex min-h-48 items-center rounded-3xl px-5"><LoadingLine>Carregando seus suplementos</LoadingLine></div>
   else if (items.isError) body = <ErrorBlock message={errorMessage(items.error)} onRetry={() => items.refetch()} />
   else body = <SupplementChecklist uid={uid} items={items.data} date={today} />
 

@@ -11,33 +11,32 @@ const MACROS = [
   { key: 'fatG', label: 'Gordura' },
 ]
 
-// Barra do macro: só com meta (anel e barra só com dado real). Preenchimento por scaleX, sem animar.
 function MacroBar({ label, value, target }) {
   const state = progress(value, target)
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] text-secondary-foreground">{label}</span>
-        <span className="whitespace-nowrap text-[13px] text-muted-foreground">
-          <span className="jf-num text-[17px] text-foreground">{formatGrams(value)}</span>
-          {state.target ? ` / ${formatGrams(state.target)}` : ''} g
-        </span>
-      </div>
-      {state.ratio != null && (
-        <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full w-full origin-left rounded-full bg-primary" style={{ transform: `scaleX(${state.ratio})` }} />
-        </div>
-      )}
+    <div className="min-w-0">
+      <dt className="text-sm text-secondary-foreground">{label}</dt>
+      <dd className="mt-1">
+        <span className="jf-num text-2xl leading-none">{formatGrams(value)}</span>
+        <span className="ml-1 text-xs text-muted-foreground">g</span>
+        {state.ratio != null && (
+          <>
+            <span aria-hidden="true" className="my-2 block h-1 overflow-hidden rounded-full bg-secondary">
+              <span className="block h-full origin-left rounded-full bg-primary" style={{ transform: `scaleX(${state.ratio})` }} />
+            </span>
+            <span className="block text-xs text-muted-foreground">de {formatGrams(state.target)} g</span>
+          </>
+        )}
+      </dd>
     </div>
   )
 }
 
-function KcalCenter({ kcal, size }) {
-  const big = size === 'lg'
+function KcalCenter({ kcal }) {
   return (
     <div className="flex flex-col items-center leading-none">
-      <span className={cn('jf-num', big ? 'text-[2.5rem]' : 'text-[1.5rem]')}>{formatKcal(kcal.value)}</span>
-      {kcal.target != null && <span className={cn('mt-1 text-muted-foreground', big ? 'text-[13px]' : 'text-[11px]')}>de {formatKcal(kcal.target)}</span>}
+      <span className="jf-num text-2xl">{formatKcal(kcal.value)}</span>
+      <span className="mt-1 text-xs text-muted-foreground">kcal</span>
     </div>
   )
 }
@@ -55,40 +54,31 @@ export function DaySummary({ totals, goal, goalHref, goalUnknown = false, classN
   const left = leftText(kcal)
   return (
     <section aria-label="Resumo do dia" className={cn('jf-surface rounded-3xl p-5', className)}>
-      <div className="flex items-center gap-5">
-        {kcal.ratio != null ? (
-          <ProgressRing value={kcal.ratio} size={124} stroke={10} label={`${formatKcal(kcal.value)} de ${formatKcal(kcal.target)} kcal`}>
-            <KcalCenter kcal={kcal} size="lg" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {kcal.ratio != null && (
+          <ProgressRing value={kcal.ratio} size={64} stroke={5} label={`${formatKcal(kcal.value)} de ${formatKcal(kcal.target)} kcal`}>
+            <span className="jf-num text-xl">{Math.round(kcal.ratio * 100)}%</span>
           </ProgressRing>
-        ) : (
-          <div className="grid size-[124px] shrink-0 place-items-center rounded-full bg-secondary/60">
-            <span className="flex flex-col items-center leading-none">
-              <span className="jf-num text-[2.5rem]">{formatKcal(kcal.value)}</span>
-              <span className="mt-1 text-[13px] text-muted-foreground">kcal</span>
-            </span>
-          </div>
         )}
-        <div className="min-w-0 flex-1 space-y-3">
-          {MACROS.map((macro) => (
-            <MacroBar key={macro.key} label={macro.label} value={totals[macro.key]} target={goal?.[macro.key]} />
-          ))}
-        </div>
-      </div>
-      <div className="mt-4 flex min-h-11 items-center justify-between gap-3 border-t border-border/70 pt-3">
-        {left ? (
-          <p className="text-[14px] text-muted-foreground">
-            <span className="jf-num text-[19px] text-foreground">{left.value}</span> {left.label}
+        <div className="min-w-0 flex-1">
+          <p className="leading-none">
+            <span className="jf-num text-5xl">{formatKcal(kcal.value)}</span>
+            <span className="ml-1 text-sm text-secondary-foreground">{kcal.target ? `/ ${formatKcal(kcal.target)} ` : ''}kcal</span>
           </p>
-        ) : (
-          <p className="text-[14px] text-muted-foreground">{goalUnknown ? 'Meta indisponível sem internet' : 'Sem meta definida'}</p>
-        )}
+          <p className="mt-1 text-sm text-muted-foreground">
+            {left ? `${left.value} ${left.label}` : goalUnknown ? 'Meta indisponível' : 'Sem meta definida'}
+          </p>
+        </div>
         {goalHref && !goalUnknown && (
-          <Link to={goalHref} className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-primary">
-            <Target className="size-4" aria-hidden="true" />
+          <Link to={goalHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-primary">
+            <Target aria-hidden="true" className="size-4" />
             {goal ? 'Metas' : 'Definir meta'}
           </Link>
         )}
       </div>
+      <dl className="mt-4 grid grid-cols-3 gap-4 border-t border-border pt-4">
+        {MACROS.map(macro => <MacroBar key={macro.key} label={macro.label} value={totals[macro.key]} target={goal?.[macro.key]} />)}
+      </dl>
     </section>
   )
 }
