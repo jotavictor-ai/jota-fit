@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { StatusScreen } from '@/components/StatusScreen'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -10,6 +10,7 @@ import { safeNext } from '@/lib/invite-model'
 import { STEPS, answersFromIntake, buildIntake, clearDraft, firstOpenStep, introLines, readDraft, shouldRecordWeight } from '@/lib/intake/model'
 import { firstName } from '@/lib/utils'
 import { useIntakeActions } from './actions'
+import { updateArrival } from './firstArrival'
 import { Conversation } from './Conversation'
 import { useIntake } from './queries'
 import { StartingPoint } from './StartingPoint'
@@ -71,6 +72,7 @@ function IntakeFlow({ uid, name, initialIntake, ctx, from, flash, needsTraining,
           setSavedStatus((current) => current ?? saved)
           clearDraft(globalThis.localStorage, uid)
           actions.markSeen()
+          updateArrival(uid, 'completed')
           setPhase('done')
           // Peso de partida no gráfico (só se faltar o de hoje): segue sozinho, a tela não espera.
           actions
@@ -101,6 +103,9 @@ function IntakeFlow({ uid, name, initialIntake, ctx, from, flash, needsTraining,
 export function IntakePage() {
   const { user, profile } = useAuth()
   const uid = user.uid
+  useEffect(() => {
+    if (profile?.isNew) updateArrival(uid, 'new-profile')
+  }, [profile?.isNew, uid])
   const location = useLocation()
   const [params] = useSearchParams()
   const editStep = STEPS.includes(params.get('editar')) ? params.get('editar') : null

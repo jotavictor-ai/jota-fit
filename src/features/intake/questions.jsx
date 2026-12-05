@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { Chip } from '@/components/Chip'
 import { NumberField } from '@/components/NumberField'
 import { Input } from '@/components/ui/input'
@@ -21,11 +21,11 @@ import { formatDayMonth } from '@/lib/training/dates'
 import { cn } from '@/lib/utils'
 
 const OPTION = 'jf-press flex w-full items-center gap-3 rounded-2xl px-5 py-3 text-left'
-const OPTION_OFF = 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.04)] hover:bg-secondary/70'
+const OPTION_OFF = 'jf-surface-2 text-foreground hover:bg-secondary'
 const OPTION_ON = 'bg-primary text-primary-foreground'
 
 // Opção grande (linha inteira): rótulo, apoio opcional e o check quando escolhida.
-function Option({ option, selected, onClick, multi = false }) {
+function Option({ option, selected, onClick, multi = false, advances = false }) {
   return (
     <button type="button" aria-pressed={selected} onClick={onClick} className={cn(OPTION, 'min-h-[3.75rem]', selected ? OPTION_ON : OPTION_OFF)}>
       <span className="min-w-0 flex-1">
@@ -42,9 +42,9 @@ function Option({ option, selected, onClick, multi = false }) {
         >
           {selected && <Check className="size-4" strokeWidth={3} />}
         </span>
-      ) : (
-        selected && <Check className="size-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-      )}
+      ) : selected ? (
+        <Check className="size-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+      ) : advances && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
     </button>
   )
 }
@@ -53,7 +53,7 @@ function OptionList({ options, value, onPick, label }) {
   return (
     <div role="group" aria-label={label} className="grid gap-2.5">
       {options.map((option) => (
-        <Option key={option.id} option={option} selected={value === option.id} onClick={() => onPick(option.id)} />
+        <Option key={option.id} option={option} advances selected={value === option.id} onClick={() => onPick(option.id)} />
       ))}
     </div>
   )

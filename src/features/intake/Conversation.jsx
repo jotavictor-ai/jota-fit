@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
-import { Monogram } from '@/components/BrandMark'
+import { Activity, CalendarDays, Check, ChevronLeft, Clock, MapPin, Ruler, Scale, Signal, Target, Utensils } from 'lucide-react'
 import { CtaBar } from '@/components/CtaBar'
 import { ErrorLine } from '@/components/Feedback'
 import { Spinner } from '@/components/StatusScreen'
@@ -13,6 +12,10 @@ import { StepBody } from './questions'
 
 // Escolha única: o chip fica ouro por um instante antes da próxima pergunta (dá para ver o que foi tocado).
 const AUTO_DELAY_MS = 180
+const STEP_ICONS = {
+  objetivo: Target, experiencia: Signal, dias: CalendarDays, tempo: Clock, local: MapPin,
+  limitacoes: Activity, sobre: Ruler, peso: Scale, alimentacao: Utensils,
+}
 
 function TopBar({ index, onBack, onLater, editing, onCancel }) {
   if (editing) {
@@ -47,7 +50,7 @@ function TopBar({ index, onBack, onLater, editing, onCancel }) {
             aria-valuemax={total}
             aria-valuenow={index + 1}
             aria-valuetext={`Pergunta ${index + 1} de ${total}`}
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary"
+            className="h-[3px] flex-1 overflow-hidden rounded-full bg-secondary"
           >
             <div className="jf-progress-fill h-full w-full rounded-full bg-primary" style={{ transform: `scaleX(${(index + 1) / total})` }} />
           </div>
@@ -63,7 +66,7 @@ function TopBar({ index, onBack, onLater, editing, onCancel }) {
   )
 }
 
-// Ficha em conversa: uma pergunta por tela, em bolha, com a resposta anterior repetida do lado da pessoa.
+// Ficha em conversa: uma pergunta por tela, com a resposta anterior no topo.
 // Escolha única avança no toque; o resto tem "Continuar" fixo no pé. As respostas vão para um rascunho no
 // aparelho a cada passo (sair e voltar retoma daqui). O voltar do celular sai da conversa (o rascunho fica);
 // a seta do topo volta uma pergunta. mode 'edit': uma pergunta só, com "Salvar".
@@ -83,6 +86,7 @@ export function Conversation({ uid, mode = 'flow', initialAnswers, initialStep, 
   const values = { ...answers, ...pending }
   const index = STEPS.indexOf(step)
   const question = QUESTIONS[step]
+  const Icon = STEP_ICONS[step]
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -188,32 +192,22 @@ export function Conversation({ uid, mode = 'flow', initialAnswers, initialStep, 
       <TopBar index={index} editing={editing} onCancel={onCancel} onLater={onLater} onBack={previous ? () => go(previous, 'back', answers) : null} />
       <main className="mx-auto w-full max-w-[560px] px-5 pb-[calc(env(safe-area-inset-bottom,0px)+9rem)] pt-5">
         <div key={step} className="jf-step" data-direction={direction}>
-          {echo && (
-            <p className="mb-5 ml-auto w-fit max-w-[85%] rounded-[1.25rem] rounded-br-md bg-primary/[0.14] px-4 py-2.5 text-[15px] font-semibold leading-snug text-primary">
-              <span className="sr-only">Sua resposta: </span>
-              {echo}
-            </p>
-          )}
-          <div className="flex items-end gap-2.5">
-            <span aria-hidden="true" className="jf-surface-2 mb-0.5 grid size-9 shrink-0 place-items-center rounded-full text-primary">
-              <Monogram className="h-[15px]" />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              {bubbles.map((text) => (
-                <p key={text} className="w-fit max-w-full rounded-[1.375rem] bg-card-raised px-4 py-3 text-[16px] leading-snug text-secondary-foreground shadow-[var(--hairline)]">
-                  {text}
-                </p>
-              ))}
-              <h1
-                ref={title}
-                tabIndex={-1}
-                className="w-fit max-w-full rounded-[1.375rem] rounded-bl-md bg-card-raised px-4 py-3 text-[1.375rem] font-semibold leading-snug shadow-[var(--hairline)] [text-wrap:pretty] focus-visible:outline-none"
-              >
-                {question.title}
-              </h1>
-            </div>
+          <div className="mb-5 flex min-h-10 items-center justify-between gap-5">
+            <Icon className="size-8 shrink-0 text-primary" strokeWidth={1.65} aria-hidden="true" />
+            {echo && (
+              <p className="flex min-w-0 items-center gap-1.5 text-right text-sm text-muted-foreground">
+                <Check aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                <span><span className="sr-only">Resposta anterior: </span>{echo}</span>
+              </p>
+            )}
           </div>
-          {hint && <p className="mt-2.5 pl-[2.875rem] text-[14px] leading-snug text-muted-foreground">{hint}</p>}
+          {bubbles.length > 0 && (
+            <p className="mb-3 text-[15px] leading-snug text-secondary-foreground">{bubbles.join(' ')}</p>
+          )}
+          <h1 ref={title} tabIndex={-1} className="jf-display max-w-[20ch] text-[2.625rem] leading-[1.02] focus-visible:outline-none">
+            {question.title}
+          </h1>
+          {hint && <p className="mt-3 text-[15px] leading-snug text-muted-foreground">{hint}</p>}
 
           <form id={formId} onSubmit={submit} onInput={() => setError(null)} noValidate className="mt-7">
             <StepBody step={step} values={values} set={set} pick={pick} ctx={{ ...ctx, id: formId }} />

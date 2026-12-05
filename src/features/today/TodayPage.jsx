@@ -9,6 +9,7 @@ import { firstName, greeting, todayLabel } from '@/lib/utils'
 import { TodayFood } from '@/features/food/TodayFood'
 import { TodaySkills } from '@/features/skills/TodaySkills'
 import { TodaySupplements } from '@/features/supplements/TodaySupplements'
+import { FirstArrival } from './FirstArrival'
 import { TodayTraining } from './TodayTraining'
 
 export function TodayPage() {
@@ -29,6 +30,7 @@ export function TodayPage() {
     <>
       <PageHeader title={name ? `${greeting()}, ${name}` : greeting()} subtitle={todayLabel()} />
       {flash && <Notice onClose={() => setFlash(null)}>{flash}</Notice>}
+      <FirstArrival key={user.uid} uid={user.uid} />
       <IntakeCard uid={user.uid} coachName={firstName(coach?.personalName)} />
       <TodayTraining
         between={
