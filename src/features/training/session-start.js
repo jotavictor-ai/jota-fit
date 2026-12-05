@@ -1,5 +1,64 @@
-// Null é ausência confirmada pela consulta, não um resultado ainda desconhecido.
-// Uma resposta válida do cache continua permitindo iniciar sem conexão.
+import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { doc, getDocFromCache, getDocFromServer } from 'firebase/firestore'
+import { useSkillProgress, useSkillsCatalog } from '@/features/skills/queries'
+import { loadCatalog } from '@/lib/catalog/catalog'
+import { db } from '@/lib/firebase'
+import { serverOrCache } from '@/lib/reads'
+import { loadSkills } from '@/lib/skills/catalog'
+import { hasPlannedExercises, resolveLadderDay, usesLadderDay } from '@/lib/skills/ladder'
+import { localDateKey } from '@/lib/training/dates'
+import { createSession } from '@/lib/training/session'
+import { createSessionDoc, getExerciseStatsMany, newSessionId } from '@/lib/training/store'
+import { settleWrite } from '@/lib/writes'
+import { trainingKeys } from './queries'
+
+// Null confirma que não há sessão em andamento, inclusive quando a consulta usou o cache.
 export function canStartWorkout(active, program, day) {
-  return active?.status === 'success' && active.data === null && program.status === 'success' && Boolean(day?.items?.length)
+  return active?.status === 'success' && active.data === null && program.status === 'success' && hasPlannedExercises(day)
+}
+
+// A prévia acompanha as conquistas locais. Dias antigos abrem sem consultar catálogo nem progresso.
+export function useDayPreview(uid, savedDay) {
+  const enabled = usesLadderDay(savedDay)
+  const skills = useSkillsCatalog({ enabled })
+  const progress = useSkillProgress(uid, { enabled })
+  const exercises = useQuery({
+    queryKey: trainingKeys.catalog, queryFn: () => loadCatalog(), enabled, staleTime: Infinity, gcTime: Infinity,
+  })
+  const day = useMemo(() => {
+    if (!enabled) return savedDay
+    if (!skills.data || !progress.data || !exercises.data) return null
+    return resolveLadderDay(savedDay, skills.data, progress.data, exercises.data.byId)
+  }, [enabled, savedDay, skills.data, progress.data, exercises.data])
+  const failed = enabled && [skills, progress, exercises].find((query) => query.isError)
+  return { day, error: failed?.error, retry: failed?.refetch }
+}
+
+// Releia no início da sessão, inclusive depois de uma conquista em outro aparelho.
+// Na academia sem sinal, o mesmo documento no cache inclui as gravações locais pendentes.
+export async function resolveDayAtStart(uid, day) {
+  if (!usesLadderDay(day)) return day
+  const ref = doc(db, 'users', uid, 'skills', 'progress')
+  const [catalog, exercises, snap] = await Promise.all([
+    loadSkills(), loadCatalog(), serverOrCache(() => getDocFromServer(ref), () => getDocFromCache(ref)),
+  ])
+  return resolveLadderDay(day, catalog, { skills: snap.get('skills') ?? {} }, exercises.byId)
+}
+
+export async function startDaySession({ uid, program, savedDay, queryClient, retroDate }) {
+  const day = await resolveDayAtStart(uid, savedDay)
+  if (!day.items.length) throw new Error('Você concluiu essa trilha. Escolha outro exercício para o dia.')
+  const statsById = await getExerciseStatsMany(uid, day.items.map((item) => item.exerciseId))
+  for (const [id, stats] of Object.entries(statsById)) queryClient.setQueryData(trainingKeys.exerciseStats(uid, id), stats)
+  const key = trainingKeys.activeSession(uid)
+  const active = queryClient.getQueryData(key)
+  if (active) return active
+  if (active !== null) throw new Error('Abra o dia de novo para confirmar se há um treino em andamento.')
+  const now = Date.now()
+  const id = newSessionId(uid)
+  const session = { ...createSession({ program, day, statsById, date: retroDate ?? localDateKey(now), retro: Boolean(retroDate), now }), id }
+  await settleWrite(createSessionDoc(uid, id, session), { ms: 600 })
+  queryClient.setQueryData(key, session)
+  return session
 }

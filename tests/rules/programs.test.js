@@ -164,6 +164,15 @@ describe('programs: aluno', () => {
 })
 
 describe('programs: formato', () => {
+  test('o dono pode salvar o grupo e a trilha em days, e outro aluno não pode trocá-los', async () => {
+    const ref = programRef(aluno(env, BETO), BETO, 'b1')
+    const day = { ...programData(BETO).days[0], split: 'legs', ladderTrack: 'extensao-perna' }
+    const patch = { days: [day], updatedAt: serverTimestamp() }
+    await assertSucceeds(updateDoc(ref, patch))
+    expect((await getDoc(ref)).data().days).toEqual([day])
+    await assertFails(updateDoc(programRef(aluno(env, ANA), BETO, 'b1'), patch))
+  })
+
   test('createdByName não muda depois de criado', async () => {
     await assertFails(
       updateDoc(programRef(personal(env, JOAO), ANA, 'antigo'), { createdByName: 'João', updatedAt: serverTimestamp() }),

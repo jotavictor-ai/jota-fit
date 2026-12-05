@@ -15,26 +15,12 @@ import { ALTERNATES_PATH, isAlternateProgram, workoutPath } from '@/lib/program/
 import { daySummary } from '@/lib/program/model'
 import { isDateKey, localDateKey, relativeDay } from '@/lib/training/dates'
 import { sessionProgress } from '@/lib/training/flow'
-import { createSession } from '@/lib/training/session'
-import { createSessionDoc, discardSession, getExerciseStatsMany, newSessionId } from '@/lib/training/store'
+import { discardSession } from '@/lib/training/store'
 import { settleWrite } from '@/lib/writes'
 import { DayStatsLine } from './display'
-import { canStartWorkout } from './session-start'
+import { canStartWorkout, startDaySession } from './session-start'
 import { trainingKeys, useActiveProgram, useActiveSession, useProgram, useSession } from './queries'
 import { SessionView } from './session/SessionView'
-
-// Começar: lê os resumos dos exercícios (cache, em paralelo), monta a sessão já preenchida e grava.
-// Offline a gravação vai para a fila do aparelho e a sessão abre na hora do mesmo jeito.
-async function startWorkout({ uid, program, day, retroDate, queryClient }) {
-  const ids = (day.items ?? []).map((item) => item.exerciseId)
-  const statsById = await getExerciseStatsMany(uid, ids)
-  for (const [id, stats] of Object.entries(statsById)) queryClient.setQueryData(trainingKeys.exerciseStats(uid, id), stats)
-  const now = Date.now()
-  const id = newSessionId(uid)
-  const session = { ...createSession({ program, day, statsById, date: retroDate ?? localDateKey(now), retro: Boolean(retroDate), now }), id }
-  await settleWrite(createSessionDoc(uid, id, session), { ms: 600 })
-  return session
-}
 
 // Sem o cabeçalho do app (tela imersiva): a área segura do topo fica por conta daqui.
 function Frame({ back, children }) {
@@ -72,9 +58,7 @@ export function SessionPage() {
   const session = active.data
   const canStart = canStartWorkout(active, program, day)
   const start = useMutation({
-    mutationFn: (date) => startWorkout({ uid, program: program.data, day, retroDate: date, queryClient }),
-    // Mesmo se a pessoa já saiu da tela: a sessão existe e o Hoje mostra "Continuar treino".
-    onSuccess: (session) => queryClient.setQueryData(trainingKeys.activeSession(uid), session),
+    mutationFn: (date) => startDaySession({ uid, program: program.data, savedDay: day, retroDate: date, queryClient }),
     onSettled: () => { startingRef.current = false },
   })
   // Tira o "começar" do histórico (recarregar ou voltar não abre outra sessão). Callback da chamada:

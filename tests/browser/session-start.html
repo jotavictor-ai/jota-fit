@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Testes de início da sessão</title>
+<h1>Início da sessão</h1>
+<ol id="resultados"></ol>
+<script type="module">
+  import { casos, verificarInicio } from './session-start.js'
+
+  const filtro = new URLSearchParams(location.search).get('caso')
+  const selecionados = filtro ? casos.filter((caso) => caso.id === filtro) : casos
+  let passou = selecionados.length > 0
+  for (const caso of selecionados) {
+    const linha = document.querySelector('#resultados').appendChild(document.createElement('li'))
+    linha.textContent = caso.id
+    try {
+      await verificarInicio(caso)
+      linha.textContent += ' · passou'
+    } catch (erro) {
+      passou = false
+      linha.textContent += ' · ' + erro.message
+    }
+  }
+  document.documentElement.dataset.resultado = passou ? 'passou' : 'falhou'
+</script>
+</html>

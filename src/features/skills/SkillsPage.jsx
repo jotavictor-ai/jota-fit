@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { PageHeader } from '@/components/PageHeader'
+import { PillTabs, TabPanel } from '@/components/PillTabs'
 import { ProgressRing } from '@/components/ProgressRing'
 import { errorMessage } from '@/lib/errors'
-import { entryScore, formatTarget } from '@/lib/skills/model'
+import { MAP_GROUPS, tracksForGroup } from '@/lib/skills/groups'
+import { entryScore, formatTarget, recommendNext } from '@/lib/skills/model'
 import { cn } from '@/lib/utils'
 import { nextLabelFor, trackColor } from './labels'
+import { MapBosses } from './MapBosses'
 import { Pictogram } from './Pictogram'
 import { useOwnSkills } from './queries'
 import { SkillNode } from './SkillNode'
@@ -16,9 +19,8 @@ import { MiniTrail, Trail } from './Trail'
 const ALL = 'todas'
 
 // Nível, XP até o próximo e a próxima skill recomendada (um toque abre a skill).
-export function LevelCard({ view, coachName, linkFor = (skill) => `/skills/${skill.id}`, className }) {
+export function LevelCard({ view, coachName, linkFor = (skill) => `/skills/${skill.id}`, nextLabel = nextLabelFor(view), className }) {
   const { summary, next } = view
-  const nextLabel = nextLabelFor(view)
   return (
     <section aria-label="Seu nível" className={cn('jf-surface rounded-3xl p-3', className)}>
       <div className="flex items-center gap-3.5 px-1.5 pt-1.5">
@@ -166,10 +168,10 @@ export function TrackHeader({ view, track }) {
 }
 
 // Visão "Todas": a árvore inteira, uma faixa por trilha com a trilha em miniatura. Toque abre a trilha.
-export function Overview({ view, onSelect }) {
+export function Overview({ view, onSelect, tracks = view.catalog.tracks, label = 'Todas as trilhas' }) {
   return (
-    <ul className="mt-5 grid grid-cols-1 gap-3" aria-label="Todas as trilhas">
-      {view.catalog.tracks.map((track) => {
+    <ul className="mt-3 grid min-w-0 grid-cols-1 gap-3" aria-label={label}>
+      {tracks.map((track) => {
         const skills = view.catalog.byTrack.get(track.id) ?? []
         const { done, total } = trackCount(view, track)
         return (
@@ -183,13 +185,14 @@ export function Overview({ view, onSelect }) {
               <span className="flex items-center gap-3">
                 <TrackTile track={track} size={44} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-semibold leading-snug">{track.name}</span>
+                  <span className="block text-[17px] font-semibold leading-snug">{track.name}</span>
                   <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{track.description}</span>
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="jf-num text-[1.25rem] leading-none text-foreground">{done}</span>
                   <span className="jf-num text-[0.9375rem] text-muted-foreground">/{total}</span>
                 </span>
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               </span>
               <MiniTrail skills={skills} states={view.states} nextId={view.next?.id} className="mt-4 px-1" />
             </button>
@@ -200,8 +203,7 @@ export function Overview({ view, onSelect }) {
   )
 }
 
-// /skills: o mapa de fases da calistenia. Nível e próxima skill no topo, as trilhas em pílulas fixas e o
-// caminho da trilha escolhida (ou a árvore inteira em "Todas"). A trilha fica no endereço (?trilha=).
+// Grupo e trilha ficam no endereço, inclusive nos links antigos que trazem só ?trilha=.
 export function SkillsPage() {
   const own = useOwnSkills()
   const location = useLocation()
@@ -228,34 +230,42 @@ export function SkillsPage() {
   else if (!view) body = <LoadingLine>Abrindo o mapa</LoadingLine>
   else {
     const asked = params.get('trilha')
-    const trackId = asked === ALL || view.catalog.trackById.has(asked) ? asked : (view.next?.track ?? view.catalog.tracks[0].id)
-    const track = view.catalog.trackById.get(trackId)
+    const track = view.catalog.trackById.get(asked)
+    const allowedGroups = track ? MAP_GROUPS.filter(({ id }) => tracksForGroup([track], id).length) : MAP_GROUPS
+    const group = allowedGroups.find(({ id }) => id === params.get('grupo')) ?? allowedGroups[0]
+    const all = asked === ALL
+    const tracks = all ? view.catalog.tracks : tracksForGroup(view.catalog.tracks, group.id)
+    const next = recommendNext({ ...view.catalog, tracks }, view.states)
+    const groupView = { ...view, next }
+    const nextLabel = 'Treine agora'
     const coachName = view.context.coachName
-    // A trilha escolhida fica no endereço: sem ela, vale a da próxima recomendada (que muda com as conquistas).
-    const select = (id) => {
+    const select = (groupId, trailId) => {
       setHighlight(null)
-      setParams({ trilha: id }, { replace: true, preventScrollReset: true })
-      if (id !== ALL && trackId === ALL) window.scrollTo({ top: 0 })
+      setParams({ grupo: groupId, ...(trailId && { trilha: trailId }) }, { replace: true, preventScrollReset: true })
+      window.scrollTo({ top: 0 })
     }
     body = (
       <>
-        <LevelCard view={view} coachName={coachName} />
-        <TrackTabs tracks={view.catalog.tracks} value={trackId} onChange={select} className="mt-4" />
-        {trackId === ALL ? (
-          <Overview view={view} onSelect={select} />
-        ) : (
-          <>
-            <TrackHeader view={view} track={track} />
-            <Trail
-              view={view}
-              track={track}
-              coachName={coachName}
-              highlight={highlight}
-              nextLabel={nextLabelFor(view)}
-              linkFor={(skill) => `/skills/${skill.id}`}
-            />
-          </>
-        )}
+        <PillTabs tabs={MAP_GROUPS} value={group.id} onChange={(id) => select(id)} label="Grupos do mapa" idPrefix="grupo" fill
+          className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 flex-wrap bg-background py-2 max-sm:[&>button]:px-2 max-sm:[&>button]:text-sm" />
+        <TabPanel idPrefix="grupo" id={group.id} className="mt-2">
+          {track ? (
+            <>
+              <button type="button" className="jf-press flex min-h-11 items-center gap-1 text-sm font-semibold text-primary" onClick={() => select(group.id)}>
+                <ChevronLeft className="size-4" aria-hidden="true" /> Trilhas de {group.label}
+              </button>
+              <TrackHeader view={view} track={track} />
+              <Trail view={groupView} track={track} coachName={coachName} highlight={highlight} nextLabel={nextLabel} linkFor={(skill) => `/skills/${skill.id}`} />
+            </>
+          ) : (
+            <>
+              <LevelCard view={groupView} nextLabel={nextLabel} coachName={coachName} />
+              <MapBosses view={view} tracks={tracks} />
+              <h2 className="jf-display mt-5 text-[1.75rem]">{all ? 'Todas as trilhas' : `Trilhas de ${group.label}`}</h2>
+              <Overview view={groupView} tracks={tracks} label={all ? 'Todas as trilhas' : `Trilhas de ${group.label}`} onSelect={(id) => select(group.id, id)} />
+            </>
+          )}
+        </TabPanel>
       </>
     )
   }
@@ -264,7 +274,7 @@ export function SkillsPage() {
   const fresh = view && Object.keys(view.progress.skills).length === 0
   return (
     <>
-      <PageHeader title="Skills" subtitle={fresh ? 'Cada skill tem um critério. Bateu, ela fica dourada e libera a próxima.' : null} />
+      <PageHeader title="Skills" subtitle={fresh ? 'Escolha um grupo para ver o que treinar primeiro.' : null} />
       {body}
     </>
   )

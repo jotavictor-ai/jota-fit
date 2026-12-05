@@ -11,8 +11,12 @@ import { Sheet } from '@/components/Sheet'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useSkillsCatalog } from '@/features/skills/queries'
 import { errorMessage } from '@/lib/errors'
+import { MAP_GROUPS, tracksForGroup } from '@/lib/skills/groups'
+import { openingTrack } from '@/lib/skills/ladder'
 import {
+  DAY_SPLITS,
   LIMITS,
   addDay,
   createItem,
@@ -75,6 +79,48 @@ function DayTabs({ days, index, onSelect, onAdd }) {
         <Plus className="size-4" aria-hidden="true" />
         Dia
       </button>
+    </div>
+  )
+}
+
+const selectClass = 'mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-base'
+
+function DayLadderFields({ day, onChange }) {
+  const catalog = useSkillsCatalog({ enabled: Boolean(day.split) })
+  const tracks = catalog.data?.tracks ?? []
+  const legs = day.split === 'legs'
+  const options = tracksForGroup(tracks, day.split)
+  const track = openingTrack(tracks, day.split, day.ladderTrack || options[0]?.id)
+  const linked = Boolean(day.ladderTrack && track)
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <label htmlFor="dia-grupo" className="block text-sm font-medium text-secondary-foreground">Grupo do dia <span className="font-normal text-muted-foreground">(opcional)</span></label>
+      <select id="dia-grupo" className={selectClass} value={day.split ?? ''} onChange={(event) => onChange({ split: event.target.value, ladderTrack: null })}>
+        <option value="">Sem grupo</option>
+        {MAP_GROUPS.filter(({ id }) => DAY_SPLITS.includes(id)).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+      </select>
+      {day.split && (
+        <div className="mt-3">
+          {catalog.isError ? (
+            <p role="alert" className="text-sm">As trilhas não carregaram. <button type="button" className="min-h-11 font-semibold text-primary" onClick={() => catalog.refetch()}>Tentar de novo</button></p>
+          ) : (
+            <Button type="button" variant="secondary" disabled={!track} aria-pressed={linked}
+              className={cn('w-full justify-start', linked && 'text-primary')} onClick={() => onChange({ ladderTrack: linked ? null : track.id })}>
+              {linked ? <Check /> : <Plus />} Começar pelo degrau
+            </Button>
+          )}
+          {legs && linked && (
+            <label className="mt-3 block text-sm font-medium">Trilha de pernas
+              <select className={selectClass} value={track.id} onChange={(event) => onChange({ ladderTrack: event.target.value })}>
+                {options.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+          )}
+          {linked && <p className="mt-2 text-sm text-secondary-foreground">O primeiro exercício acompanha seu degrau em {track.name}.</p>}
+          {day.split === 'push' && <p className="mt-2 text-sm text-muted-foreground">O core entra no fim deste treino.</p>}
+          {day.split === 'pull' && <p className="mt-2 text-sm text-muted-foreground">A barra fixa fica no treino e o core entra no fim.</p>}
+        </div>
+      )}
     </div>
   )
 }
@@ -467,6 +513,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate =
                   />
                 </div>
               </div>
+              <DayLadderFields day={day} onChange={(patch) => changeDay(currentIndex, patch)} />
               <div className="-mx-2 mt-3 flex flex-wrap items-center">
                 <Button
                   variant="ghost"

@@ -1,19 +1,22 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router'
-import { Check, Clock3, Lock } from 'lucide-react'
+import { Check, Clock3, CornerDownRight, Lock } from 'lucide-react'
 import { entryScore, formatTarget } from '@/lib/skills/model'
+import { trailBranches } from '@/lib/skills/groups'
 import { TRAIL, labelLeft, segmentPath, segmentTone, trailHeight, trailPoints } from '@/lib/skills/trail'
 import { cn } from '@/lib/utils'
-import { stateText } from './labels'
+import { STATE_LABEL, stateText } from './labels'
 import { SkillNode } from './SkillNode'
 import { Unbroken } from './Unbroken'
 
 const TONE_STROKE = { done: 'hsl(var(--primary))', next: 'hsl(var(--primary) / 0.85)' }
+const BRANCH_HEIGHT = 78
 
-function TrailStop({ skill, point, view, linkFor, highlight, nextId, nextLabel, coachName }) {
+function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, nextLabel, coachName }) {
   const state = view.states.get(skill.id)
   const entry = view.progress.skills[skill.id]
   const isNext = nextId === skill.id
+  const badges = [skill.boss && 'Chefão', skill.entry && 'Comece aqui', skill.foundation && 'Fundamento'].filter(Boolean)
   const text = stateText({ skill, state, entry, view, coachName })
   const settle = highlight?.conquered === skill.id
   const unlockIndex = highlight?.unlocked?.indexOf(skill.id) ?? -1
@@ -22,7 +25,7 @@ function TrailStop({ skill, point, view, linkFor, highlight, nextId, nextLabel, 
     <li id={`skill-${skill.id}`} className="absolute inset-x-0 scroll-my-40" style={{ top: point.y - TRAIL.node / 2, height: TRAIL.node }}>
       <Link
         to={linkFor(skill)}
-        aria-label={`${skill.name}, ${formatTarget(skill)}. ${isNext ? `${nextLabel}. ` : ''}${text}`}
+        aria-label={[`${skill.name}, ${formatTarget(skill)}`, ...badges, isNext && nextLabel, text].filter(Boolean).join('. ')}
         className="group absolute -inset-y-3 inset-x-0 rounded-[1.75rem] transition-colors duration-150 ease-out focus-visible:-outline-offset-2 [@media(hover:hover)]:hover:bg-white/[0.025]"
       >
         <span className="absolute top-3" style={{ left: point.x - TRAIL.node / 2 }}>
@@ -41,12 +44,17 @@ function TrailStop({ skill, point, view, linkFor, highlight, nextId, nextLabel, 
           )}
         </span>
         <span aria-hidden="true" className="absolute inset-y-0 right-1 flex min-w-0 flex-col justify-center" style={{ left: labelLeft() }}>
+          {badges.length > 0 && (
+            <span className="mb-1 flex flex-wrap gap-1">
+              {badges.map((badge) => <span key={badge} className="rounded-full bg-primary/[0.14] px-2 py-0.5 text-xs font-semibold text-primary">{badge}</span>)}
+            </span>
+          )}
           <span className={cn('line-clamp-2 text-[17px] font-semibold leading-tight', state === 'bloqueada' ? 'text-secondary-foreground/80' : 'text-foreground')}>
             <Unbroken text={skill.name} />
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn('jf-num text-[16px] leading-none', state === 'bloqueada' ? 'text-muted-foreground' : 'text-secondary-foreground')}>{formatTarget(skill)}</span>
-            {isNext && <span className="inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-[12px] font-bold leading-none text-primary-foreground">{nextLabel}</span>}
+            {isNext && !badges.includes(nextLabel) && <span className="inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-[12px] font-bold leading-none text-primary-foreground">{nextLabel}</span>}
           </span>
           {!(isNext && state === 'disponivel') && (
             <span
@@ -65,6 +73,23 @@ function TrailStop({ skill, point, view, linkFor, highlight, nextId, nextLabel, 
           )}
         </span>
       </Link>
+      {variants.length > 0 && (
+        <ul aria-label={`Variantes de ${skill.name}`} className="absolute inset-x-0 top-full mt-5">
+          {variants.map((variant) => (
+            <li id={`skill-${variant.id}`} key={variant.id} className="flex items-center pl-8" style={{ height: BRANCH_HEIGHT }}>
+              <CornerDownRight aria-hidden="true" className="mr-2 size-5 shrink-0 text-muted-foreground" />
+              <Link to={linkFor(variant)} className="jf-press flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl bg-card px-3 py-2">
+                <SkillNode skill={variant} state={view.states.get(variant.id)} score={entryScore(variant, view.progress.skills[variant.id])} size={36} />
+                <span className="min-w-0">
+                  <span className="block text-[13px] text-muted-foreground">Variante opcional</span>
+                  <span className="block font-semibold leading-tight">{variant.name}</span>
+                  <span className="sr-only">{STATE_LABEL[view.states.get(variant.id)]}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   )
 }
@@ -72,9 +97,15 @@ function TrailStop({ skill, point, view, linkFor, highlight, nextId, nextLabel, 
 // Caminho de uma trilha (como trilha de jogo): um nó por linha na ordem pedagógica, o trecho entre duas
 // conquistadas em ouro e o trecho até a próxima aberta pontilhado. `linkFor(skill)` diz para onde cada nó leva.
 export function Trail({ view, track, linkFor, highlight = null, coachName = null, nextLabel = 'Próxima' }) {
-  const skills = view.catalog.byTrack.get(track.id) ?? []
-  const points = trailPoints(skills.length)
-  const height = trailHeight(skills.length)
+  const branches = trailBranches(view.catalog.byTrack.get(track.id) ?? [])
+  const skills = branches.map(({ skill }) => skill)
+  let extraHeight = 0
+  const points = []
+  for (const [index, point] of trailPoints(skills.length).entries()) {
+    points.push({ ...point, y: point.y + extraHeight })
+    extraHeight += BRANCH_HEIGHT * branches[index].variants.length
+  }
+  const height = trailHeight(skills.length) + extraHeight + (branches.at(-1)?.variants.length ? 20 : 0)
   const nextId = view.next?.track === track.id ? view.next.id : null
   return (
     <div className="relative -mx-1" style={{ height }}>
@@ -106,6 +137,7 @@ export function Trail({ view, track, linkFor, highlight = null, coachName = null
           <TrailStop
             key={skill.id}
             skill={skill}
+            variants={branches[index].variants}
             point={points[index]}
             view={view}
             linkFor={linkFor}
@@ -124,14 +156,14 @@ export function Trail({ view, track, linkFor, highlight = null, coachName = null
 // contorno ouro, bloqueada como ponto pequeno.
 export function MiniTrail({ skills, states, nextId, className }) {
   return (
-    <div aria-hidden="true" className={cn('flex items-center', className)}>
-      {skills.map((skill, index) => {
+    <div aria-hidden="true" className={cn('flex min-w-0 items-center', className)}>
+      {skills.filter((skill) => !skill.variantOf).map((skill, index, main) => {
         const state = states.get(skill.id)
-        const previous = index > 0 ? states.get(skills[index - 1].id) : null
+        const previous = index > 0 ? states.get(main[index - 1].id) : null
         const tone = previous ? segmentTone(previous, state) : null
         return (
           <Fragment key={skill.id}>
-            {index > 0 && <span className={cn('h-[2px] min-w-1 flex-1 rounded-full', tone === 'done' ? 'bg-primary' : tone === 'next' ? 'bg-primary/45' : 'bg-white/[0.08]')} />}
+            {index > 0 && <span className={cn('h-[2px] min-w-0 flex-1 rounded-full', tone === 'done' ? 'bg-primary' : tone === 'next' ? 'bg-primary/45' : 'bg-border')} />}
             <MiniDot state={state} next={skill.id === nextId} />
           </Fragment>
         )
@@ -141,11 +173,11 @@ export function MiniTrail({ skills, states, nextId, className }) {
 }
 
 function MiniDot({ state, next }) {
-  if (state === 'bloqueada') return <span className="size-2 shrink-0 rounded-full bg-white/[0.16]" />
+  if (state === 'bloqueada') return <span className="aspect-square w-2 max-w-[2.2%] shrink-0 rounded-full bg-muted-foreground/40" />
   return (
     <span
       className={cn(
-        'grid size-3.5 shrink-0 place-items-center rounded-full',
+        'grid aspect-square w-3.5 max-w-[2.6%] shrink-0 place-items-center rounded-full',
         state === 'conquistada' && 'bg-primary',
         state === 'aguardando' && 'bg-primary/25 shadow-[inset_0_0_0_2px_hsl(var(--primary))]',
         (state === 'disponivel' || state === 'em_progresso') && 'shadow-[inset_0_0_0_2px_hsl(var(--primary))]',
