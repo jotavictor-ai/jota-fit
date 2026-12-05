@@ -5,8 +5,7 @@ import { cn } from '@/lib/utils'
 
 // Peças dos suplementos e remédios (Hoje, lista, item e o card do personal).
 
-// Círculo do check: vazio com o ✓ apagado; marcado, ouro com o ✓ escuro, que entra por cima (os dois ícones
-// ficam no DOM e trocam por opacidade, escala e desfoque). Decorativo: quem diz o estado é o botão.
+// O botão anuncia a marcação. O círculo vazio e o check distinguem os dois estados.
 export function CheckMark({ on, size = 'md', className }) {
   return (
     <span
@@ -18,7 +17,6 @@ export function CheckMark({ on, size = 'md', className }) {
         className,
       )}
     >
-      <Check className={cn('jf-check-icon absolute', size === 'md' ? 'size-6' : 'size-[18px]')} strokeWidth={2.25} data-shown={!on} />
       <Check className={cn('jf-check-icon absolute', size === 'md' ? 'size-6' : 'size-[18px]')} strokeWidth={3} data-shown={on} />
     </span>
   )

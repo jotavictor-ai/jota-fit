@@ -24,12 +24,12 @@ function Glass({ full }) {
 
 // Copos de 250 ml contra a meta: tocar "+250 ml" soma; "−" tira um copo.
 // Sem meta, mostra só os copos bebidos (nada inventado).
-export function WaterCard({ waterMl = 0, goalMl, onAdd, onRemove, compact = false, className }) {
+export function WaterCard({ waterMl = 0, unknown = false, goalMl, onAdd, onRemove, compact = false, className }) {
   const drunk = Math.floor(waterMl / GLASS_ML)
   const goalGlasses = goalMl > 0 ? Math.ceil(goalMl / GLASS_ML) : 0
-  const glasses = Math.min(MAX_GLASSES, Math.max(goalGlasses, drunk))
+  const glasses = unknown ? 0 : Math.min(MAX_GLASSES, Math.max(goalGlasses, drunk))
   const extra = Math.max(0, drunk - glasses)
-  const label = goalMl > 0 ? `${formatMl(waterMl)} de ${formatMl(goalMl)} ml de água` : `${formatMl(waterMl)} ml de água`
+  const label = unknown ? 'Total de água indisponível' : goalMl > 0 ? `${formatMl(waterMl)} de ${formatMl(goalMl)} ml de água` : `${formatMl(waterMl)} ml de água`
 
   return (
     <section aria-label="Água" className={cn('jf-surface rounded-3xl p-5', className)}>
@@ -38,8 +38,8 @@ export function WaterCard({ waterMl = 0, goalMl, onAdd, onRemove, compact = fals
         <p className="text-[14px] text-muted-foreground" aria-live="polite">
           <span className="sr-only">{label}</span>
           <span aria-hidden="true">
-            <span className="jf-num text-[1.375rem] text-foreground">{formatMl(waterMl)}</span>
-            {goalMl > 0 ? ` / ${formatMl(goalMl)}` : ''} ml
+            {unknown ? 'Total indisponível' : <span className="jf-num text-[1.375rem] text-foreground">{formatMl(waterMl)}</span>}
+            {!unknown && (goalMl > 0 ? ` / ${formatMl(goalMl)} ml` : ' ml')}
           </span>
         </p>
       </div>

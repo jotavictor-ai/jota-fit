@@ -5,13 +5,15 @@ import { ChevronRight, ClipboardList, LogOut, Smartphone, UserRoundX } from 'luc
 import { Avatar } from '@/components/Avatar'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
-import { InfoRow } from '@/components/InfoRow'
+import { ProgressRing } from '@/components/ProgressRing'
 import { Spinner } from '@/components/StatusScreen'
 import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { signOut } from '@/features/auth/actions'
 import { useIntake } from '@/features/intake/queries'
+import { useOwnSkills } from '@/features/skills/queries'
+import { useTrainingStats } from '@/features/training/queries'
 import { keys, useMyCoaches, useStudents } from '@/features/students/queries'
 import { removeLink } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
@@ -94,7 +96,7 @@ function MyCoachSection({ uid, isPersonal }) {
   }
 
   return (
-    <section aria-labelledby="coach-heading" className="mt-10">
+    <section aria-labelledby="coach-heading" className="mt-8">
       <h2 id="coach-heading" className="jf-display mb-4 text-[1.75rem]">
         Meu personal
       </h2>
@@ -148,7 +150,8 @@ function MoreSection({ uid }) {
 
   return (
     <>
-      <ul className="jf-surface mt-4 divide-y divide-border/70 overflow-hidden rounded-3xl">
+      <h2 className="jf-display mb-4 mt-8 text-[1.75rem]">Ajustes</h2>
+      <ul className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
         <li>
           <Link to="/ficha" state={{ from: '/perfil' }} className={ROW}>
             {rowIcon(ClipboardList)}
@@ -164,13 +167,47 @@ function MoreSection({ uid }) {
             {rowIcon(Smartphone)}
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Como instalar no celular</span>
-              <span className="block text-[13px] text-muted-foreground">Android e iPhone, em 3 toques</span>
+              <span className="block text-[13px] text-muted-foreground">Instruções para Android e iPhone</span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         </li>
       </ul>
       <InstallSheet open={installing} onClose={() => setInstalling(false)} />
+    </>
+  )
+}
+
+function ProfileProgress({ uid }) {
+  const skills = useOwnSkills()
+  const stats = useTrainingStats(uid)
+  const level = skills.view?.summary
+  const sessions = stats.data?.totalSessions ?? (stats.isSuccess ? 0 : null)
+
+  return (
+    <>
+      <div className="mt-5 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] border-t border-border pt-4">
+        <Link to="/skills" className="flex min-h-14 items-center gap-3 rounded-xl pr-2">
+          {level ? (
+            <>
+              <ProgressRing value={level.ratio} size={48} stroke={4} label={`Nível ${level.level}, ${level.inLevel} de ${level.needed} XP para o próximo nível`}>
+                <span className="jf-num text-xl">{level.level}</span>
+              </ProgressRing>
+              <span>
+                <span className="block text-sm text-muted-foreground">Nível {level.level}</span>
+                <span className="jf-num text-3xl leading-none">{level.xp} <span className="text-lg">XP</span></span>
+              </span>
+            </>
+          ) : <span className="text-sm text-muted-foreground">{skills.error ? 'Nível indisponível' : 'Carregando nível'}</span>}
+        </Link>
+        <Link to="/treino/historico" className="flex min-h-14 flex-col justify-center border-l border-border pl-4">
+          <span className="text-sm text-muted-foreground">Treinos feitos</span>
+          {sessions != null ? <span className="jf-num text-3xl leading-none">{sessions}</span> :
+            <span className="mt-1 text-sm">{stats.isError || stats.fetchStatus === 'paused' ? 'Indisponível' : 'Carregando'}</span>}
+        </Link>
+      </div>
+      {skills.error && <ErrorBlock message={errorMessage(skills.error)} onRetry={skills.refetch} />}
+      {stats.isError && <ErrorBlock message={errorMessage(stats.error)} onRetry={() => stats.refetch()} />}
     </>
   )
 }
@@ -197,33 +234,29 @@ export function ProfilePage() {
 
   return (
     <>
-      <header className="mb-8 mt-4 flex items-center gap-4">
-        <Avatar
-          name={profile?.name}
-          email={user?.email}
-          photoURL={profile?.photoURL ?? user?.photoURL}
-          className="size-[4.5rem] text-xl"
-        />
-        <div className="min-w-0">
-          <h1 className="jf-display truncate text-[2.5rem]">{profile?.name}</h1>
-          <p className="truncate text-muted-foreground">{user?.email}</p>
+      <header className="jf-surface mt-4 rounded-3xl p-5 sm:p-6">
+        <div className="flex items-center gap-4">
+          <Avatar
+            name={profile?.name}
+            email={user?.email}
+            photoURL={profile?.photoURL ?? user?.photoURL}
+            className="size-16 bg-primary/15 text-xl text-primary"
+          />
+          <div className="min-w-0">
+            <h1 className="jf-display break-words text-[2.5rem]">{profile?.name}</h1>
+            <p className="mt-1 break-all text-sm text-muted-foreground">{user?.email}</p>
+            {isPersonal && <p className="mt-1 text-sm font-semibold text-primary">{ROLES.personal}</p>}
+          </div>
         </div>
+        <ProfileProgress uid={user.uid} />
       </header>
 
-      <div className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
-        <dl className="divide-y divide-border/70">
-          <InfoRow label="Nome">{profile?.name}</InfoRow>
-          <InfoRow label="E-mail">{user?.email}</InfoRow>
-          {/* Só o personal tem papel a mostrar: quem treina sozinho não é "aluno" de ninguém. */}
-          {isPersonal && (
-            <InfoRow label="Papel">
-              <span className="inline-flex rounded-full bg-primary/15 px-2.5 py-1 text-sm font-semibold text-primary">{ROLES.personal}</span>
-            </InfoRow>
-          )}
-        </dl>
-        {isPersonal && <ActiveStudentsRow />}
-      </div>
-
+      {isPersonal && (
+        <section className="mt-8">
+          <h2 className="jf-display mb-4 text-[1.75rem]">Meus alunos</h2>
+          <div className="jf-surface overflow-hidden rounded-3xl"><ActiveStudentsRow /></div>
+        </section>
+      )}
       <MoreSection uid={user.uid} />
 
       <MyCoachSection uid={user.uid} isPersonal={isPersonal} />

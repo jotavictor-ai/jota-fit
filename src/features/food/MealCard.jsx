@@ -10,7 +10,7 @@ export function MealCard({ slot, addHref, onItem, onSaveMeal, readOnly = false }
   const empty = slot.items.length === 0
   const headingId = `refeicao-${slot.id}`
   return (
-    <section aria-labelledby={headingId} className="jf-surface rounded-3xl">
+    <section aria-labelledby={headingId}>
       <div className="flex min-h-[3.75rem] items-center gap-3 py-2 pl-5 pr-2">
         <h3 id={headingId} className="min-w-0 flex-1 truncate text-[17px] font-semibold">
           {slot.label}
@@ -29,7 +29,7 @@ export function MealCard({ slot, addHref, onItem, onSaveMeal, readOnly = false }
         )}
       </div>
       {!empty && (
-        <ul className="divide-y divide-border/60 border-t border-border/70">
+        <ul className="divide-y divide-border/60 bg-background/30">
           {slot.items.map((item) => (
             <li key={item.id}>
               <button
@@ -42,14 +42,14 @@ export function MealCard({ slot, addHref, onItem, onSaveMeal, readOnly = false }
                   <span className="block truncate text-[15px] font-medium">{item.name}</span>
                   <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{formatPortion(item)}</span>
                 </span>
-                <span className="jf-num shrink-0 text-[17px]">{formatKcal(item.kcal)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground"><span className="jf-num text-lg text-foreground">{formatKcal(item.kcal)}</span> kcal</span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {!empty && onSaveMeal && (
-        <div className="border-t border-border/70 px-2 py-1">
+        <div className="bg-background/30 px-2 pb-1">
           <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={onSaveMeal}>
             <BookmarkPlus />
             Salvar como refeição

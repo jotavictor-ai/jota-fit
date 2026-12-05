@@ -4,7 +4,7 @@ import { ChevronRight, Plus, Scale } from 'lucide-react'
 import { ErrorBlock, ErrorLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { emptyDay, itemsOf } from '@/lib/food/day'
+import { emptyDay, itemsOf, slotForHour } from '@/lib/food/day'
 import { formatMl } from '@/lib/food/format'
 import { goalOf, sumTotals } from '@/lib/food/totals'
 import { formatKgValue, formatRate } from '@/lib/food/weight'
@@ -55,16 +55,16 @@ export function TodayFood() {
         <h2 id="hoje-alimentacao" className="jf-display text-[1.75rem]">
           Alimentação
         </h2>
-        <Link to="/comida" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link to="/comida" className="-my-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Ver o dia
         </Link>
       </div>
 
-      <Link to="/comida" aria-label="Dieta de hoje: abrir a Nutrição" className="jf-surface jf-press block rounded-3xl p-5 hover:bg-card-raised">
+      <Link to={`/comida/adicionar?slot=${slotForHour(new Date().getHours())}&date=${today}`} aria-label="Registrar alimento" className="jf-surface jf-press block rounded-3xl p-5 hover:bg-card-raised">
         {totals ? (
           <DaySummaryCompact totals={totals} goal={goal} />
         ) : (
-          <p className="text-sm text-muted-foreground" role={dayState === 'loading' ? 'status' : undefined}>
+          <p className="flex min-h-[84px] items-center text-sm text-muted-foreground" role={dayState === 'loading' ? 'status' : undefined}>
             {dayState === 'loading' ? 'Carregando alimentação…' : 'Totais do dia indisponíveis'}
           </p>
         )}
@@ -75,7 +75,7 @@ export function TodayFood() {
               ? 'Carregando meta…'
               : profileState === 'unavailable' ? 'Meta indisponível' : 'Sem meta definida'}
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-            Lançar comida
+            Registrar alimento
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
           </span>
         </p>
@@ -87,11 +87,11 @@ export function TodayFood() {
         <div className="jf-surface flex flex-col rounded-3xl p-4">
           <p className="text-[14px] font-semibold">Água</p>
           <p className="mt-2 text-[13px] text-muted-foreground" aria-live="polite">
-            <span className="jf-num text-[1.75rem] leading-none text-foreground">{current ? formatMl(current.waterMl) : '—'}</span>
-            {current && goal?.waterMl ? ` / ${formatMl(goal.waterMl)}` : ''} ml
+            <span className="jf-num text-[1.75rem] leading-none text-foreground">{current ? formatMl(current.waterMl) : (dayState === 'loading' ? 'Carregando' : 'Indisponível')}</span>
+            {current && goal?.waterMl ? ` / ${formatMl(goal.waterMl)}` : ''}{current && ' ml'}
           </p>
           <Button
-            className="mt-3 h-12 w-full"
+            variant="secondary" className="mt-3 h-12 w-full"
             aria-label="Somar um copo de 250 ml"
             onClick={() => {
               setError(null)
