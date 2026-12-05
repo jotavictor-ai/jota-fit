@@ -6,7 +6,7 @@
 // Uso: npm run skills
 import { writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
-import { buildSkillsCatalog } from '../src/lib/skills/build.js'
+import { buildSkillsCatalog } from '../src/lib/catalog/skills.js'
 import { OUTPUT, ROOT, readExerciseIds, readSkillSources, serialize } from './skills-sources.mjs'
 
 const { catalog, problems } = buildSkillsCatalog(readSkillSources(), readExerciseIds())

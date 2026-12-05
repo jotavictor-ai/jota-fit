@@ -1,0 +1,99 @@
+track:
+  id: extensao-perna
+  name: Extensão de perna
+  short: Extensão
+  description: Trabalhe a frente da coxa aumentando a amplitude da nórdica inversa.
+  group: legs
+  order: 8
+  icon: pernas
+  tone: 42 50% 66%
+
+skills:
+  - id: nordica-inversa-parcial
+    name: Nórdica inversa até a metade
+    tier: 3
+    prereqs: [agachamento]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8, quadril esticado
+    cues:
+      - Ajoelhe num apoio macio, com os joelhos afastados na largura do quadril.
+      - Contraia os glúteos e incline o corpo para trás sem dobrar o quadril.
+      - Vá até a metade do caminho em direção aos calcanhares e volte pela mesma linha.
+    commonErrors:
+      - Sentar sobre os calcanhares em vez de inclinar o tronco inteiro.
+      - Arquear a lombar para parecer que desceu mais.
+    progressions:
+      - text: Comece com uma inclinação pequena e aumente mantendo ombros, quadril e joelhos alinhados.
+      - exercise: nordica-inversa-parcial
+    muscles:
+      primary: [quadriceps]
+      secondary: [gluteal, abs]
+
+  - id: nordica-inversa-negativa
+    name: Descida da nórdica inversa
+    tier: 4
+    prereqs: [nordica-inversa-parcial]
+    source: pesquisa
+    kind: reps
+    target: { sets: 3, value: 5 }
+    criterion: 3 × 5 descidas de 3 s
+    cues:
+      - Ajoelhe com o tronco ereto e os joelhos sobre um apoio macio.
+      - Mantenha o quadril esticado e conte três segundos enquanto inclina o corpo para trás.
+      - Use as mãos num apoio para voltar ao início e preparar a próxima descida.
+    commonErrors:
+      - Desabar no fim da descida.
+      - Levar o quadril para trás antes dos ombros.
+    progressions:
+      - text: Pratique os três segundos numa amplitude curta antes de se aproximar mais dos calcanhares.
+      - exercise: nordica-inversa-negativa
+    muscles:
+      primary: [quadriceps]
+      secondary: [gluteal, abs]
+
+  - id: nordica-inversa
+    name: Reverse Nordic curl
+    namePt: Nórdica inversa
+    tier: 5
+    prereqs: [nordica-inversa-negativa]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 6 }
+    criterion: 3 × 6, ombros perto dos calcanhares
+    cues:
+      - Comece ajoelhado com ombros, quadril e joelhos em linha.
+      - Incline o corpo para trás até os ombros chegarem perto dos calcanhares.
+      - Faça força com a frente das coxas para voltar à vertical mantendo o quadril estendido.
+    commonErrors:
+      - Voltar empurrando o chão com as mãos.
+      - Dobrar o quadril para encurtar a volta.
+    progressions:
+      - text: Aumente a amplitude da descida aos poucos antes de fazer a subida completa.
+      - exercise: nordica-inversa
+    muscles:
+      primary: [quadriceps]
+      secondary: [gluteal, abs]
+
+  - id: sissy-squat
+    name: Sissy squat
+    tier: 6
+    prereqs: [nordica-inversa]
+    source: pesquisa
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 voltando à posição de pé sem puxar o apoio
+    cues:
+      - Fique em pé ao lado de um apoio firme e toque nele para se equilibrar.
+      - Leve os joelhos para a frente, eleve os calcanhares e incline o corpo para trás com o quadril esticado.
+      - Empurre o chão com a frente dos pés para voltar até esticar os joelhos.
+    commonErrors:
+      - Sentar para trás e transformar o movimento em agachamento comum.
+      - Puxar o apoio para sair de baixo.
+    progressions:
+      - text: Comece com pouca inclinação do corpo e use as mãos só para se equilibrar.
+      - exercise: sissy-squat
+    muscles:
+      primary: [quadriceps]
+      secondary: [gluteal, abs]

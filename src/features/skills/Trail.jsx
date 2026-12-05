@@ -101,7 +101,7 @@ export function Trail({ view, track, linkFor, highlight = null, coachName = null
           )
         })}
       </svg>
-      <ol aria-label={`${track.name}: ${skills.length} skills, da mais fácil para a mais difícil`} className="relative h-full">
+      <ol aria-label={`${track.name}, ${skills.length} skills em sequência`} className="relative h-full">
         {skills.map((skill, index) => (
           <TrailStop
             key={skill.id}

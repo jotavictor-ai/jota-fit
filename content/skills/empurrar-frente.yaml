@@ -1,0 +1,675 @@
+track:
+  id: empurrar-frente
+  name: Empurrar para frente
+  short: Para frente
+  description: Flexões, paralelas e apoios para a planche, a maltesa e o back lever.
+  group: push
+  order: 2
+  icon: planche
+  tone: 38 64% 48%
+
+skills:
+  - id: flexao-inclinada
+    name: Incline push-up
+    namePt: Flexão com as mãos no alto
+    tier: 1
+    prereqs: []
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 com as mãos num banco, corpo reto
+    cues:
+      - Mãos no banco, um pouco mais abertas que os ombros.
+      - Corpo reto como na prancha, do calcanhar à cabeça.
+      - Desça até o peito quase encostar no banco.
+      - Cotovelos a uns 45° do corpo, sem abrir para os lados.
+    commonErrors:
+      - Quadril caindo ou ficando para trás.
+      - Descer só até a metade.
+      - Cotovelos abertos em T.
+    progressions:
+      - exercise: push-up-wall
+      - exercise: kneeling-push-up
+      - exercise: incline-push-up
+    muscles:
+      primary: [chest]
+      secondary: [triceps, front-deltoids]
+
+  - id: flexao
+    name: Push-up
+    namePt: Flexão
+    tier: 2
+    prereqs: [flexao-inclinada, prancha]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 no chão, peito perto do chão e corpo reto
+    cues:
+      - Mãos um pouco mais abertas que os ombros, dedos para a frente.
+      - Corpo travado como na prancha.
+      - Desça até o peito ficar a um punho do chão.
+      - Empurre o chão até esticar os braços.
+    commonErrors:
+      - Quadril caindo ou subindo antes do peito.
+      - Descer só até a metade.
+      - Cabeça indo na frente do corpo.
+    progressions:
+      - exercise: incline-push-up
+      - exercise: kneeling-push-up
+      - text: Flexão negativa, descendo em 3 s
+      - exercise: push-up
+    muscles:
+      primary: [chest]
+      secondary: [triceps, front-deltoids, abs]
+
+  - id: frog-stand
+    name: Frog stand
+    namePt: Sapinho
+    tier: 2
+    prereqs: []
+    source: joao
+    entry: true
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com os pés fora do chão e os joelhos apoiados nos braços
+    cues:
+      - Mãos no chão na largura dos ombros, dedos bem abertos.
+      - Joelhos apoiados na parte de trás dos braços, perto dos cotovelos.
+      - Leve o peso para a frente até os pés saírem do chão.
+      - Olhe um pouco à frente das mãos e use os dedos para frear.
+    commonErrors:
+      - Peso para trás, e os pés voltam ao chão.
+      - Cotovelos abrindo para fora.
+      - Olhar para os pés e perder o equilíbrio.
+    progressions:
+      - text: Frog stand com a ponta de um pé no chão
+      - text: Levar o peso para a frente e voltar, 5 s por vez
+      - exercise: frog-stand
+    muscles:
+      primary: [front-deltoids, forearm]
+      secondary: [triceps, abs, chest]
+
+  - id: elbow-lever
+    name: Elbow lever
+    namePt: Alavanca no cotovelo
+    tier: 3
+    prereqs: [frog-stand, prancha]
+    source: joao
+    entry: true
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com o corpo reto e paralelo ao chão
+    cues:
+      - Mãos no chão com os dedos para os lados ou para trás.
+      - Cotovelos juntos, apoiados na barriga, na altura do umbigo.
+      - Incline para a frente e estique as pernas atrás.
+      - Aperte glúteo e abdômen para o corpo não dobrar.
+    commonErrors:
+      - Cotovelos fora do centro do corpo.
+      - Pernas abaixo da linha do quadril.
+    progressions:
+      - text: Elbow lever com os pés apoiados num banco
+      - text: Elbow lever com uma perna dobrada
+      - exercise: elbow-lever
+    muscles:
+      primary: [abs, forearm]
+      secondary: [front-deltoids, lower-back, triceps]
+
+  - id: apoio-paralela
+    name: Support hold
+    namePt: Apoio na paralela
+    tier: 2
+    prereqs: [flexao-inclinada]
+    source: catalogo
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s em cima da paralela, braços esticados e ombros baixos
+    cues:
+      - Braços esticados e travados, mãos ao lado do quadril.
+      - Ombros longe das orelhas e peito aberto.
+      - Pernas juntas e corpo parado.
+    commonErrors:
+      - Ombros subindo até as orelhas.
+      - Cotovelos dobrando aos poucos.
+    progressions:
+      - exercise: scapula-dips
+      - text: Comece nas paralelas baixas com a ponta dos pés ainda no chão.
+      - exercise: apoio-paralela
+    muscles:
+      primary: [triceps]
+      secondary: [chest, front-deltoids, trapezius]
+
+  - id: paralela
+    name: Dip
+    namePt: Paralela
+    tier: 3
+    prereqs: [apoio-paralela, flexao]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 10 }
+    criterion: 10 seguidas, o ombro descendo até a linha do cotovelo
+    cues:
+      - Comece no apoio, de braços esticados.
+      - Desça com o tronco um pouco inclinado à frente.
+      - O ombro desce até a altura do cotovelo.
+      - Suba até travar os braços, sem encolher os ombros.
+    commonErrors:
+      - Descer pouco.
+      - Ombros rolando para a frente e subindo até as orelhas.
+    progressions:
+      - exercise: bench-dip-knees-bent
+      - exercise: triceps-dip
+      - text: Paralela negativa, descendo em 3 s
+      - exercise: chest-dip
+    muscles:
+      primary: [triceps, chest]
+      secondary: [front-deltoids]
+
+  - id: paralela-peso
+    name: Weighted dip
+    namePt: Paralela com peso
+    tier: 5
+    prereqs: [paralela]
+    source: joao
+    foundation: true
+    kind: reps
+    target: { sets: 1, value: 5 }
+    criterion: 5 seguidas com carga adicional de 25% do peso do corpo
+    cues:
+      - Prenda a carga num cinto e espere o peso parar de balançar antes de começar.
+      - Apoie-se nas paralelas e desça até o ombro chegar à altura do cotovelo.
+      - Empurre as barras até esticar os braços, sem chutar para subir.
+    commonErrors:
+      - Encurtar a descida ao colocar peso.
+      - Balançar a carga para sair do fundo.
+    progressions:
+      - text: Domine a paralela sem peso e acrescente carga em pequenas etapas.
+      - exercise: paralelas-com-peso
+    muscles:
+      primary: [triceps, chest]
+      secondary: [front-deltoids]
+
+  - id: flexao-diamante
+    name: Diamond push-up
+    namePt: Flexão diamante
+    tier: 3
+    prereqs: [flexao]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 com as mãos juntas formando um diamante
+    cues:
+      - Polegares e indicadores se tocando embaixo do peito.
+      - Cotovelos perto do corpo na descida.
+      - O peito desce até as mãos.
+    commonErrors:
+      - Cotovelos abrindo.
+      - Descer só até a metade.
+    progressions:
+      - exercise: close-grip-push-up-on-knees
+      - exercise: close-grip-push-up
+      - exercise: diamond-push-up
+    muscles:
+      primary: [triceps]
+      secondary: [chest, front-deltoids]
+
+  - id: archer-flexao
+    name: Archer push-up
+    namePt: Flexão arqueira
+    tier: 4
+    prereqs: [flexao-diamante]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 de cada lado, o braço de apoio esticado
+    cues:
+      - Mãos bem abertas, dedos para fora.
+      - Desça na direção de uma mão; a outra fica esticada.
+      - Suba e troque de lado.
+    commonErrors:
+      - Dobrar o braço de apoio.
+      - Girar o quadril.
+    progressions:
+      - exercise: wide-hand-push-up
+      - exercise: archer-push-up
+    muscles:
+      primary: [chest, triceps]
+      secondary: [front-deltoids, abs]
+
+  - id: flexao-um-braco-inclinada
+    name: Incline one arm push-up
+    namePt: Flexão de um braço com a mão no alto
+    tier: 5
+    prereqs: [archer-flexao]
+    source: pesquisa
+    kind: reps
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 de cada lado, com uma mão no banco e o peito voltado para o apoio
+    cues:
+      - Apoie uma mão num banco firme e afaste os pés no chão.
+      - Mantenha o peito voltado para o banco enquanto dobra o cotovelo.
+      - Empurre com a mão de apoio até esticar o braço e repita do outro lado.
+    commonErrors:
+      - Girar o tronco para compensar na subida.
+      - Empurrar com a mão livre na perna.
+    progressions:
+      - text: Use primeiro um apoio alto e baixe a mão à medida que conseguir dos dois lados.
+      - exercise: flexao-um-braco-inclinada
+    muscles:
+      primary: [chest, triceps]
+      secondary: [front-deltoids, abs, obliques]
+
+  - id: flexao-um-braco
+    name: One arm push-up
+    namePt: Flexão de um braço
+    tier: 7
+    prereqs: [flexao-um-braco-inclinada]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 3, perSide: true }
+    criterion: 3 de cada lado, pés afastados e quadril reto
+    cues:
+      - Pés afastados para ter base.
+      - Mão embaixo do ombro, o outro braço nas costas.
+      - Desça com o corpo reto, sem girar.
+    commonErrors:
+      - Girar o tronco para subir.
+      - Descer só até a metade.
+    progressions:
+      - exercise: flexao-um-braco-inclinada
+      - exercise: single-arm-push-up
+    muscles:
+      primary: [chest, triceps]
+      secondary: [front-deltoids, abs, obliques]
+
+  - id: planche-lean
+    name: Planche lean
+    namePt: Inclinação da planche
+    tier: 3
+    prereqs: [flexao]
+    source: catalogo
+    kind: hold
+    target: { sets: 3, value: 15 }
+    criterion: 3 × 15 s com os ombros bem à frente das mãos, braços esticados
+    cues:
+      - Posição de flexão, dedos para os lados ou para trás.
+      - Leve os ombros à frente das mãos com os braços travados.
+      - Costas arredondadas para cima, escápulas afastadas.
+    commonErrors:
+      - Dobrar os cotovelos.
+      - Juntar as escápulas e deixar o peito afundar.
+    progressions:
+      - exercise: push-up-plus
+      - exercise: planche-lean-com-protracao-escapular
+      - exercise: lean-planche
+    muscles:
+      primary: [front-deltoids]
+      secondary: [chest, triceps, abs, forearm]
+
+  - id: pseudo-planche-flexao
+    name: Pseudo planche push-up
+    namePt: Flexão com as mãos na cintura
+    tier: 4
+    prereqs: [planche-lean]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 com as mãos na cintura e os ombros sempre à frente delas
+    cues:
+      - Mãos na altura da cintura, dedos para os lados ou para trás.
+      - Os ombros ficam à frente das mãos a repetição inteira.
+      - Escápulas afastadas no topo.
+    commonErrors:
+      - Ombros voltando para trás das mãos.
+      - Quadril caindo.
+    progressions:
+      - exercise: lean-planche
+      - exercise: flexao-no-planche-lean-paralelo-alto
+      - exercise: pseudo-planche-flexao
+    muscles:
+      primary: [front-deltoids, chest]
+      secondary: [triceps, abs]
+
+  - id: tuck-planche
+    name: Tuck planche
+    namePt: Planche grupada
+    tier: 5
+    prereqs: [planche-lean, frog-stand]
+    source: catalogo
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com os pés fora do chão e os braços esticados
+    cues:
+      - Braços esticados e ombros à frente das mãos.
+      - Joelhos no peito e costas arredondadas.
+      - Empurre o chão com as escápulas afastadas.
+    commonErrors:
+      - Dobrar os cotovelos (vira frog stand).
+      - Quadril abaixo da linha dos ombros.
+    progressions:
+      - exercise: lean-planche
+      - exercise: tuck-planche-hold-assistida
+      - exercise: tuck-planche
+    muscles:
+      primary: [front-deltoids]
+      secondary: [chest, triceps, abs, forearm]
+
+  - id: advanced-tuck-planche
+    name: Advanced tuck planche
+    namePt: Planche grupada de costas retas
+    tier: 6
+    prereqs: [tuck-planche]
+    source: catalogo
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com as costas retas e o quadril na linha dos ombros
+    cues:
+      - Costas retas, sem arredondar.
+      - Quadril na altura dos ombros, joelhos dobrados.
+      - Ombros bem à frente das mãos.
+    commonErrors:
+      - Quadril caindo.
+      - Costas voltando a arredondar.
+    progressions:
+      - exercise: planche-lean-press
+      - exercise: planche-negative
+      - text: Tuck planche abrindo o quadril aos poucos
+      - exercise: advanced-tuck-planche
+    muscles:
+      primary: [front-deltoids]
+      secondary: [chest, triceps, abs, lower-back]
+
+  - id: straddle-planche
+    name: Straddle planche
+    namePt: Planche aberta
+    tier: 8
+    prereqs: [advanced-tuck-planche]
+    source: catalogo
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s com as pernas abertas e esticadas, corpo paralelo ao chão
+    cues:
+      - Ombros bem à frente das mãos e braços travados.
+      - Pernas abertas e esticadas, na linha do quadril.
+      - Glúteo apertado e ponta dos pés esticada.
+    commonErrors:
+      - Quadril caindo abaixo dos ombros.
+      - Joelhos dobrando.
+    progressions:
+      - exercise: planche-negative
+      - text: Half lay planche, quadril aberto e joelhos dobrados
+      - exercise: straddle-planche
+    muscles:
+      primary: [front-deltoids]
+      secondary: [chest, triceps, abs, gluteal]
+
+  - id: full-planche
+    name: Full planche
+    namePt: Planche
+    tier: 9
+    prereqs: [straddle-planche]
+    source: catalogo
+    boss: true
+    kind: hold
+    target: { sets: 1, value: 3 }
+    criterion: 3 s com as pernas juntas e o corpo reto, paralelo ao chão
+    cues:
+      - Corpo reto como uma prancha, pernas juntas.
+      - Ombros à frente das mãos e escápulas afastadas.
+      - Glúteo e abdômen travados.
+    commonErrors:
+      - Quadril caindo.
+      - Cotovelos dobrando.
+    progressions:
+      - exercise: straddle-planche
+      - exercise: planche-negative
+      - exercise: full-planche
+    muscles:
+      primary: [front-deltoids]
+      secondary: [chest, triceps, abs, gluteal]
+
+  - id: maltesa-lean
+    name: Maltese lean
+    namePt: Inclinação maltesa com os pés no chão
+    tier: 6
+    prereqs: [advanced-tuck-planche]
+    source: pesquisa
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s, mãos a 2 larguras de ombro
+    cues:
+      - Com os pés no chão, apoie as mãos bem afastadas, a duas larguras de ombro.
+      - Estique os cotovelos e incline o tronco à frente, levando as mãos para a linha do quadril.
+      - Segure com o peso distribuído nas mãos e nas pontas dos pés. Volte da inclinação devagar.
+    commonErrors:
+      - Dobrar os cotovelos para conseguir avançar mais.
+      - Deixar o quadril cair abaixo do tronco.
+    progressions:
+      - text: Comece com pouca inclinação e aumente quanto peso vai para as mãos.
+      - exercise: maltesa-lean
+    muscles:
+      primary: [front-deltoids, chest]
+      secondary: [biceps, triceps, abs]
+
+  - id: maltesa-straddle
+    name: Straddle maltese
+    namePt: Maltesa aberta
+    tier: 9
+    prereqs: [straddle-planche, maltesa-lean]
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 2 }
+    criterion: 2 s com o corpo horizontal e as pernas abertas, no chão ou nas paralelas
+    cues:
+      - No chão ou nas paralelas, apoie as mãos bem mais abertas que na planche.
+      - Incline os ombros à frente e abra as pernas, mantendo os cotovelos esticados.
+      - Tire os pés do apoio e sustente o peito e o quadril na mesma altura.
+    commonErrors:
+      - Baixar os pés antes de alinhar o quadril.
+      - Fechar a distância entre as mãos para segurar a posição.
+    progressions:
+      - text: Faça a inclinação maltesa e alivie um pé de cada vez antes de tirar os dois.
+      - exercise: maltesa-straddle
+    muscles:
+      primary: [front-deltoids, chest]
+      secondary: [biceps, triceps, abs]
+
+  - id: maltesa
+    name: Maltese
+    namePt: Maltesa no chão ou nas paralelas
+    tier: 10
+    prereqs: [full-planche, maltesa-straddle]
+    source: joao
+    boss: true
+    kind: hold
+    target: { sets: 1, value: 2 }
+    criterion: 2 s parado, com o corpo horizontal, no chão ou nas paralelas
+    cues:
+      - No chão ou nas paralelas baixas ou altas, apoie as mãos bem afastadas, na linha do quadril.
+      - Leve o peso para a frente, estique os braços e tire os dois pés do apoio.
+      - Junte as pernas e mantenha o corpo reto, paralelo ao chão, enquanto conta o tempo.
+    commonErrors:
+      - Dobrar os cotovelos para manter o peito alto.
+      - Deixar as pernas caírem ao juntá-las.
+    progressions:
+      - text: A partir da maltesa aberta, aproxime os pés aos poucos mantendo o quadril na horizontal.
+      - exercise: maltesa
+    muscles:
+      primary: [front-deltoids, chest]
+      secondary: [biceps, triceps, abs]
+
+  - id: maltesa-argolas
+    name: Ring maltese
+    namePt: Maltesa nas argolas
+    tier: 10
+    prereqs: [maltesa]
+    source: joao
+    variantOf: maltesa
+    kind: hold
+    target: { sets: 1, value: 2 }
+    criterion: 2 s na horizontal com pernas juntas e argolas estáveis
+    cues:
+      - Ajuste as argolas na mesma altura e comece com os pés apoiados.
+      - Afaste as argolas para os lados do quadril e incline o tronco à frente, com os braços esticados.
+      - Tire os pés do apoio e mantenha pernas juntas, corpo horizontal e argolas estáveis.
+    commonErrors:
+      - Apertar as argolas contra o corpo para se apoiar.
+      - Começar a contar enquanto as argolas ainda balançam.
+    progressions:
+      - text: Pratique nas argolas baixas com os pés no chão para controlar a abertura dos braços.
+      - exercise: maltesa-argolas
+    muscles:
+      primary: [front-deltoids, chest]
+      secondary: [biceps, triceps, abs]
+
+  - id: skin-the-cat
+    name: Skin the cat
+    namePt: Volta na barra
+    tier: 3
+    prereqs: [dead-hang, elevacao-joelhos]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 3 }
+    criterion: 3 voltas completas e lentas, ida e volta
+    cues:
+      - Use a pegada por cima, com as palmas para a frente.
+      - Pendurado, suba os joelhos e passe os pés por entre os braços.
+      - Desça devagar até sentir o alongamento nos ombros.
+      - Volte pelo mesmo caminho, controlando.
+      - Aumente a carga aos poucos, sem forçar a frente do ombro nem o tendão do bíceps.
+    commonErrors:
+      - Despencar no fim da descida.
+      - Forçar além do que o ombro alonga.
+    progressions:
+      - text: Elevar os joelhos até o quadril passar da barra
+      - exercise: skin-the-cat
+    muscles:
+      primary: [abs, back-deltoids]
+      secondary: [upper-back, biceps, chest]
+
+  - id: german-hang
+    name: German hang
+    namePt: Pendurado alemão
+    tier: 3
+    prereqs: [skin-the-cat]
+    source: catalogo
+    kind: hold
+    target: { sets: 1, value: 15 }
+    criterion: 15 s embaixo, ombros abertos, sem dor
+    cues:
+      - Use a pegada por cima, com as palmas para a frente.
+      - Saia do skin the cat e pare quando os pés apontarem para baixo.
+      - Deixe os ombros abrirem aos poucos.
+      - Respire fundo e saia pelo mesmo caminho.
+      - Aumente a carga aos poucos, sem forçar a frente do ombro nem o tendão do bíceps.
+    commonErrors:
+      - Insistir com dor no ombro.
+      - Soltar o corpo de uma vez para entrar.
+    progressions:
+      - exercise: skin-the-cat
+      - text: German hang com os pés apoiados no chão (argolas baixas)
+      - exercise: german-hang
+    muscles:
+      primary: [chest, front-deltoids]
+      secondary: [biceps]
+
+  - id: tuck-back-lever
+    name: Tuck back lever
+    namePt: Back lever grupado
+    tier: 4
+    prereqs: [german-hang]
+    source: catalogo
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s de costas para cima, corpo na horizontal e joelhos no peito
+    cues:
+      - Use a pegada por cima, com as palmas para a frente.
+      - Saia do german hang e suba o quadril até as costas ficarem paralelas ao chão.
+      - Braços esticados e joelhos no peito.
+      - Peito aberto, olhando para o chão.
+      - Aumente a carga aos poucos, sem forçar a frente do ombro nem o tendão do bíceps.
+    commonErrors:
+      - Dobrar os cotovelos.
+      - Quadril alto demais.
+    progressions:
+      - exercise: skin-the-cat
+      - text: Do german hang até o tuck, devagar
+      - exercise: tuck-back-lever
+    muscles:
+      primary: [chest, biceps]
+      secondary: [front-deltoids, abs, upper-back]
+
+  - id: advanced-tuck-back-lever
+    name: Advanced tuck back lever
+    namePt: Back lever grupado de costas retas
+    tier: 5
+    prereqs: [tuck-back-lever]
+    source: catalogo
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s com as costas retas e o quadril na linha dos ombros
+    cues:
+      - Use a pegada por cima, com as palmas para a frente.
+      - Costas retas e quadril aberto, joelhos dobrados.
+      - Corpo paralelo ao chão.
+      - Ombros firmes e braços esticados.
+      - Aumente a carga aos poucos, sem forçar a frente do ombro nem o tendão do bíceps.
+    commonErrors:
+      - Costas arredondando.
+      - Quadril caindo.
+    progressions:
+      - exercise: tuck-back-lever
+      - text: Afaste os joelhos do peito aos poucos.
+      - exercise: advanced-tuck-back-lever
+    muscles:
+      primary: [chest, biceps]
+      secondary: [front-deltoids, abs, lower-back]
+
+  - id: straddle-back-lever
+    name: Straddle back lever
+    namePt: Back lever aberto
+    tier: 6
+    prereqs: [advanced-tuck-back-lever]
+    source: catalogo
+    consequence: true
+    kind: hold
+    target: { sets: 1, value: 10 }
+    criterion: 10 s com as pernas abertas e esticadas, corpo na horizontal
+    cues:
+      - Pernas abertas e esticadas.
+      - Quadril alinhado com os ombros e glúteo apertado.
+      - Braços travados.
+    commonErrors:
+      - Quadril caindo.
+      - Joelhos dobrando.
+    progressions:
+      - exercise: advanced-tuck-back-lever
+      - text: Estenda uma perna de cada vez antes de abrir as duas.
+      - exercise: straddle-back-lever
+    muscles:
+      primary: [chest, biceps]
+      secondary: [front-deltoids, abs, lower-back, gluteal]
+
+  - id: back-lever
+    name: Back lever
+    tier: 7
+    prereqs: [straddle-back-lever]
+    source: catalogo
+    consequence: true
+    joaoRef: O João conseguiu o back lever enquanto treinava outras skills. Cada corpo tem seu tempo.
+    kind: hold
+    target: { sets: 1, value: 5 }
+    criterion: 5 s com as pernas juntas e o corpo reto, paralelo ao chão
+    cues:
+      - Corpo reto e pernas juntas.
+      - Peito aberto e braços esticados.
+      - Glúteo e abdômen travados.
+    commonErrors:
+      - Deixar o quadril cair ou arquear a lombar.
+      - Cotovelos dobrando.
+    progressions:
+      - text: Negativa do back lever, descendo em 5 s
+      - exercise: back-lever
+    muscles:
+      primary: [chest, biceps]
+      secondary: [front-deltoids, abs, lower-back, gluteal]

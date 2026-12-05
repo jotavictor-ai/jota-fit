@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { OUTPUT, readExerciseIds, readSkillSources, serialize } from '../../../scripts/skills-sources.mjs'
+import { buildSkillsCatalog as buildV2 } from '../catalog/skills.js'
 import { buildSkillsCatalog, findCycle } from './build.js'
 import { indexCatalog } from './catalog.js'
 import { XP_BY_TIER, deriveStates, recommendNext } from './model.js'
@@ -127,7 +128,7 @@ describe('build do catálogo: grafo', () => {
 
 describe('catálogo publicado (content/skills → public/catalog/skills.v1.json)', () => {
   const sources = readSkillSources()
-  const { catalog, problems } = buildSkillsCatalog(sources, readExerciseIds())
+  const { catalog, problems } = buildV2(sources, readExerciseIds())
 
   test('as fontes passam em todas as conferências', () => {
     expect(problems).toEqual([])
@@ -137,34 +138,70 @@ describe('catálogo publicado (content/skills → public/catalog/skills.v1.json)
     expect(readFileSync(OUTPUT, 'utf8')).toBe(serialize(catalog))
   })
 
-  test('de 60 a 100 skills, 9 trilhas, todas com skill de entrada e caminho até o tier mais alto', () => {
-    expect(catalog.skills.length).toBeGreaterThanOrEqual(60)
-    expect(catalog.skills.length).toBeLessThanOrEqual(100)
-    expect(catalog.tracks).toHaveLength(9)
-    const byId = new Map(catalog.skills.map((item) => [item.id, item]))
-    for (const item of catalog.skills) {
-      for (const id of item.prereqs) expect(byId.has(id), `${item.id} → ${id}`).toBe(true)
-      expect(item.xp).toBe(XP_BY_TIER[item.tier])
-    }
+  test('as 130 skills estão nas 10 trilhas do desenho, na ordem da seção 3', () => {
+    expect(catalog.version).toBe(2)
+    expect(catalog.count).toBe(130)
+    expect(catalog.tracks.map(({ id, group, focus }) => [id, group, focus, catalog.skills.filter((s) => s.track === id).length])).toEqual([
+      ['empurrar-cima', 'push', true, 24], ['empurrar-frente', 'push', false, 27],
+      ['puxar-vertical', 'pull', true, 21], ['puxar-horizontal', 'pull', false, 12],
+      ['bandeira', 'push-pull', false, 7], ['agachamento', 'legs', false, 8],
+      ['flexao-perna', 'legs', false, 5], ['extensao-perna', 'legs', false, 4],
+      ['core', 'transversal', false, 12], ['mobilidade', 'transversal', false, 10],
+    ])
     expect(findCycle(catalog.skills)).toBeNull()
-    // Tudo alcançável do zero: conquistando na ordem dos tiers, toda skill acaba disponível.
     const done = new Set()
-    for (const item of [...catalog.skills].sort((a, b) => a.tier - b.tier)) {
-      expect(item.prereqs.every((id) => done.has(id)), item.id).toBe(true)
-      done.add(item.id)
+    while (done.size < catalog.count) {
+      const open = catalog.skills.filter((s) => !done.has(s.id) && s.prereqs.every((id) => done.has(id)))
+      expect(open.length, 'degraus alcançáveis a partir das entradas').toBeGreaterThan(0)
+      for (const s of open) {
+        expect(s.xp).toBe(XP_BY_TIER[s.tier])
+        done.add(s.id)
+      }
     }
   })
 
-  test('quem começa do zero recebe uma skill de tier 1 da primeira trilha', () => {
+  test('quem começa do zero recebe uma skill disponível de nível 1', () => {
     const index = indexCatalog(catalog)
     const next = recommendNext(index, deriveStates(index, { skills: {} }))
-    expect(next.track).toBe(index.tracks[0].id)
+    expect(next.track).toBe('empurrar-frente')
     expect(next.tier).toBe(1)
+    expect(next.prereqs).toEqual([])
   })
 
-  test('itens discutíveis marcados para o João revisar, com a nota do que revisar', () => {
-    const review = catalog.skills.filter((item) => item.review)
-    expect(review.length).toBeGreaterThan(0)
-    for (const item of review) expect(item.reviewNote.length).toBeGreaterThan(10)
+  test('preserva as decisões do João no catálogo publicado', () => {
+    const marcadas = (campo) => catalog.skills.filter((s) => s[campo]).map((s) => s.id)
+    expect(marcadas('boss')).toEqual(['full-planche', 'maltesa', 'front-lever'])
+    expect(marcadas('entry')).toEqual(['frog-stand', 'elbow-lever', 'l-sit'])
+    expect(marcadas('foundation')).toEqual(['paralela-peso', 'barra-peso'])
+    expect(marcadas('consequence')).toEqual(['straddle-back-lever', 'back-lever', 'bandeira'])
+    expect(marcadas('variantOf')).toEqual(['maltesa-argolas'])
+    expect(marcadas('techCheck')).toEqual(['muscle-up-limpo'])
+    const { byId } = indexCatalog(catalog)
+    expect(byId.get('maltesa-argolas').variantOf).toBe('maltesa')
+    expect(byId.get('muscle-up-limpo').techCheck).toEqual(['Sem chute de perna.', 'Os cotovelos passam juntos.'])
+    for (const s of catalog.skills) {
+      expect(s.media).toEqual({ loop: null, poster: null })
+      expect(s.progressions.some((step) => step.exercise), s.id).toBe(true)
+    }
+  })
+
+  test('a montagem dos quatro HSPUs abertos acompanha a espessura do elástico e o déficit', () => {
+    const { byId } = indexCatalog(catalog)
+    for (const faixa of ['grosso', 'medio', 'fino', null]) {
+      const id = faixa ? `hspu-straddle-elastico-${faixa}` : 'hspu-straddle'
+      const skill = byId.get(id)
+      const execucao = skill.cues.join(' ')
+      expect(skill.name).toMatch(/aberto em déficit/)
+      expect(skill.criterion).toMatch(/déficit/)
+      for (const detalhe of ['estrutura do agachamento', 'barras verticais', 'mãos no chão', 'atrás', 'pés abertos', 'step']) {
+        expect(execucao, id).toContain(detalhe)
+      }
+      if (faixa) {
+        for (const detalhe of [faixa === 'medio' ? 'médio' : faixa, 'cintura', 'embaixo da barriga']) expect(execucao, id).toContain(detalhe)
+      } else {
+        expect(execucao).toContain('sem elástico')
+        expect(execucao).not.toContain('cintura')
+      }
+    }
   })
 })

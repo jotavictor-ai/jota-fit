@@ -1,0 +1,200 @@
+track:
+  id: agachamento
+  name: Agachamento
+  short: Agachamento
+  description: Agachamentos com os dois pés no chão e depois sobre uma perna.
+  group: legs
+  order: 6
+  icon: pernas
+  tone: 40 32% 70%
+
+skills:
+  - id: agachamento
+    name: Air squat
+    namePt: Agachamento livre
+    tier: 1
+    prereqs: []
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 20 }
+    criterion: 3 × 20 com o quadril abaixo do joelho e o calcanhar no chão
+    cues:
+      - Pés na largura dos ombros, pontas um pouco para fora.
+      - Desça levando o quadril para trás e os joelhos na direção dos pés.
+      - Calcanhar sempre no chão e peito aberto.
+      - Suba empurrando o chão, quadril e ombros juntos.
+    commonErrors:
+      - Joelhos entrando para dentro.
+      - Calcanhar saindo do chão.
+      - Descer pouco, sem passar da linha do joelho.
+    progressions:
+      - text: Agachar até sentar num banco e levantar
+      - text: Agachamento segurando num apoio à frente
+      - exercise: agachamento-livre-ou-goblet
+    muscles:
+      primary: [quadriceps]
+      secondary: [gluteal, adductor]
+
+  - id: afundo
+    name: Lunge
+    namePt: Afundo
+    tier: 2
+    prereqs: [agachamento]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 10, perSide: true }
+    criterion: 3 × 10 de cada perna, o joelho de trás quase no chão
+    cues:
+      - Passo longo e tronco reto.
+      - Desça até o joelho de trás quase tocar o chão.
+      - Joelho da frente alinhado com o pé.
+    commonErrors:
+      - Joelho da frente entrando para dentro.
+      - Passo curto demais.
+    progressions:
+      - exercise: walking-lunge
+      - exercise: split-squats
+      - exercise: forward-lunge
+    muscles:
+      primary: [quadriceps, gluteal]
+      secondary: [hamstring, adductor]
+
+  - id: agachamento-lateral
+    name: Cossack squat
+    namePt: Agachamento lateral
+    tier: 3
+    prereqs: [agachamento, mob-sapo]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 6, perSide: true }
+    criterion: 3 × 6 cada lado, calcanhar no chão
+    cues:
+      - Afaste os pés e leve o quadril para trás e para um dos lados.
+      - Dobre o joelho desse lado na direção da ponta do pé e mantenha o calcanhar no chão.
+      - Deixe a outra perna esticada e empurre o chão para voltar ao centro. Troque de lado.
+    commonErrors:
+      - Levantar o calcanhar da perna que dobra.
+      - Deixar esse joelho fechar para dentro.
+    progressions:
+      - text: Segure num apoio à frente e desça só até onde o calcanhar continuar no chão.
+      - exercise: agachamento-lateral
+    muscles:
+      primary: [quadriceps, adductor]
+      secondary: [gluteal, hamstring, calves]
+
+  - id: agachamento-bulgaro
+    name: Bulgarian split squat
+    namePt: Agachamento búlgaro
+    tier: 3
+    prereqs: [afundo]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 10, perSide: true }
+    criterion: 3 × 10 de cada perna, com o pé de trás num banco
+    cues:
+      - Pé de trás apoiado num banco, o da frente longe o bastante.
+      - Desça reto até o joelho de trás quase tocar o chão.
+      - Peso no calcanhar da frente.
+    commonErrors:
+      - Joelho da frente entrando.
+      - Pé da frente perto demais do banco.
+    progressions:
+      - exercise: forward-lunge
+      - text: Apoie só a ponta do pé de trás num banco firme.
+      - exercise: agachamento-bulgaro
+    muscles:
+      primary: [quadriceps, gluteal]
+      secondary: [hamstring, adductor]
+
+  - id: pistol-assistido
+    name: Pistol com apoio
+    tier: 4
+    prereqs: [agachamento-bulgaro]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 5, perSide: true }
+    criterion: 3 × 5 de cada perna até embaixo, segurando num apoio
+    cues:
+      - Segure num poste ou batente à frente.
+      - Uma perna esticada para a frente, sem tocar o chão.
+      - Desça até o fundo com o calcanhar no chão e suba.
+    commonErrors:
+      - Puxar o apoio para subir.
+      - Calcanhar saindo do chão.
+    progressions:
+      - text: Pistol até um banco, sentando e levantando numa perna
+      - text: Pistol segurando uma toalha presa no alto
+      - exercise: pistol-assistido
+    muscles:
+      primary: [quadriceps, gluteal]
+      secondary: [abs, adductor, calves]
+
+  - id: pistol
+    name: Pistol squat
+    namePt: Pistol
+    tier: 5
+    prereqs: [pistol-assistido]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 de cada perna até o fundo, sem apoio
+    cues:
+      - Braços à frente para equilibrar.
+      - Perna livre esticada e alta.
+      - Desça até o fundo com o calcanhar no chão e suba sem impulso.
+    commonErrors:
+      - Perder o equilíbrio para trás.
+      - Calcanhar levantando.
+      - Perna livre encostando no chão.
+    progressions:
+      - text: Pistol com um peso leve nas mãos, de contrapeso
+      - exercise: single-leg-squat-pistol
+    muscles:
+      primary: [quadriceps, gluteal]
+      secondary: [abs, adductor, calves]
+
+  - id: shrimp
+    name: Shrimp squat
+    namePt: Agachamento camarão
+    tier: 6
+    prereqs: [pistol-assistido]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 de cada perna, descendo sobre um pé com o outro joelho dobrado
+    cues:
+      - Fique em uma perna e dobre o outro joelho, deixando o pé de trás livre.
+      - Estenda os braços à frente e desça sobre o pé de apoio com controle.
+      - Suba pressionando o chão e repita na outra perna.
+    commonErrors:
+      - Bater o joelho no chão.
+      - Usar a outra mão no chão para subir.
+    progressions:
+      - exercise: forward-lunge
+      - text: Desça sobre uma perna com a outra dobrada e use um apoio para ganhar controle.
+      - exercise: shrimp
+    muscles:
+      primary: [quadriceps]
+      secondary: [gluteal, adductor, abs]
+
+  - id: shrimp-avancado
+    name: Camarão segurando o pé
+    tier: 7
+    prereqs: [shrimp]
+    source: pesquisa
+    kind: reps
+    target: { sets: 1, value: 3, perSide: true }
+    criterion: 3 de cada perna segurando o pé de trás, até o joelho tocar o chão
+    cues:
+      - Em pé numa perna, dobre o outro joelho e segure o pé atrás do corpo.
+      - Leve o quadril para trás e desça até o joelho de trás tocar de leve o chão.
+      - Suba empurrando com o pé da frente e mantenha o pé de trás na mão. Troque de lado.
+    commonErrors:
+      - Soltar o pé atrás na parte baixa.
+      - Apoiar o peso no joelho de trás para tomar impulso.
+    progressions:
+      - text: Comece tocando o joelho numa almofada alta e diminua a altura aos poucos.
+      - exercise: shrimp-avancado
+    muscles:
+      primary: [quadriceps]
+      secondary: [gluteal, adductor, abs]

@@ -53,6 +53,7 @@ const SAVED_TEXT = { queued: 'Salvo neste aparelho. Sobe quando a internet volta
 function Header({ skill, view }) {
   const state = view.states.get(skill.id)
   const track = view.catalog.trackById.get(skill.track)
+  const subtitle = view.catalog.version === 2 ? skill.communityName : skill.namePt
   return (
     <header className="mb-5 mt-3 flex items-center gap-4">
       <SkillNode skill={skill} state={state} score={entryScore(skill, view.progress.skills[skill.id])} size={84} />
@@ -60,7 +61,7 @@ function Header({ skill, view }) {
         <h1 className="jf-display text-[2.375rem] leading-[0.95] [overflow-wrap:anywhere]">
           <Unbroken text={skill.name} />
         </h1>
-        {skill.namePt && <p className="mt-1 text-[15px] text-muted-foreground">{skill.namePt}</p>}
+        {subtitle && <p className="mt-1 text-[15px] text-muted-foreground">{subtitle}</p>}
         <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Sobre a skill">
           <li className="inline-flex h-7 items-center gap-1.5 rounded-full bg-secondary pl-2 pr-2.5 text-[13px] font-medium text-secondary-foreground">
             <Pictogram icon={track.icon} className="size-4" style={{ color: trackColor(track) }} />

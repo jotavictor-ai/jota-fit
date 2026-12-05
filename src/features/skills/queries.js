@@ -12,15 +12,23 @@ import { localDateKey } from '@/lib/training/dates'
 import { firstName } from '@/lib/utils'
 
 export const skillKeys = {
-  catalog: ['skillsCatalog', 1],
+  catalog: ['skillsCatalog', 2],
   progress: (uid) => ['skillProgress', uid],
 }
 
 // Sem rede e sem cópia ('unavailable'): não insiste (a tela diz na hora); volta a tentar com a rede.
 const retryUnlessOffline = (failureCount, error) => error?.code !== 'unavailable' && failureCount < 2
 
+// Na v2, cada arquivo já traz a sequência de treino, inclusive os ramos de nível menor no fim.
+function orderByTrail(catalog) {
+  if (catalog.version !== 2) return catalog
+  const byTrack = new Map(catalog.tracks.map((track) => [track.id, []]))
+  for (const skill of catalog.skills) byTrack.get(skill.track).push(skill)
+  return { ...catalog, byTrack }
+}
+
 export function useSkillsCatalog({ enabled = true } = {}) {
-  return useQuery({ queryKey: skillKeys.catalog, queryFn: () => loadSkills(), staleTime: Infinity, gcTime: Infinity, retry: 1, enabled })
+  return useQuery({ queryKey: skillKeys.catalog, queryFn: () => loadSkills(), select: orderByTrail, staleTime: Infinity, gcTime: Infinity, retry: 1, enabled })
 }
 
 // O mapa de uma pessoa (o dono ou o personal com vínculo ativo): o cache do aparelho na hora.

@@ -1,0 +1,230 @@
+track:
+  id: mobilidade
+  name: Mobilidade
+  short: Mobilidade
+  description: Abertura lateral, parte de trás das coxas e movimento dos ombros.
+  group: transversal
+  order: 10
+  icon: equilibrio
+  tone: 46 55% 70%
+
+skills:
+  - id: mob-dobra-pe
+    name: Mãos no chão de pernas esticadas
+    tier: 1
+    prereqs: []
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s, joelho esticado
+    cues:
+      - Fique em pé com o peso distribuído nos dois pés e os joelhos esticados.
+      - Dobre o corpo a partir do quadril e leve as mãos ao chão perto dos pés.
+      - Segure a posição respirando, sem embalar para tentar chegar mais longe.
+    commonErrors:
+      - Dobrar os joelhos para encostar as mãos.
+      - Quicar o tronco em vez de sustentar a posição.
+    progressions:
+      - text: Apoie as mãos em blocos e reduza a altura à medida que chegar mais perto do chão.
+      - exercise: mob-dobra-pe
+    muscles:
+      primary: [hamstring]
+      secondary: [calves, lower-back]
+
+  - id: mob-pike-sentado
+    name: Dobra sentado (pike)
+    tier: 3
+    prereqs: [mob-dobra-pe]
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s, mãos passando dos pés
+    cues:
+      - Sente com as pernas juntas e esticadas à frente.
+      - Incline o tronco a partir do quadril e deslize as mãos na direção dos pés.
+      - Passe as mãos das pontas dos pés e permaneça nessa posição sem dobrar os joelhos.
+    commonErrors:
+      - Dobrar os joelhos para passar as mãos dos pés.
+      - Puxar os pés com trancos.
+    progressions:
+      - text: Comece apoiando as mãos nas canelas e avance sem perder a extensão das pernas.
+      - exercise: mob-pike-sentado
+    muscles:
+      primary: [hamstring]
+      secondary: [calves, lower-back]
+
+  - id: mob-compressao-pike
+    name: Levantar as pernas sentado (compressão)
+    tier: 4
+    prereqs: [mob-pike-sentado]
+    source: pesquisa
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 elevações dos dois pés, com as pernas esticadas
+    cues:
+      - Sente com as pernas esticadas e juntas. Apoie as mãos ao lado das coxas.
+      - Incline o peito para a frente e levante os dois calcanhares sem dobrar os joelhos.
+      - Pouse com controle entre as repetições e deixe as mãos no mesmo lugar.
+    commonErrors:
+      - Inclinar o tronco para trás para erguer os pés.
+      - Dobrar os joelhos antes de os calcanhares saírem do chão.
+    progressions:
+      - text: Levante uma perna de cada vez e depois tente tirar os dois pés juntos.
+      - exercise: mob-compressao-pike
+    muscles:
+      primary: [quadriceps, abs]
+      secondary: [hamstring]
+
+  - id: mob-sapo
+    name: Sapo (abertura de quadril)
+    tier: 1
+    prereqs: []
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 60 }
+    criterion: 60 s com os joelhos afastados e as canelas apoiadas no chão
+    cues:
+      - Apoie as mãos e os joelhos no chão sobre uma superfície confortável.
+      - Afaste os joelhos, mantendo as canelas no chão e os tornozelos alinhados aos joelhos.
+      - Leve o quadril suavemente para trás e respire na posição que consegue sustentar.
+    commonErrors:
+      - Forçar a abertura deslizando de uma vez.
+      - Arquear a lombar para levar o quadril mais para trás.
+    progressions:
+      - text: Comece com os joelhos menos afastados e abra só enquanto mantiver o controle.
+      - exercise: mob-sapo
+    muscles:
+      primary: [adductor]
+      secondary: [hamstring, gluteal]
+
+  - id: mob-afastamento-sentado
+    name: Pernas abertas sentado
+    tier: 2
+    prereqs: [mob-sapo]
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 45 }
+    criterion: 45 s, mãos no chão à frente
+    cues:
+      - Sente e abra as pernas para os lados com os joelhos esticados.
+      - Deixe joelhos e pontas dos pés voltados para cima.
+      - Incline um pouco o tronco à frente pelo quadril e mantenha as mãos no chão à sua frente.
+    commonErrors:
+      - Deixar os joelhos virarem para dentro.
+      - Dobrar as pernas para conseguir inclinar mais o corpo.
+    progressions:
+      - text: Sente sobre uma manta dobrada se precisar de altura para apoiar as mãos à frente.
+      - exercise: mob-afastamento-sentado
+    muscles:
+      primary: [adductor]
+      secondary: [hamstring, gluteal]
+
+  - id: mob-pancake-antebracos
+    name: Pancake nos antebraços
+    tier: 4
+    prereqs: [mob-afastamento-sentado]
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s, antebraços no chão
+    cues:
+      - Sente com as pernas abertas e os joelhos apontados para cima.
+      - Incline o tronco pelo quadril e avance as mãos entre as pernas.
+      - Apoie os dois antebraços no chão e respire mantendo o peito voltado para a frente.
+    commonErrors:
+      - Fechar as pernas enquanto abaixa os antebraços.
+      - Torcer o tronco para apoiar só um dos lados.
+    progressions:
+      - text: Comece com os antebraços num apoio alto e diminua a altura gradualmente.
+      - exercise: mob-pancake-antebracos
+    muscles:
+      primary: [adductor]
+      secondary: [hamstring, gluteal]
+
+  - id: mob-pancake
+    name: Pancake (peito no chão)
+    tier: 6
+    prereqs: [mob-pancake-antebracos]
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s com o peito no chão entre as pernas abertas e esticadas
+    cues:
+      - Sente de pernas abertas e esticadas com os joelhos para cima.
+      - Incline o tronco pelo quadril e leve o peito para a frente entre as pernas.
+      - Apoie o peito no chão e mantenha a posição sem levantar os joelhos.
+    commonErrors:
+      - Encostar só a testa e deixar o peito longe do chão.
+      - Dobrar os joelhos ou rolá-los para dentro.
+    progressions:
+      - text: Parta do apoio nos antebraços e avance o peito mantendo as pernas no lugar.
+      - exercise: mob-pancake
+    muscles:
+      primary: [adductor]
+      secondary: [hamstring, gluteal]
+
+  - id: mob-espacate-lateral-alto
+    name: Espacate lateral com as mãos no chão
+    tier: 5
+    prereqs: [mob-afastamento-sentado, agachamento-lateral]
+    source: joao
+    kind: hold
+    target: { sets: 1, value: 45 }
+    criterion: 45 s, quadril a um palmo do chão
+    cues:
+      - Em pé, apoie as mãos no chão à frente e afaste os pés devagar para os lados.
+      - Mantenha as pernas esticadas e distribua o peso entre as mãos e os pés.
+      - Pare com o quadril a um palmo do chão e use as mãos para controlar a saída.
+    commonErrors:
+      - Escorregar até o limite sem conseguir frear com as mãos.
+      - Dobrar um joelho e deixar o quadril cair só para esse lado.
+    progressions:
+      - text: Comece com as mãos em blocos e trabalhe a abertura antes de tirar a altura do apoio.
+      - exercise: mob-espacate-lateral-alto
+    muscles:
+      primary: [adductor]
+      secondary: [hamstring, gluteal]
+
+  - id: mob-espacate-lateral
+    name: Espacate lateral
+    tier: 7
+    prereqs: [mob-espacate-lateral-alto]
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s, quadril no chão
+    cues:
+      - Com as mãos no chão à frente, abra os pés para os lados de forma controlada.
+      - Abaixe o quadril até encostar no chão com as duas pernas esticadas.
+      - Segure respirando. Apoie o peso nas mãos para aproximar as pernas ao sair.
+    commonErrors:
+      - Girar para um lado até virar um espacate com uma perna à frente.
+      - Descer de uma vez e perder o controle dos pés.
+    progressions:
+      - text: Parta do espacate alto e diminua o espaço entre o quadril e o chão aos poucos.
+      - exercise: mob-espacate-lateral
+    muscles:
+      primary: [adductor]
+      secondary: [hamstring, gluteal]
+
+  - id: mob-ombro-parede
+    name: Ombro na parede (braços para cima)
+    tier: 1
+    prereqs: []
+    source: pesquisa
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s, braços e costas encostados
+    cues:
+      - Encoste as costas na parede e deixe os pés ligeiramente à frente.
+      - Mantenha as costelas baixas e leve os braços esticados para cima, junto às orelhas.
+      - Segure com braços e costas em contato com a parede, sem prender a respiração.
+    commonErrors:
+      - Arquear a lombar para conseguir encostar os braços.
+      - Dobrar os cotovelos quando as mãos chegam perto da parede.
+    progressions:
+      - text: Deslize os braços só até a altura em que as costas ainda encostam na parede.
+      - exercise: mob-ombro-parede
+    muscles:
+      primary: [front-deltoids, upper-back]
+      secondary: [chest, trapezius]

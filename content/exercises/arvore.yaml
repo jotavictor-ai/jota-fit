@@ -1,0 +1,126 @@
+# Cada id usa a execução, o tipo de registro e os músculos da skill de mesmo id.
+# O campo skill liga um movimento compartilhado ao nó que descreve sua execução.
+
+# Empurrar para cima
+- { id: flexao-ombro-frente, equipment: Peso corporal, group: Peito }
+- { id: chute-parada, equipment: Peso corporal }
+- { id: parada-parede-costas, equipment: Peso corporal }
+- { id: parada-parede-barriga, equipment: Peso corporal }
+- { id: pike-inclinada, equipment: Banco, group: Ombros, place: ambos }
+- { id: pike-elastico, equipment: Elástico, group: Ombros }
+- { id: flexao-pike, equipment: Peso corporal, group: Ombros }
+- id: pike-pes-elevados
+  name: Pike com os pés elevados
+  equipment: Banco
+  group: Ombros
+  place: ambos
+  steps:
+    - Apoie os pés num banco firme e as mãos no chão. Para a pike quase vertical, use um apoio na altura do quadril ou mais alto.
+    - Leve o quadril para cima e os ombros na direção das mãos.
+    - Desça a cabeça à frente das mãos e estique os cotovelos para voltar.
+- { id: hspu-negativa-parede, equipment: Peso corporal }
+- { id: hspu-parede-barriga, equipment: Peso corporal }
+- id: hspu-aberto-deficit-elastico
+  skill: hspu-straddle-elastico-grosso
+  name: HSPU aberto em déficit com elástico
+  equipment: Elástico
+  place: academia
+  steps:
+    - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.
+    - Coloque o step nessa posição com espaço para a cabeça descer abaixo das mãos. No movimento assistido, use o step mais alto.
+    - Prenda o elástico escolhido na cintura, embaixo da barriga. Suba para a parada e apoie os pés abertos nas duas barras.
+    - Desça com controle até a amplitude do déficit e empurre o step até esticar os braços.
+    - "Registre a faixa da série: grossa, média ou fina."
+- { id: hspu-straddle, equipment: Outro, place: academia }
+- { id: hspu-livre, equipment: Peso corporal }
+- { id: press-handstand, equipment: Peso corporal }
+- { id: parada-um-braco, equipment: Peso corporal }
+- { id: parada-cabeca, equipment: Peso corporal }
+- { id: shoulder-stand, equipment: Paralelas }
+
+# Empurrar para frente
+- { id: frog-stand, equipment: Peso corporal }
+- { id: elbow-lever, equipment: Peso corporal }
+- { id: apoio-paralela, equipment: Paralelas }
+- { id: flexao-um-braco-inclinada, equipment: Banco, group: Peito, place: ambos }
+- { id: pseudo-planche-flexao, equipment: Peso corporal, group: Peito }
+- { id: tuck-planche, equipment: Peso corporal }
+- { id: advanced-tuck-planche, equipment: Peso corporal }
+- { id: maltesa-lean, equipment: Peso corporal }
+- { id: maltesa-straddle, equipment: Peso corporal }
+- { id: maltesa, equipment: Peso corporal }
+- { id: maltesa-argolas, equipment: Argolas }
+- { id: german-hang, equipment: Barra, place: ambos }
+- { id: tuck-back-lever, equipment: Barra, place: ambos }
+- { id: advanced-tuck-back-lever, equipment: Barra, place: ambos }
+- { id: straddle-back-lever, equipment: Barra, place: ambos }
+
+# Puxar na vertical
+- { id: dead-hang, equipment: Barra, group: Antebraço, place: ambos }
+- { id: barra-negativa, equipment: Barra, group: Costas, place: ambos }
+- { id: balanco-barra, equipment: Barra, place: ambos }
+- { id: balanco-impulso, equipment: Barra, place: ambos }
+- { id: peito-acima-barra, equipment: Barra, place: ambos }
+- { id: transicao-pendulo, equipment: Barra, place: ambos }
+- { id: muscle-up-negativo, equipment: Barra, place: ambos }
+- { id: barra-typewriter, equipment: Barra, place: ambos }
+- { id: barra-um-braco, equipment: Barra, place: ambos }
+
+# Puxar na horizontal
+- { id: remada-inclinada, equipment: Barra, group: Costas, place: ambos }
+- { id: remada-pes-elevados, equipment: Banco, group: Costas, place: ambos }
+- { id: remada-arqueira, equipment: Barra, group: Costas, place: ambos }
+- { id: remada-um-braco, equipment: Barra, group: Costas, place: ambos }
+- { id: tuck-front-lever, equipment: Barra, place: ambos }
+- { id: remada-front-lever-grupada, equipment: Barra, place: ambos }
+- { id: advanced-tuck-front-lever, equipment: Barra, place: ambos }
+- { id: one-leg-front-lever, equipment: Barra, place: ambos }
+- { id: straddle-front-lever, equipment: Barra, place: ambos }
+- { id: front-lever-remada, equipment: Barra, place: ambos }
+
+# Bandeira
+- { id: clutch-flag, equipment: Outro }
+- { id: bandeira-vertical, equipment: Outro }
+- { id: bandeira-descida, equipment: Outro }
+- { id: tuck-flag, equipment: Outro }
+- { id: bandeira-uma-perna, equipment: Outro }
+- { id: straddle-flag, equipment: Outro }
+
+# Agachamento
+- { id: agachamento-lateral, equipment: Peso corporal, group: Quadríceps }
+- { id: agachamento-bulgaro, equipment: Banco, group: Quadríceps, place: ambos }
+- { id: pistol-assistido, equipment: Peso corporal }
+- { id: shrimp, equipment: Peso corporal, group: Quadríceps }
+- { id: shrimp-avancado, equipment: Peso corporal, group: Quadríceps }
+
+# Flexão de perna
+- { id: flexao-perna-deslizante, equipment: Peso corporal, group: Posterior de coxa }
+- { id: nordica-negativa, equipment: Peso corporal, group: Posterior de coxa }
+- { id: nordica, equipment: Peso corporal, group: Posterior de coxa }
+
+# Extensão de perna
+- { id: nordica-inversa-parcial, equipment: Peso corporal, group: Quadríceps }
+- { id: nordica-inversa-negativa, equipment: Peso corporal, group: Quadríceps }
+- { id: nordica-inversa, equipment: Peso corporal, group: Quadríceps }
+
+# Core
+- { id: prancha, equipment: Peso corporal, group: Abdômen }
+- { id: prancha-lateral, equipment: Peso corporal, group: Abdômen }
+- { id: hollow-body, equipment: Peso corporal, group: Abdômen }
+- { id: elevacao-joelhos, equipment: Barra, group: Abdômen, place: ambos }
+- { id: tuck-l-sit, equipment: Peso corporal }
+- { id: toes-to-bar, equipment: Barra, group: Abdômen, place: ambos }
+- { id: straddle-l, equipment: Peso corporal }
+- { id: manna, equipment: Peso corporal }
+
+# Mobilidade
+- { id: mob-dobra-pe, equipment: Peso corporal }
+- { id: mob-pike-sentado, equipment: Peso corporal }
+- { id: mob-compressao-pike, equipment: Peso corporal }
+- { id: mob-sapo, equipment: Peso corporal }
+- { id: mob-afastamento-sentado, equipment: Peso corporal }
+- { id: mob-pancake-antebracos, equipment: Peso corporal }
+- { id: mob-pancake, equipment: Peso corporal }
+- { id: mob-espacate-lateral-alto, equipment: Peso corporal }
+- { id: mob-espacate-lateral, equipment: Peso corporal }
+- { id: mob-ombro-parede, equipment: Peso corporal }

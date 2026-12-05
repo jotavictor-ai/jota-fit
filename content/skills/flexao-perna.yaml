@@ -1,0 +1,125 @@
+track:
+  id: flexao-perna
+  name: Flexão de perna
+  short: Flexão
+  description: Trabalhe a parte de trás da coxa com pontes, flexões de perna e nórdicas.
+  group: legs
+  order: 7
+  icon: pernas
+  tone: 39 55% 64%
+
+skills:
+  - id: ponte-unilateral
+    name: Ponte com uma perna
+    tier: 2
+    prereqs: [agachamento]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 12, perSide: true }
+    criterion: 3 × 12 de cada perna, o quadril subindo reto
+    cues:
+      - Deitado, um pé no chão perto do glúteo e a outra perna esticada.
+      - Suba o quadril empurrando o calcanhar.
+      - Segure 1 s em cima com o quadril nivelado.
+    commonErrors:
+      - Quadril torto no topo.
+      - Subir arqueando a lombar.
+    progressions:
+      - exercise: low-glute-bridge-on-floor
+      - exercise: glute-bridge-march
+      - exercise: single-leg-bridge-with-outstretched-leg
+    muscles:
+      primary: [gluteal]
+      secondary: [hamstring, lower-back]
+
+  - id: flexao-perna-deslizante
+    name: Flexão de perna deslizando o calcanhar
+    tier: 3
+    prereqs: [ponte-unilateral]
+    source: pesquisa
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 puxando os calcanhares de volta sem deixar o quadril tocar o chão
+    cues:
+      - Deite de barriga para cima e ponha os calcanhares sobre toalhas ou discos que deslizem.
+      - Eleve o quadril e deixe os calcanhares se afastarem enquanto estica as pernas.
+      - Dobre os joelhos, puxando os calcanhares de volta ao corpo sem sentar no chão.
+    commonErrors:
+      - Deixar o quadril afundar quando os pés se afastam.
+      - Fazer força na ponta dos pés em vez de puxar pelos calcanhares.
+    progressions:
+      - text: Comece deslizando os pés por uma distância curta e aumente o percurso aos poucos.
+      - exercise: flexao-perna-deslizante
+    muscles:
+      primary: [hamstring]
+      secondary: [gluteal, calves]
+
+  - id: nordica-elastico
+    name: Nórdica com elástico
+    tier: 4
+    prereqs: [flexao-perna-deslizante]
+    source: pesquisa
+    kind: reps
+    target: { sets: 3, value: 5 }
+    criterion: 3 × 5 com o elástico ajudando a controlar a descida e a volta
+    cues:
+      - Ajoelhe sobre um apoio macio, prenda os tornozelos e ajuste o elástico para ajudar na volta.
+      - Mantenha ombros, quadril e joelhos em linha e incline o corpo à frente a partir dos joelhos.
+      - Segure a descida e puxe o corpo de volta ao alto com a parte de trás das coxas.
+    commonErrors:
+      - Dobrar o quadril como se fosse sentar.
+      - Usar o rebote do elástico para voltar.
+    progressions:
+      - text: Use ajuda suficiente para controlar tanto a ida quanto a volta.
+      - exercise: flexao-nordica-assistida-nordic-curl
+    muscles:
+      primary: [hamstring]
+      secondary: [gluteal, calves]
+
+  - id: nordica-negativa
+    name: Descida da nórdica
+    tier: 5
+    prereqs: [nordica-elastico]
+    source: catalogo
+    kind: reps
+    target: { sets: 3, value: 5 }
+    criterion: 3 × 5 descidas lentas com o quadril esticado
+    cues:
+      - Ajoelhado, calcanhares presos embaixo de algo firme.
+      - Corpo reto do joelho à cabeça.
+      - Desça devagar, segurando com o posterior da coxa.
+      - Amorteça com as mãos no fim.
+    commonErrors:
+      - Dobrar o quadril para facilitar.
+      - Despencar na metade.
+    progressions:
+      - exercise: flexao-nordica-assistida-nordic-curl
+      - text: Nórdica com elástico ajudando
+      - exercise: nordica-negativa
+    muscles:
+      primary: [hamstring]
+      secondary: [gluteal, calves]
+
+  - id: nordica
+    name: Nordic curl
+    namePt: Nórdica
+    tier: 7
+    prereqs: [nordica-negativa]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 3 }
+    criterion: 3 completas, subindo sem empurrar com as mãos
+    cues:
+      - Calcanhares presos e corpo reto.
+      - Desça até quase o chão, controlando.
+      - Volte puxando com o posterior da coxa, sem as mãos.
+    commonErrors:
+      - Dobrar o quadril na subida.
+      - Empurrar o chão com as mãos.
+    progressions:
+      - exercise: flexao-nordica-assistida-nordic-curl
+      - text: Nórdica só na parte de cima do movimento
+      - exercise: nordica
+    muscles:
+      primary: [hamstring]
+      secondary: [gluteal, calves]
