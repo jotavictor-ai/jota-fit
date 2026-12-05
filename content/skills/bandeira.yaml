@@ -1,42 +1,23 @@
-# Trilha Bandeira humana. Formato e como gerar o JSON: content/skills/LEIA-ME.md
 track:
   id: bandeira
-  name: Bandeira humana
+  name: Bandeira
   short: Bandeira
-  description: O corpo na horizontal segurando um poste, da prancha lateral à bandeira.
-  order: 8
+  description: Aprenda a sustentar o corpo de lado no poste, puxando com um braço e empurrando com o outro.
+  group: push-pull
+  order: 5
   icon: bandeira
-  tone: "45 40% 62%"
+  tone: 45 40% 62%
 
 skills:
-  - id: prancha-lateral
-    name: Prancha lateral
-    namePt: Side plank
-    tier: 2
-    prereqs: [prancha]
-    kind: hold
-    target: { sets: 1, value: 45, perSide: true }
-    criterion: 45 s de cada lado com o corpo reto
-    cues:
-      - Cotovelo embaixo do ombro, pés empilhados.
-      - Quadril alto, corpo reto da cabeça aos pés.
-      - Não deixe o ombro afundar.
-    commonErrors:
-      - Quadril caindo.
-      - Corpo girando para a frente.
-    progressions:
-      - exercise: bodyweight-incline-side-plank
-      - text: Prancha lateral com o joelho de baixo no chão
-    muscles: { primary: [obliques], secondary: [abs, gluteal, abductors] }
-
   - id: clutch-flag
     name: Clutch flag
-    namePt: Bandeira abraçada
+    namePt: Bandeira agarrada
     tier: 4
     prereqs: [prancha-lateral, barra]
+    source: catalogo
     kind: hold
-    target: { sets: 1, value: 10 }
-    criterion: 10 s com o corpo na horizontal, abraçado ao poste
+    target: { sets: 1, value: 10, perSide: true }
+    criterion: 10 s de cada lado, com o corpo na horizontal e o braço abraçando o poste
     cues:
       - Abrace o poste com um braço por cima, o ombro encostado nele.
       - A outra mão segura o poste mais embaixo.
@@ -47,18 +28,20 @@ skills:
     progressions:
       - text: Clutch flag com os joelhos dobrados
       - text: Elevar as pernas a partir do clutch
-    muscles: { primary: [obliques], secondary: [upper-back, abs, forearm] }
-    review: true
-    reviewNote: Clutch flag antes da bandeira vertical? Muita gente faz a vertical primeiro.
+      - exercise: clutch-flag
+    muscles:
+      primary: [obliques]
+      secondary: [upper-back, abs, forearm]
 
   - id: bandeira-vertical
     name: Vertical flag
     namePt: Bandeira vertical
     tier: 5
-    prereqs: [clutch-flag, parada-parede]
+    prereqs: [clutch-flag, parada-parede-costas]
+    source: catalogo
     kind: hold
-    target: { sets: 1, value: 10 }
-    criterion: 10 s de cabeça para baixo ao lado do poste, braços esticados
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10 s na vertical com o braço de baixo esticado
     cues:
       - A mão de cima puxa e a de baixo empurra, braços esticados.
       - Suba o corpo na vertical, ao lado do poste.
@@ -67,18 +50,44 @@ skills:
       - Dobrar o braço de baixo.
       - Corpo se afastando do poste.
     progressions:
-      - text: Chutes para a bandeira vertical
-      - text: Bandeira vertical grupada
-    muscles: { primary: [obliques, front-deltoids], secondary: [upper-back, triceps, abs] }
+      - exercise: clutch-flag
+      - text: Pratique a posição vertical com os joelhos recolhidos.
+      - exercise: bandeira-vertical
+    muscles:
+      primary: [obliques, front-deltoids]
+      secondary: [upper-back, triceps, abs]
+
+  - id: bandeira-descida
+    name: Descida da bandeira vertical
+    tier: 5
+    prereqs: [bandeira-vertical]
+    source: pesquisa
+    kind: reps
+    target: { sets: 3, value: 3 }
+    criterion: 3 × 3 descidas de 3 a 5 s
+    cues:
+      - Entre na bandeira vertical num poste firme, com uma mão acima da outra.
+      - Empurre com o braço de baixo e puxe com o de cima ao baixar as pernas de lado.
+      - Leve de três a cinco segundos na descida e volte a apoiar os pés com controle.
+    commonErrors:
+      - Deixar o braço de baixo dobrar quando as pernas começam a descer.
+      - Deixar as pernas despencarem e arrastarem o tronco.
+    progressions:
+      - text: Comece a descida com os joelhos dobrados e estenda as pernas aos poucos.
+      - exercise: bandeira-descida
+    muscles:
+      primary: [obliques, front-deltoids]
+      secondary: [upper-back, triceps, abs]
 
   - id: tuck-flag
     name: Tuck flag
     namePt: Bandeira grupada
     tier: 6
-    prereqs: [bandeira-vertical]
+    prereqs: [bandeira-descida]
+    source: catalogo
     kind: hold
     target: { sets: 3, value: 5 }
-    criterion: 3 × 5 s com o corpo na horizontal e os joelhos dobrados
+    criterion: 3 × 5 s com os joelhos dobrados e o quadril na altura das mãos
     cues:
       - Saia da vertical descendo as pernas grupadas.
       - Quadril na linha dos ombros.
@@ -89,13 +98,39 @@ skills:
     progressions:
       - text: Da vertical até o tuck, descendo devagar
       - text: Tuck flag com um pé apoiado no poste
-    muscles: { primary: [obliques], secondary: [front-deltoids, upper-back, triceps, abs] }
+      - exercise: tuck-flag
+    muscles:
+      primary: [obliques]
+      secondary: [front-deltoids, upper-back, triceps, abs]
+
+  - id: bandeira-uma-perna
+    name: Bandeira com uma perna
+    tier: 7
+    prereqs: [tuck-flag]
+    source: pesquisa
+    kind: hold
+    target: { sets: 3, value: 5, perSide: true }
+    criterion: 3 × 5 s cada perna
+    cues:
+      - Segure o poste com as mãos afastadas e entre na bandeira com os joelhos dobrados.
+      - Empurre o poste com o braço de baixo e estenda uma perna alinhada ao tronco.
+      - Mantenha o quadril de lado na altura das mãos. Repita estendendo a outra perna.
+    commonErrors:
+      - Girar o peito para o chão quando estende a perna.
+      - Deixar o joelho dobrado cair e puxar o quadril.
+    progressions:
+      - text: Parta da bandeira grupada e abra um joelho um pouco mais a cada tentativa.
+      - exercise: bandeira-uma-perna
+    muscles:
+      primary: [obliques]
+      secondary: [front-deltoids, upper-back, triceps, adductor]
 
   - id: straddle-flag
     name: Straddle flag
-    namePt: Bandeira afastada
+    namePt: Bandeira aberta
     tier: 7
-    prereqs: [tuck-flag]
+    prereqs: [bandeira-uma-perna]
+    source: catalogo
     kind: hold
     target: { sets: 1, value: 5 }
     criterion: 5 s com as pernas abertas e esticadas, corpo na horizontal
@@ -109,13 +144,18 @@ skills:
     progressions:
       - text: Bandeira com uma perna dobrada
       - text: Da vertical até a straddle, descendo devagar
-    muscles: { primary: [obliques], secondary: [front-deltoids, upper-back, triceps, adductor] }
+      - exercise: straddle-flag
+    muscles:
+      primary: [obliques]
+      secondary: [front-deltoids, upper-back, triceps, adductor]
 
   - id: bandeira
     name: Human flag
     namePt: Bandeira humana
     tier: 8
     prereqs: [straddle-flag]
+    source: catalogo
+    consequence: true
     kind: hold
     target: { sets: 1, value: 5 }
     criterion: 5 s com as pernas juntas e o corpo reto, paralelo ao chão
@@ -127,6 +167,8 @@ skills:
       - Quadril caindo.
       - Braço de baixo dobrando.
     progressions:
-      - exercise: flag
       - text: Straddle flag fechando as pernas aos poucos
-    muscles: { primary: [obliques], secondary: [front-deltoids, upper-back, triceps, abs] }
+      - exercise: flag
+    muscles:
+      primary: [obliques]
+      secondary: [front-deltoids, upper-back, triceps, abs]

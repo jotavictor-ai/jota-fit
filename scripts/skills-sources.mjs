@@ -14,8 +14,12 @@ export function readSkillSources(dir = SOURCES_DIR) {
     .filter((name) => name.endsWith('.yaml'))
     .sort()
     .map((file) => {
-      const data = parse(readFileSync(resolve(dir, file), 'utf8')) ?? {}
-      return { file, track: data.track, skills: data.skills }
+      try {
+        const data = parse(readFileSync(resolve(dir, file), 'utf8')) ?? {}
+        return { file, track: data.track, skills: data.skills }
+      } catch (error) {
+        throw new Error(`${file}: não foi possível ler a trilha. ${error.message}`, { cause: error })
+      }
     })
 }
 

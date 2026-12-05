@@ -1,0 +1,585 @@
+track:
+  id: empurrar-cima
+  name: Empurrar para cima
+  short: Para cima
+  description: Parada de mão e flexões de cabeça para baixo.
+  group: push
+  focus: true
+  order: 1
+  icon: equilibrio
+  tone: 47 90% 64%
+
+skills:
+  - id: flexao-ombro-frente
+    name: Forward lean push-up
+    namePt: Flexão com o corpo à frente
+    tier: 3
+    prereqs: [flexao]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8, ombros passando das mãos
+    cues:
+      - Apoie as mãos no chão na largura dos ombros e firme as pontas dos pés.
+      - Leve o peito à frente até os ombros passarem da linha das mãos.
+      - Dobre os cotovelos para trás e empurre o chão sem perder a inclinação.
+    commonErrors:
+      - Deixar a cintura cair na descida.
+      - Recuar os ombros para trás das mãos na subida.
+    progressions:
+      - text: Aproxime as mãos do peito aos poucos, começando com pouca inclinação.
+      - exercise: flexao-ombro-frente
+    muscles:
+      primary: [front-deltoids, chest]
+      secondary: [triceps, abs]
+
+  - id: flexao-escapular
+    name: Push-up plus
+    namePt: Flexão escapular
+    tier: 2
+    prereqs: [flexao]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 10 }
+    criterion: 3 × 10, braço sempre esticado
+    cues:
+      - Fique em prancha alta com as mãos debaixo dos ombros.
+      - Com os cotovelos esticados, deixe o peito descer um pouco entre os ombros.
+      - Empurre o chão até as escápulas se afastarem, mantendo o tronco reto.
+    commonErrors:
+      - Dobrar os cotovelos como numa flexão.
+      - Mexer a lombar para aumentar o movimento.
+    progressions:
+      - text: Comece com os joelhos apoiados ou com as mãos num banco.
+      - exercise: scapula-push-up
+    muscles:
+      primary: [obliques]
+      secondary: [chest, front-deltoids, abs]
+
+  - id: chute-parada
+    name: Kick-up
+    namePt: Subir chutando para a parada
+    tier: 3
+    prereqs: [flexao-ombro-frente, flexao-escapular]
+    source: joao
+    kind: reps
+    target: { sets: 1, value: 10 }
+    criterion: 10 subidas com o quadril sobre as mãos e saída segura girando de lado
+    cues:
+      - Deixe espaço livre de lado. Dê um passo à frente e apoie as mãos no chão.
+      - Chute com a perna de trás e leve o quadril sobre as mãos com os braços esticados.
+      - Para sair, gire o quadril de lado, alivie uma das mãos e pouse um pé por vez.
+    commonErrors:
+      - Chutar com tanta força que o corpo passa direto da vertical.
+      - Dobrar os cotovelos ou tentar cair com os dois pés juntos.
+    progressions:
+      - text: Pratique a saída de lado partindo de um chute baixo antes de subir mais.
+      - exercise: chute-parada
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius, abs]
+
+  - id: parada-parede-costas
+    name: Wall handstand (de costas)
+    namePt: Parada na parede, de costas
+    tier: 3
+    prereqs: [chute-parada]
+    source: joao
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s com as costas para a parede, calcanhares apoiados e braços esticados
+    cues:
+      - Fique de frente para a parede e ponha as mãos a um palmo dela.
+      - Suba chutando até os calcanhares encostarem de leve. Suas costas ficam para a parede.
+      - Estique os braços, empurre o chão e mantenha a barriga firme enquanto respira.
+    commonErrors:
+      - Bater os calcanhares com força na parede.
+      - Deixar as costelas avançarem e a lombar arquear.
+    progressions:
+      - exercise: chute-parada
+      - exercise: parada-parede-costas
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius, abs]
+
+  - id: parada-parede-barriga
+    name: Wall handstand (de barriga)
+    namePt: Parada na parede, de barriga
+    tier: 4
+    prereqs: [parada-parede-costas]
+    source: joao
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s com a barriga para a parede e as mãos a um palmo dela
+    cues:
+      - Comece em prancha com os pés na parede e suba caminhando com os pés.
+      - Mãos a um palmo da parede, braços esticados ao lado das orelhas.
+      - Empurre o chão, levando os ombros até as orelhas.
+      - Corpo reto, sem arquear a lombar.
+    commonErrors:
+      - Arquear a lombar e deixar as costelas avançarem.
+      - Mãos longe demais da parede.
+      - Dobrar os cotovelos.
+    progressions:
+      - text: Pike hold com os pés num banco
+      - text: Subir e descer caminhando na parede (wall walk)
+      - exercise: parada-parede-barriga
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius, abs]
+
+  - id: pike-inclinada
+    name: Incline pike push-up
+    namePt: Pike com as mãos no alto
+    tier: 3
+    prereqs: [flexao]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 com as mãos no alto e o quadril elevado
+    cues:
+      - Apoie as mãos num banco firme e mantenha os pés no chão.
+      - Eleve o quadril até formar um V e deixe o peso ir para as mãos.
+      - Dobre os cotovelos, leve a cabeça à frente das mãos e empurre o banco para subir.
+    commonErrors:
+      - Esticar o corpo até o movimento virar uma flexão comum.
+      - Abrir demais os cotovelos na descida.
+    progressions:
+      - text: Comece com um apoio mais alto e baixe a altura quando controlar a descida.
+      - exercise: pike-inclinada
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius]
+
+  - id: pike-elastico
+    name: Pike push-up com elástico
+    namePt: Pike com elástico na barra
+    tier: 3
+    prereqs: [pike-inclinada]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 com o elástico na barra ajudando a sustentar o quadril
+    cues:
+      - Prenda o elástico numa barra firme acima de você e passe a faixa pelo quadril.
+      - Apoie as mãos e os pés no chão. Suba o quadril deixando o elástico aliviar o peso.
+      - Leve a cabeça à frente das mãos, desça devagar e volte a esticar os braços.
+    commonErrors:
+      - Deixar o elástico escorregar para o peito.
+      - Deixar o quadril baixar quando dobra os cotovelos.
+    progressions:
+      - text: Use uma faixa que permita completar a descida sem que o quadril caia.
+      - exercise: pike-elastico
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius]
+
+  - id: flexao-pike
+    name: Pike push-up
+    namePt: Pike no chão
+    tier: 4
+    prereqs: [pike-elastico]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8 com a cabeça descendo à frente das mãos
+    cues:
+      - Quadril bem alto, o corpo em V invertido.
+      - A cabeça desce à frente das mãos, formando um triângulo.
+      - Cotovelos para trás, sem abrir para os lados.
+    commonErrors:
+      - Quadril baixando até virar flexão comum.
+      - Cotovelos abrindo para os lados.
+    progressions:
+      - exercise: pike-elastico
+      - text: Faça a descida devagar e mantenha o quadril alto.
+      - exercise: flexao-pike
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius]
+
+  - id: pike-pes-elevados
+    name: Elevated pike push-up
+    namePt: Pike com os pés no banco
+    tier: 5
+    prereqs: [flexao-pike]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 8 }
+    criterion: 3 × 8, pés na altura do joelho
+    cues:
+      - Apoie os pés num banco firme na altura dos joelhos e as mãos no chão.
+      - Leve o quadril para cima e os ombros na direção das mãos.
+      - Desça a cabeça à frente das mãos e estique os cotovelos para voltar.
+    commonErrors:
+      - Afastar demais as mãos dos pés, deixando o tronco quase deitado.
+      - Tirar um dos pés do banco durante a subida.
+    progressions:
+      - text: Comece com um apoio mais baixo e passe para a altura do joelho.
+      - exercise: pike-pes-elevados
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius]
+
+  - id: pike-pes-elevados-alto
+    name: Vertical pike push-up
+    namePt: Pike quase na vertical
+    tier: 5
+    prereqs: [pike-pes-elevados]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 6 }
+    criterion: 3 × 6, pés na altura do quadril ou mais
+    cues:
+      - Apoie os pés numa superfície firme na altura do quadril ou mais alta.
+      - Aproxime as mãos do apoio até o tronco ficar quase na vertical.
+      - Dobre os cotovelos para levar a cabeça à frente das mãos e empurre o chão para voltar.
+    commonErrors:
+      - Aumentar a altura antes de conseguir descer com controle.
+      - Descer a cabeça em linha com os punhos e abrir os cotovelos.
+    progressions:
+      - text: Suba a altura do apoio em etapas a partir da pike no banco.
+      - exercise: pike-pes-elevados
+    muscles:
+      primary: [front-deltoids]
+      secondary: [triceps, trapezius]
+
+  - id: hspu-negativa-parede
+    name: Negative wall HSPU
+    namePt: Descida de HSPU na parede
+    tier: 5
+    prereqs: [pike-pes-elevados-alto, parada-parede-costas]
+    source: pesquisa
+    kind: reps
+    target: { sets: 3, value: 3 }
+    criterion: 3 × 3 descidas de 5 s até a cabeça encostar
+    cues:
+      - Suba para a parada com as costas para a parede e os calcanhares apoiados nela.
+      - Leve a cabeça um pouco à frente das mãos. Dobre os cotovelos contando cinco segundos.
+      - Toque o chão de leve com a cabeça, desça os pés e arme a parada para a próxima repetição.
+    commonErrors:
+      - Despencar nos últimos centímetros.
+      - Descansar o peso do corpo sobre a cabeça.
+    progressions:
+      - text: Encurte a descida com um apoio firme até controlar os cinco segundos.
+      - exercise: hspu-negativa-parede
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, chest]
+
+  - id: hspu-parede-costas
+    name: Wall HSPU (de costas)
+    namePt: HSPU na parede, de costas
+    tier: 6
+    prereqs: [hspu-negativa-parede]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 5 }
+    criterion: 3 × 5 de costas para a parede, da extensão dos braços ao toque leve da cabeça
+    cues:
+      - Parada de costas para a parede, mãos a um palmo dela.
+      - Desça com controle até tocar a cabeça de leve no chão.
+      - A cabeça vai à frente das mãos, formando um triângulo.
+      - Empurre até travar os braços.
+    commonErrors:
+      - Descer despencando.
+      - Cotovelos abrindo todo para os lados.
+    progressions:
+      - exercise: hspu-negativa-parede
+      - exercise: handstand-push-up
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, chest]
+
+  - id: hspu-parede-barriga
+    name: Wall HSPU (de barriga)
+    namePt: HSPU na parede, de barriga
+    tier: 7
+    prereqs: [hspu-parede-costas, parada-parede-barriga]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 3 }
+    criterion: 3 × 3 de barriga para a parede, voltando aos braços esticados com o corpo reto
+    cues:
+      - Suba caminhando com os pés pela parede até ficar de barriga para ela.
+      - Deixe as mãos a um palmo da parede e alongue o corpo, com as costelas alinhadas ao quadril.
+      - Desça até a cabeça tocar de leve à frente das mãos. Empurre até esticar os braços.
+    commonErrors:
+      - Arquear a lombar e afastar a barriga da parede.
+      - Jogar o peso nos pés para ajudar a subida.
+    progressions:
+      - exercise: handstand-push-up
+      - exercise: hspu-parede-barriga
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, chest]
+
+  - id: parada-livre
+    name: Handstand
+    namePt: Parada de mão livre
+    tier: 6
+    prereqs: [parada-parede-barriga, chute-parada]
+    source: joao
+    joaoRef: O João levou cerca de 6 meses para sustentar 10 s com consistência. Cada corpo tem seu tempo.
+    kind: hold
+    target: { sets: 3, value: 10 }
+    criterion: 10 s sem apoio em 3 de 5 tentativas
+    cues:
+      - Mãos na largura dos ombros, dedos abertos.
+      - Corpo reto e alongado, empurrando o chão.
+      - Corrija com os dedos (frente) e com a base da mão (trás).
+      - Olhe para o chão entre as mãos.
+    commonErrors:
+      - Arquear a lombar e tirar o quadril da vertical.
+      - Andar com as mãos para não cair.
+      - Ombros fechados, sem subir até as orelhas.
+    progressions:
+      - exercise: chute-parada
+      - exercise: parada-parede-barriga
+      - exercise: handstand
+    muscles:
+      primary: [front-deltoids, forearm]
+      secondary: [triceps, trapezius, abs]
+
+  - id: hspu-straddle-elastico-grosso
+    name: Straddle HSPU com elástico grosso
+    namePt: HSPU aberto em déficit com elástico grosso
+    tier: 7
+    prereqs: [hspu-parede-barriga, parada-livre]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 3 }
+    criterion: 3 × 3 na amplitude do déficit com elástico grosso
+    cues:
+      - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.
+      - Coloque o step nessa posição com espaço para a cabeça descer abaixo das mãos. Na versão assistida, use um step mais alto.
+      - Prenda o elástico grosso na cintura, embaixo da barriga. Suba para a parada e apoie os pés abertos nas duas barras.
+      - Desça com controle até a amplitude do déficit e empurre o step até esticar os braços.
+    commonErrors:
+      - Parar a descida na altura das mãos e perder o déficit.
+      - Soltar os pés das barras e perder o apoio lateral.
+    progressions:
+      - text: Ajuste a faixa grossa para controlar toda a descida no step.
+      - exercise: hspu-aberto-deficit-elastico
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, abs, forearm]
+
+  - id: hspu-straddle-elastico-medio
+    name: Straddle HSPU com elástico médio
+    namePt: HSPU aberto em déficit com elástico médio
+    tier: 7
+    prereqs: [hspu-straddle-elastico-grosso]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 3 }
+    criterion: 3 × 3 na amplitude do déficit com elástico médio
+    cues:
+      - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.
+      - Coloque o step nessa posição com espaço para a cabeça descer abaixo das mãos. Na versão assistida, use um step mais alto.
+      - Prenda o elástico médio na cintura, embaixo da barriga. Suba para a parada e apoie os pés abertos nas duas barras.
+      - Desça com controle até a amplitude do déficit e empurre o step até esticar os braços.
+    commonErrors:
+      - Parar a descida na altura das mãos e perder o déficit.
+      - Soltar os pés das barras e perder o apoio lateral.
+    progressions:
+      - text: Passe para a faixa média mantendo a amplitude que fez com a grossa.
+      - exercise: hspu-aberto-deficit-elastico
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, abs, forearm]
+
+  - id: hspu-straddle-elastico-fino
+    name: Straddle HSPU com elástico fino
+    namePt: HSPU aberto em déficit com elástico fino
+    tier: 8
+    prereqs: [hspu-straddle-elastico-medio]
+    source: joao
+    kind: reps
+    target: { sets: 3, value: 3 }
+    criterion: 3 × 3 na amplitude do déficit com elástico fino
+    cues:
+      - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.
+      - Coloque o step nessa posição com espaço para a cabeça descer abaixo das mãos. Na versão assistida, use um step mais alto.
+      - Prenda o elástico fino na cintura, embaixo da barriga. Suba para a parada e apoie os pés abertos nas duas barras.
+      - Desça com controle até a amplitude do déficit e empurre o step até esticar os braços.
+    commonErrors:
+      - Parar a descida na altura das mãos e perder o déficit.
+      - Soltar os pés das barras e perder o apoio lateral.
+    progressions:
+      - text: Com a faixa fina, segure a volta do fundo sem usar o rebote.
+      - exercise: hspu-aberto-deficit-elastico
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, abs, forearm]
+
+  - id: hspu-straddle
+    name: Straddle HSPU
+    namePt: HSPU aberto em déficit, sem elástico
+    tier: 8
+    prereqs: [hspu-straddle-elastico-fino]
+    source: joao
+    kind: reps
+    target: { sets: 1, value: 3 }
+    criterion: 3 seguidas na amplitude do déficit, sem elástico
+    cues:
+      - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.
+      - Coloque o step nessa posição com espaço para a cabeça descer abaixo das mãos.
+      - Suba para a parada sem elástico e apoie os pés abertos nas duas barras.
+      - Desça com controle até a amplitude do déficit e empurre o step até esticar os braços.
+    commonErrors:
+      - Parar a descida na altura das mãos e perder o déficit.
+      - Soltar os pés das barras e perder o apoio lateral.
+    progressions:
+      - text: Repita o percurso do step com o peso do corpo, sem elástico.
+      - exercise: hspu-straddle
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, abs, forearm]
+
+  - id: hspu-livre
+    name: Freestanding HSPU
+    namePt: HSPU livre
+    tier: 9
+    prereqs: [hspu-straddle]
+    source: joao
+    joaoRef: O João conseguiu o HSPU por volta dos 9 meses de treino. Cada corpo tem seu tempo.
+    kind: reps
+    target: { sets: 1, value: 1 }
+    criterion: 1 repetição completa, sem parede e com as pernas juntas
+    cues:
+      - Entre na parada e encontre o equilíbrio antes de descer.
+      - Desça devagar, a cabeça indo à frente das mãos.
+      - Empurre de volta à parada com as pernas juntas e o corpo reto.
+    commonErrors:
+      - Perder o equilíbrio na subida e arquear as costas.
+      - Descer só até a metade.
+    progressions:
+      - exercise: handstand-push-up
+      - text: Negativa sem parede, descendo em 3 s
+      - exercise: hspu-livre
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [trapezius, abs, forearm]
+
+  - id: parada-livre-30
+    name: Handstand
+    namePt: Parada livre de 30 s
+    tier: 7
+    prereqs: [parada-livre]
+    source: catalogo
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s seguidos em parada livre
+    cues:
+      - Entre na parada livre e encontre a vertical antes de contar o tempo.
+      - Mantenha os braços esticados e faça pequenos ajustes com os dedos.
+      - Respire durante a sustentação e saia girando de lado.
+    commonErrors:
+      - Arquear a lombar e tirar o quadril da vertical.
+      - Andar com as mãos para não cair.
+      - Ombros fechados, sem subir até as orelhas.
+    progressions:
+      - exercise: parada-parede-barriga
+      - text: Solte os pés da parede e conte o tempo só depois de se equilibrar.
+      - exercise: handstand
+    muscles:
+      primary: [front-deltoids, forearm]
+      secondary: [triceps, trapezius, abs]
+
+  - id: press-handstand
+    name: Press handstand
+    namePt: Subir para a parada sem chutar
+    tier: 8
+    prereqs: [parada-livre-30, straddle-l, mob-compressao-pike]
+    source: catalogo
+    kind: reps
+    target: { sets: 1, value: 1 }
+    criterion: 1 subida até a parada com os braços esticados, sem chutar
+    cues:
+      - Comece em pé, mãos no chão e pernas abertas.
+      - Leve os ombros bem à frente das mãos.
+      - Suba o quadril sobre os ombros e só então as pernas.
+      - Feche as pernas lá em cima e segure a parada.
+    commonErrors:
+      - Pular para tirar os pés do chão.
+      - Ombros ficando atrás das mãos.
+    progressions:
+      - exercise: mob-compressao-pike
+      - text: Pratique a subida com as pernas abertas e os pés deslizando pela parede.
+      - exercise: press-handstand
+    muscles:
+      primary: [front-deltoids, abs]
+      secondary: [triceps, trapezius, hamstring]
+
+  - id: parada-um-braco
+    name: One arm handstand
+    namePt: Parada com um braço
+    tier: 10
+    prereqs: [parada-livre-30, mob-espacate-lateral-alto]
+    source: catalogo
+    kind: hold
+    target: { sets: 1, value: 5, perSide: true }
+    criterion: 5 s sem apoio em cada braço
+    cues:
+      - Abra as pernas para ganhar equilíbrio.
+      - Passe o peso para a mão de apoio antes de tirar a outra.
+      - O ombro do braço de apoio empurra o chão.
+    commonErrors:
+      - Girar o quadril para longe da mão de apoio.
+      - Dobrar o cotovelo do apoio.
+    progressions:
+      - exercise: handstand-unilateral-assistido
+      - text: Parada com a outra mão só na ponta dos dedos
+      - exercise: parada-um-braco
+    muscles:
+      primary: [front-deltoids, forearm]
+      secondary: [obliques, triceps, trapezius]
+
+  - id: parada-cabeca
+    name: Tripé
+    namePt: Parada de cabeça
+    tier: 3
+    prereqs: [frog-stand]
+    source: catalogo
+    kind: hold
+    target: { sets: 1, value: 30 }
+    criterion: 30 s em tripé, com mais peso nas mãos do que na cabeça
+    cues:
+      - Cabeça e mãos formam um triângulo no chão.
+      - Apoie os joelhos nos cotovelos, como no frog stand, antes de subir as pernas.
+      - Suba as pernas juntas e devagar até esticarem.
+      - Deixe mais peso nas mãos do que na cabeça.
+    commonErrors:
+      - Jogar o peso todo no pescoço.
+      - Subir chutando.
+    progressions:
+      - text: Apoie os joelhos nos cotovelos antes de estender as pernas.
+      - exercise: parada-cabeca
+    muscles:
+      primary: [front-deltoids, abs]
+      secondary: [triceps, neck, trapezius]
+
+  - id: shoulder-stand
+    name: Shoulder stand
+    namePt: Parada de ombro na paralela
+    tier: 4
+    prereqs: [paralela, parada-cabeca]
+    source: catalogo
+    kind: hold
+    target: { sets: 1, value: 10 }
+    criterion: 10 s apoiado nos ombros na paralela, corpo na vertical
+    cues:
+      - Braços dobrados apoiados nas barras, ombros na altura das mãos.
+      - Suba o quadril com as pernas grupadas e só depois estique.
+      - Cotovelos para fora, fazendo uma base larga.
+    commonErrors:
+      - Subir chutando.
+      - Cotovelos fechando e perdendo a base.
+    progressions:
+      - text: Shoulder stand grupado, joelhos no peito
+      - text: Shoulder stand com alguém segurando as pernas
+      - exercise: shoulder-stand
+    muscles:
+      primary: [front-deltoids, triceps]
+      secondary: [abs, chest]
