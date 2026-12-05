@@ -30,7 +30,7 @@ O João substituiu o catálogo da fase 11 pela progressão que ele viveu: grupos
 Progressão por **skills de calistenia**: árvore de habilidades (ex.: flexão → flexão diamante → archer → uma mão; barra → muscle-up; L-sit; parada de mão), cada skill com pré-requisitos, critério de desbloqueio verificável (ex.: 3×8 limpas) e XP. O personal define e valida as skills do aluno. Entra depois do treino básico funcionando (fase 3+), desenhada do zero; nada do Base44 é reaproveitado.
 
 ## 2.2 Referências: Fitness Online e Fitfolio (auditoria de 2026-10-15)
-Auditoria completa em `docs/BENCHMARK-FITFOLIO-FITNESS-ONLINE.md`. O **Fitness Online** é a referência de execução do treino; o **Fitfolio** é a referência de visual escuro e de sensação de progresso. O Jota Fit junta os dois, com o personal no centro.
+Auditoria completa em `docs/BENCHMARK-FITFOLIO-FITNESS-ONLINE.md`. O **Fitness Online** é a referência de execução do treino; o **Fitfolio** é a referência de visual escuro e de sensação de progresso. O Jota Fit junta os dois, com o personal no centro. Teardown de produto do Fitfolio (onboarding, gamificação, social, monetização e o que copiar/adaptar/evitar), feito pela Íris em 2026-12-05 só com fontes públicas: `docs/REF-FITFOLIO-TEARDOWN.md` (referência, fora das fases até o João decidir).
 
 **Padrões de interface adotados (valem para todas as fases):**
 - **Cards e abas.** Cada tela é um conjunto de cards escuros com raio grande, um assunto por card. Abas em pílula no topo quando a tela tem visões (ex.: Exercício = Como fazer · Músculos · Histórico; Relatórios = Treino · Músculos · Medidas). Período em segmentado (Semana · Mês · Geral).
