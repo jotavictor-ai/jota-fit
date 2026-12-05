@@ -1,18 +1,22 @@
-import { useMemo } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useMemo, useRef } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { History, PencilLine, Play } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { CtaBar } from '@/components/CtaBar'
-import { ErrorBlock, LoadingLine } from '@/components/Feedback'
+import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { ALTERNATES_PATH, isAlternateProgram, workoutPath } from '@/lib/program/alternates'
 import { daySummary } from '@/lib/program/model'
+import { MAP_GROUPS } from '@/lib/skills/groups'
+import { usesLadderDay } from '@/lib/skills/ladder'
 import { formatSet } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
 import { DayHero, ExerciseItemRow } from './display'
 import { useActiveProgram, useActiveSession, useExerciseStatsMany, useProgram } from './queries'
+import { canStartWorkout, startDaySession, useDayPreview } from './session-start'
 
 function lastLabel(stats, tracking) {
   const top = topSet(stats?.last?.sets)
@@ -21,6 +25,9 @@ function lastLabel(stats, tracking) {
 
 export function DayPage() {
   const { dayId } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const starting = useRef(false)
   const [params] = useSearchParams()
   const { user } = useAuth()
   // Personal vendo o treino de um aluno: ?aluno=<uid> (as regras exigem vínculo ativo).
@@ -32,13 +39,18 @@ export function DayPage() {
   const main = useActiveProgram(owner, { enabled: !alternateId })
   const alternate = useProgram(owner, alternateId)
   const active = alternateId ? alternate : main
-  const day = active.data?.days?.find((item) => item.id === dayId)
+  const savedDay = active.data?.days?.find((item) => item.id === dayId)
+  const { day, error: previewError, retry } = useDayPreview(owner, savedDay)
   const exerciseIds = useMemo(() => (day?.items ?? []).map((item) => item.exerciseId), [day])
   // "última: 40 kg × 10" em cada linha: 1 leitura por exercício, do cache.
   const stats = useExerciseStatsMany(owner, exerciseIds)
   const session = useActiveSession(user.uid, { enabled: !alunoId })
+  const start = useMutation({
+    mutationFn: () => startDaySession({ uid: owner, program: active.data, savedDay, queryClient }),
+    onSettled: () => { starting.current = false },
+  })
 
-  if (active.isPending) {
+  if (active.isPending || (savedDay && !day && !previewError)) {
     return (
       <>
         <BackLink to={back.to}>{back.label}</BackLink>
@@ -47,11 +59,11 @@ export function DayPage() {
     )
   }
 
-  if (active.isError) {
+  if (active.isError || previewError) {
     return (
       <>
         <BackLink to={back.to}>{back.label}</BackLink>
-        <ErrorBlock message={errorMessage(active.error)} onRetry={() => active.refetch()} />
+        <ErrorBlock message={errorMessage(active.error ?? previewError)} onRetry={active.isError ? active.refetch : retry} />
       </>
     )
   }
@@ -69,6 +81,7 @@ export function DayPage() {
   }
 
   const summary = daySummary(day)
+  const splitLabel = MAP_GROUPS.find(({ id }) => id === day.split)?.label
   const query = new URLSearchParams({ dia: day.id })
   if (alternateId) query.set('alternativo', alternateId)
   const sessionPath = workoutPath('sessao', { programId: program.id, dayId: day.id })
@@ -80,7 +93,7 @@ export function DayPage() {
       <header className="mb-5 mt-3">
         <h1 className="jf-display text-[2.75rem] leading-[0.95]">{day.name}</h1>
         <p className="mt-2 text-muted-foreground">
-          {[day.focus, `${summary.exercises} ${summary.exercises === 1 ? 'exercício' : 'exercícios'}`, `~${summary.minutes} min`]
+          {[splitLabel, day.focus, `${summary.exercises} ${summary.exercises === 1 ? 'exercício' : 'exercícios'}`, `~${summary.minutes} min`]
             .filter(Boolean)
             .join(' · ')}
         </p>
@@ -88,6 +101,9 @@ export function DayPage() {
 
       <DayHero day={day} />
 
+      {day.ladderTrack && !day.openingSkillId && (
+        <p className="mt-4 text-sm text-secondary-foreground">Você chegou ao fim desta trilha.</p>
+      )}
       {day.items.length === 0 ? (
         <p className="jf-surface mt-4 rounded-3xl px-5 py-4 text-muted-foreground">Esse dia ainda não tem exercícios.</p>
       ) : (
@@ -97,7 +113,7 @@ export function DayPage() {
               key={item.id}
               items={day.items}
               index={index}
-              to={`/treino/exercicio/${encodeURIComponent(item.exerciseId)}?${query}&item=${item.id}`}
+              to={item.skillId ? `/skills/${item.skillId}${alunoId ? `?aluno=${alunoId}` : ''}` : `/treino/exercicio/${encodeURIComponent(item.exerciseId)}?${query}&item=${item.id}`}
               last={lastLabel(stats.byId[item.exerciseId], item.ex.tracking)}
             />
           ))}
@@ -105,6 +121,10 @@ export function DayPage() {
       )}
 
       <CtaBar>
+        {start.isError && <ErrorLine>{errorMessage(start.error)}</ErrorLine>}
+        {!alunoId && usesLadderDay(savedDay) && session.isError && (
+          <ErrorBlock message={errorMessage(session.error)} onRetry={session.refetch} />
+        )}
         {alunoId ? (
           <Button asChild size="lg" className="h-14 w-full rounded-2xl text-base">
             <Link to={`/treino/editar/${program.id}?aluno=${alunoId}&dia=${day.id}`}>
@@ -119,11 +139,22 @@ export function DayPage() {
               Continuar treino
             </Link>
           </Button>
+        ) : usesLadderDay(savedDay) && !session.data ? (
+          <Button size="lg" className="h-14 w-full rounded-2xl text-base"
+            disabled={start.isPending || !day.items.length || !canStartWorkout(session, active, savedDay)}
+            onClick={() => {
+              if (starting.current) return
+              starting.current = true
+              start.mutate(undefined, { onSuccess: (result) => navigate(workoutPath('sessao', result)) })
+            }}>
+            <Play />
+            {start.isPending ? 'Preparando as séries' : day.openingSkillId ? 'Começar pelo degrau' : 'Começar treino'}
+          </Button>
         ) : (
           <Button asChild size="lg" className="h-14 w-full rounded-2xl text-base">
             <Link to={sessionPath} state={day.items.length ? { start: true } : null}>
               <Play />
-              Começar treino
+              {day.openingSkillId ? 'Começar pelo degrau' : 'Começar treino'}
             </Link>
           </Button>
         )}

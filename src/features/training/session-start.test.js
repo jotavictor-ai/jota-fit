@@ -25,4 +25,15 @@ describe('iniciar um treino', () => {
     expect(canStartWorkout(active, { status: 'error' }, day)).toBe(false)
     expect(canStartWorkout(active, program, { items: [] })).toBe(false)
   })
+
+  test.each([['push', 'empurrar-cima'], ['pull', 'puxar-vertical'], ['legs', 'extensao-perna']])(
+    'permite iniciar %s que tem apenas o degrau vinculado', (split, ladderTrack) => {
+      const active = { status: 'success', data: null }
+      expect(canStartWorkout(active, program, { split, ladderTrack, items: [] })).toBe(true)
+    },
+  )
+
+  test('Pernas sem vínculo e sem exercícios continua indisponível', () => {
+    expect(canStartWorkout({ status: 'success', data: null }, program, { split: 'legs', items: [] })).toBe(false)
+  })
 })

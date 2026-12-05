@@ -24,6 +24,7 @@ export const LIMITS = {
 }
 
 export const REST_CHOICES = [30, 45, 60, 90, 120, 180]
+export const DAY_SPLITS = ['push', 'pull', 'legs']
 
 // Tempo de execução de uma série por repetições, para a duração estimada.
 const WORK_SECONDS = 40
@@ -460,6 +461,10 @@ export function sanitizeProgram(program) {
     id: day.id,
     name: cleanText(day.name).slice(0, LIMITS.dayName),
     focus: cleanText(day.focus).slice(0, LIMITS.focus),
+    ...(DAY_SPLITS.includes(day.split) && {
+      split: day.split,
+      ...(typeof day.ladderTrack === 'string' && day.ladderTrack.length <= 32 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(day.ladderTrack) && { ladderTrack: day.ladderTrack }),
+    }),
     items: normalizeGroups((day.items ?? []).slice(0, LIMITS.items).map(sanitizeItem)),
   }))
   const goal = cleanText(program.goal).slice(0, LIMITS.goal)

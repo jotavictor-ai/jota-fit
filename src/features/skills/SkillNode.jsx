@@ -1,4 +1,4 @@
-import { Check, Clock3, Lock, Repeat2, Timer } from 'lucide-react'
+import { Check, Clock3, Crown, Lock, Repeat2, Timer } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 // O nó da árvore (decorativo: o texto ao lado diz o nome e o estado). Conquistada = ouro cheio com check;
@@ -16,6 +16,11 @@ export function SkillNode({ skill, state, score = 0, size = 64, next = false, cl
     >
       {state === 'em_progresso' && <ProgressArc size={size} value={score} />}
       <NodeIcon skill={skill} state={state} size={size} icon={icon} score={score} className={iconClassName} />
+      {skill?.boss && (
+        <span className="absolute -right-1 -top-1 grid place-items-center rounded-full bg-primary text-primary-foreground" style={{ width: size * 0.38, height: size * 0.38 }}>
+          <Crown strokeWidth={2.4} style={{ width: size * 0.25, height: size * 0.25 }} />
+        </span>
+      )}
       {state === 'aguardando' && (
         <span
           className="absolute grid place-items-center rounded-full bg-background text-primary"

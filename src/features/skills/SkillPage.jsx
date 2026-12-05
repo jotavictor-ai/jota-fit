@@ -35,6 +35,8 @@ import { useSkillActions, useValidationActions } from './actions'
 import { AddToProgramSheet } from './AddToProgramSheet'
 import { AttemptSheet } from './AttemptSheet'
 import { LevelUp } from './LevelUp'
+import { JoaoExperience } from './JoaoExperience'
+import { MediaSlot } from './MediaSlot'
 import { attemptLabel, CONSEQUENCE_NOTICE, trackColor } from './labels'
 import { Pictogram } from './Pictogram'
 import { useOwnSkills, useStudentSkills } from './queries'
@@ -215,10 +217,12 @@ function HowTo({ skill }) {
       <section aria-label="Músculos" className="jf-surface rounded-3xl p-5">
         <h2 className="text-[15px] font-semibold">Músculos</h2>
         <div className="mt-3 flex items-center gap-5">
-          <div className="flex gap-2">
-            <BodyFigure view="anterior" primary={primary} secondary={secondary} width={64} />
-            <BodyFigure view="posterior" primary={primary} secondary={secondary} width={64} />
-          </div>
+          <MediaSlot skill={skill}>
+            <div className="flex gap-2">
+              <BodyFigure view="anterior" primary={primary} secondary={secondary} width={64} />
+              <BodyFigure view="posterior" primary={primary} secondary={secondary} width={64} />
+            </div>
+          </MediaSlot>
           <dl className="min-w-0 space-y-3">
             <div>
               <dt className="flex items-center gap-2 text-[13px] text-muted-foreground">
@@ -455,6 +459,7 @@ function SkillBody({ skill, view, own, coachName, today, uid, onTechnique, onReg
     <>
       <Header skill={skill} view={view} />
       <Criterion skill={skill} view={view} coachName={coachName} own={own} uid={uid} onRegister={onRegister} onTechnique={onTechnique} />
+      <JoaoExperience text={skill.joaoRef} />
       <PillTabs
         tabs={TABS}
         value={tab}

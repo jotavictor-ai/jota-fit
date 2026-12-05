@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { workoutPath } from '@/lib/program/alternates'
+import { hasPlannedExercises } from '@/lib/skills/ladder'
 import { Link } from 'react-router'
 import { ChevronRight, CircleCheck, Dumbbell, Play, Plus } from 'lucide-react'
 import { BodyPair } from '@/components/BodyMap'
@@ -88,7 +89,7 @@ function NextDayCard({ day, others, doneToday }) {
         </div>
       </div>
       <div className="mt-5 grid gap-2">
-        {summary.exercises > 0 && (
+        {hasPlannedExercises(day) && (
           <Button asChild size="lg" className="h-14 w-full text-base">
             <Link to={`/treino/sessao/${day.id}`} state={{ start: true }}>
               <Play />
@@ -157,7 +158,7 @@ export function TodayTraining({ between = null }) {
   const today = localDateKey()
 
   const plan = resolveTodayTraining({ active, program, stats, today })
-  const actionable = plan.kind === 'continue' || (plan.kind === 'day' && plan.day.items?.length > 0)
+  const actionable = plan.kind === 'continue' || (plan.kind === 'day' && hasPlannedExercises(plan.day))
   useEffect(() => {
     if (actionable) markStartup('today-training-action')
   }, [actionable])

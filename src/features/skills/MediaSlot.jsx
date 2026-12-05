@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+
+const motionQuery = '(prefers-reduced-motion: reduce)'
+const prefersStill = () => window.matchMedia(motionQuery).matches
+function subscribeMotion(notify) {
+  const query = window.matchMedia(motionQuery)
+  query.addEventListener('change', notify)
+  return () => query.removeEventListener('change', notify)
+}
+
+function mediaPath(path) {
+  if (!path) return null
+  const relative = path.replace(/^\/?(?:public\/)?/, '')
+  if (!relative.includes('/')) return `/media/skills/${relative}`
+  return relative.startsWith('media/skills/') ? `/${relative}` : null
+}
+
+function VisibleLoop({ loop, poster, name, onError }) {
+  const player = useRef(null)
+  const [visible, setVisible] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting)
+      if (entry.isIntersecting) setLoaded(true)
+    })
+    observer.observe(player.current)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const video = player.current
+    if (visible) video.play().catch(() => {})
+    else video.pause()
+  }, [visible])
+
+  return (
+    <video ref={player} src={loaded ? loop : undefined} poster={poster || undefined} muted playsInline loop preload="none"
+      controls={visible} aria-label={`Demonstração de ${name}`} onError={onError} className="aspect-[4/3] w-full object-contain" />
+  )
+}
+
+function SkillLoop({ loop, poster, name, children }) {
+  const reduced = useSyncExternalStore(subscribeMotion, prefersStill, () => true)
+  const [failed, setFailed] = useState(false)
+  const [posterFailed, setPosterFailed] = useState(false)
+  if (failed || (reduced && (!poster || posterFailed))) return children
+  return (
+    <div className="w-[48%] max-w-64 shrink-0 overflow-hidden rounded-xl bg-background">
+      {reduced ? (
+        <img src={poster} alt={`Demonstração de ${name}`} loading="lazy" onError={() => setPosterFailed(true)} className="aspect-[4/3] w-full object-contain" />
+      ) : (
+        <VisibleLoop loop={loop} poster={poster} name={name} onError={() => setFailed(true)} />
+      )}
+    </div>
+  )
+}
+
+export function MediaSlot({ skill, children }) {
+  const loop = mediaPath(skill.media?.loop)
+  if (!loop) return children
+  const poster = mediaPath(skill.media.poster)
+  return <SkillLoop key={`${skill.id}:${loop}:${poster}`} loop={loop} poster={poster} name={skill.name}>{children}</SkillLoop>
+}

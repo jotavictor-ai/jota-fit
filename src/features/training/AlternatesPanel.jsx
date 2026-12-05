@@ -4,6 +4,7 @@ import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
 import { UPPER_PRESET, UPPER_PRESET_PROGRAM_ID, workoutPath } from '@/lib/program/alternates'
+import { hasPlannedExercises } from '@/lib/skills/ladder'
 import { useAlternatePrograms, useLibrary } from './queries'
 import { DayCard } from './display'
 
@@ -45,7 +46,7 @@ export function AlternatesPanel({ uid, session }) {
               const current = session?.programId === program.id && session?.dayId === day.id
               return <div key={day.id} className="grid gap-2">
                 <DayCard day={day} to={workoutPath('dia', ref)} />
-                {day.items?.length > 0 && <Button asChild variant="secondary" className="min-h-11">
+                {hasPlannedExercises(day) && <Button asChild variant="secondary" className="min-h-11">
                   <Link to={workoutPath('sessao', ref)} state={current ? null : { start: true }}>
                     <Play /> {current ? 'Continuar' : 'Começar'} {day.name}
                   </Link>

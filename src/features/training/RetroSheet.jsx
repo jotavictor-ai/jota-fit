@@ -5,6 +5,7 @@ import { Chip } from '@/components/Chip'
 import { ErrorLine } from '@/components/Feedback'
 import { Sheet } from '@/components/Sheet'
 import { Button } from '@/components/ui/button'
+import { hasPlannedExercises } from '@/lib/skills/ladder'
 import { addDays, isDateKey, localDateKey, relativeDay } from '@/lib/training/dates'
 
 const MAX_DAYS_BACK = 30
@@ -16,7 +17,7 @@ const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 function RetroForm({ program, today, onDone }) {
   const navigate = useNavigate()
   const formId = useId()
-  const days = program.days.filter((day) => day.items?.length)
+  const days = program.days.filter(hasPlannedExercises)
   const [dayId, setDayId] = useState(days[0]?.id ?? null)
   const [date, setDate] = useState(addDays(today, -1))
   const [error, setError] = useState(null)
@@ -78,7 +79,7 @@ function RetroForm({ program, today, onDone }) {
 
 export function RetroButton({ program, className }) {
   const [open, setOpen] = useState(false)
-  if (!program?.days?.some((day) => day.items?.length)) return null
+  if (!program?.days?.some(hasPlannedExercises)) return null
   return (
     <>
       <Button variant="secondary" className={className} onClick={() => setOpen(true)}>
