@@ -25,19 +25,23 @@ export async function getSkillProgress(uid, onServer) {
 // (desfazer a conquista leva achievedAt e validatedBy).
 export function commitSkill(uid, skillId, { entry, clear = [], summary }) {
   let value = deleteField()
+  let fields = [new FieldPath('skills', skillId)]
   if (entry) {
     value = { ...entry }
     for (const key of clear) value[key] = deleteField()
+    // Substitui best por inteiro: uma marca livre não herda assist ou checked da anterior.
+    // Os campos do personal ficam fora da máscara, inclusive se ele validar em outro aparelho.
+    fields = Object.keys(value).map((key) => new FieldPath('skills', skillId, key))
   }
   return setDoc(
     progressRef(uid),
     { skills: { [skillId]: value }, xp: summary.xp, level: summary.level, lastSkill: skillId, updatedAt: serverTimestamp() },
-    { merge: true },
+    { mergeFields: [...fields, 'xp', 'level', 'lastSkill', 'updatedAt'] },
   )
 }
 
 // Personal: valida (coach = { uid, name }, o nome igual ao do perfil dele) ou desfaz (null) a skill do aluno.
-export function commitValidation(alunoId, skillId, coach) {
-  const value = coach ? { uid: coach.uid, name: coach.name, at: serverTimestamp() } : deleteField()
+export function commitValidation(alunoId, skillId, coach, technique) {
+  const value = coach ? { uid: coach.uid, name: coach.name, at: serverTimestamp(), ...(technique ? { technique } : {}) } : deleteField()
   return updateDoc(progressRef(alunoId), new FieldPath('skills', skillId, 'validatedBy'), value, 'lastSkill', skillId, 'updatedAt', serverTimestamp())
 }

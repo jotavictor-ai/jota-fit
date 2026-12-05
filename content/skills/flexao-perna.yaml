@@ -60,7 +60,7 @@ skills:
     prereqs: [flexao-perna-deslizante]
     source: pesquisa
     kind: reps
-    target: { sets: 3, value: 5 }
+    target: { sets: 3, value: 5, assist: any }
     criterion: 3 × 5 com o elástico ajudando a controlar a descida e a volta
     cues:
       - Ajoelhe sobre um apoio macio, prenda os tornozelos e ajuste o elástico para ajudar na volta.
