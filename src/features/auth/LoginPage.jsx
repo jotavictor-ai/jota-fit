@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router'
 import { Mail, MailCheck } from 'lucide-react'
-import { BrandMark } from '@/components/BrandMark'
+import { BrandMark, Monogram } from '@/components/BrandMark'
 import { ErrorLine } from '@/components/Feedback'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
@@ -70,30 +70,27 @@ export function LoginPage({ next: nextProp }) {
   const emailLocked = sending || google.phase === 'opening'
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-6 pb-8 pt-[max(env(safe-area-inset-top),3.5rem)] sm:justify-center sm:pt-12">
-      <div className="jf-rise">
-        <BrandMark size="lg" />
-      </div>
+    <main className="jf-entry mx-auto grid min-h-dvh max-w-[1100px] items-center px-5 py-7 sm:px-10 md:grid-cols-[1.2fr_1fr] md:gap-14">
+      <section className="jf-entry-cover jf-onboard-in relative isolate flex flex-col justify-between overflow-hidden rounded-3xl p-6 md:p-10">
+        <Monogram className="jf-entry-stamp pointer-events-none absolute -z-10" />
+        <BrandMark />
+        <div className="mt-12 md:mt-28">
+          <h1 className="jf-display text-[clamp(2.75rem,10vw,4rem)] leading-[0.98]">
+            {fromInvite ? (
+              'Você recebeu um convite para treinar no Jota Fit.'
+            ) : (
+              <>Por que só parecer forte, <span className="block text-primary">se você pode ser?</span></>
+            )}
+          </h1>
+          <p className="mt-4 max-w-[28ch] text-base leading-snug text-secondary-foreground md:text-lg">
+            {fromInvite
+              ? 'Entre para ver quem te convidou e aceitar. Depois do login, você volta direto para o convite.'
+              : 'Treino, calistenia, dieta e evolução num app só.'}
+          </p>
+        </div>
+      </section>
 
-      <div className="jf-rise mt-10" style={{ '--jf-delay': '80ms' }}>
-        <h1 className="jf-display text-[3.25rem] leading-[0.92]">
-          {fromInvite ? (
-            'Você recebeu um convite para treinar no Jota Fit.'
-          ) : (
-            // Duas batidas: a pergunta quebra na vírgula, nunca no meio de "se você pode ser?".
-            <>
-              Por que só parecer forte, <span className="block">se você pode ser?</span>
-            </>
-          )}
-        </h1>
-        <p className="mt-4 text-[17px] text-muted-foreground [text-wrap:balance]">
-          {fromInvite
-            ? 'Entre para ver quem te convidou e aceitar. Depois do login, você volta direto para o convite.'
-            : 'Treino, calistenia, dieta e evolução num app só.'}
-        </p>
-      </div>
-
-      <div className="jf-rise mt-auto space-y-5 pt-10 sm:mt-12" style={{ '--jf-delay': '160ms' }}>
+      <div className="jf-onboard-in mx-auto w-full max-w-[400px] space-y-4 pt-6 md:py-0">
         <div className="space-y-3">
           <Button size="lg" className="w-full" onClick={google.start} disabled={google.busy || sending}>
             {google.busy ? <Spinner className="size-5 text-primary-foreground" /> : <GoogleGlyph />}

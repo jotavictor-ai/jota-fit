@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronLeft, CircleCheck, Dumbbell, Library } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Dumbbell, Library } from 'lucide-react'
+import { OnboardingSummary } from '@/components/onboarding/OnboardingSummary'
 import { CtaBar } from '@/components/CtaBar'
 import { ErrorLine } from '@/components/Feedback'
 import { Spinner } from '@/components/StatusScreen'
@@ -135,23 +136,17 @@ function TargetsCard({ uid, intake, coach }) {
   )
 }
 
-// Sem personal e sem treino: o próximo passo é o treino (montar no CTA, ou ver os exercícios antes).
-function NextStep({ exit }) {
+// Sem personal e sem treino: dá para montar a semana ou conhecer a biblioteca.
+function NextStep() {
   return (
-    <section aria-labelledby="proximo-passo" className="jf-surface rounded-3xl p-5">
-      <h2 id="proximo-passo" className="text-[15px] font-semibold">
-        Próximo passo: o seu treino
-      </h2>
-      <p className="mt-1 text-[14px] leading-snug text-muted-foreground">Monte a sua semana em poucos minutos, ou veja os exercícios antes.</p>
-      <div className="mt-4 grid gap-2">
-        <Button asChild variant="secondary" className="w-full">
-          <Link to="/treino/biblioteca" replace>
-            <Library />
-            Explorar a biblioteca
-          </Link>
+    <section aria-labelledby="proximo-passo" className="mt-6">
+      <h2 id="proximo-passo" className="text-lg font-semibold">Por onde quer começar?</h2>
+      <div className="mt-3 grid gap-2">
+        <Button asChild variant="secondary">
+          <Link to="/treino/novo" replace><Dumbbell />Montar meu treino</Link>
         </Button>
-        <Button variant="ghost" className="w-full" onClick={exit.go}>
-          {exit.label}
+        <Button asChild variant="ghost">
+          <Link to="/treino/biblioteca" replace><Library />Explorar a biblioteca</Link>
         </Button>
       </div>
     </section>
@@ -165,7 +160,7 @@ function syncLines({ savedStatus, weightStatus, intake }) {
   const lines = []
   if (savedStatus === 'queued') lines.push('Sem internet agora: a ficha ficou guardada no aparelho e sobe sozinha quando a rede voltar.')
   if (weightStatus === 'saved') lines.push(`Peso de hoje no gráfico: ${kg}.`)
-  if (weightStatus === 'queued') lines.push(`Peso de hoje guardado no aparelho (${kg}); sobe quando a internet voltar.`)
+  if (weightStatus === 'queued') lines.push(`Peso de hoje guardado no aparelho (${kg}). Ele aparece no gráfico quando a internet voltar.`)
   if (weightStatus === 'failed') lines.push('Sem conexão para pôr o peso no gráfico agora. Registre no Hoje quando puder.')
   return lines
 }
@@ -185,24 +180,29 @@ export function StartingPoint({ uid, intake, fresh, coach, needsTraining, weight
             </Link>
           </Button>
         )}
-        <header className={fresh ? 'jf-rise mb-6 mt-8' : 'mb-6 mt-3'}>
-          {fresh && (
-            <p className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-primary">
-              <CircleCheck className="size-5" strokeWidth={2.25} aria-hidden="true" />
-              Ficha pronta
-            </p>
-          )}
+        <header className={fresh ? 'jf-onboard-in mb-5 mt-8' : 'mb-6 mt-3'}>
           <h1 className="jf-display text-[2.75rem] leading-[0.95]">{fresh ? 'Seu ponto de partida' : 'Minha ficha'}</h1>
           <p className="mt-2 text-muted-foreground">
             {fresh
               ? coach
-                ? `${coach} vê a sua ficha antes de montar o seu programa. Toque numa linha para corrigir.`
-                : 'Fica no seu perfil. Toque numa linha para corrigir.'
+                ? `${coach} vê a sua ficha antes de montar o seu programa. Você pode editar as respostas no perfil.`
+                : 'Você pode editar suas respostas no perfil.'
               : `Atualizada em ${dayMonth(intake.updatedAtMs) || 'hoje'}. Toque numa linha para editar.`}
           </p>
         </header>
 
-        <IntakeRows intake={intake} editHref={(step) => `/ficha?editar=${step}`} />
+        {fresh ? (
+          <>
+            <OnboardingSummary intake={intake} />
+            {needsTraining && <NextStep />}
+            <details className="my-4">
+              <summary className="min-h-11 cursor-pointer py-3 font-medium">Ver e editar respostas</summary>
+              <IntakeRows intake={intake} editHref={(step) => `/ficha?editar=${step}`} />
+            </details>
+          </>
+        ) : (
+          <IntakeRows intake={intake} editHref={(step) => `/ficha?editar=${step}`} />
+        )}
         {lines.length > 0 && (
           <div role="status" className="mt-3 space-y-1 px-1 text-[14px] text-muted-foreground">
             {lines.map((text) => (
@@ -213,24 +213,14 @@ export function StartingPoint({ uid, intake, fresh, coach, needsTraining, weight
 
         <div className="mt-4 space-y-4">
           <TargetsCard uid={uid} intake={intake} coach={coach} />
-          {fresh && needsTraining && <NextStep exit={exit} />}
         </div>
       </main>
 
       {fresh && (
         <CtaBar>
-          {needsTraining ? (
-            <Button asChild size="lg" className="h-14 w-full rounded-2xl text-base">
-              <Link to="/treino/novo" replace>
-                <Dumbbell />
-                Montar meu treino
-              </Link>
-            </Button>
-          ) : (
-            <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={exit.go}>
-              {exit.label}
-            </Button>
-          )}
+          <Button size="lg" className="mx-auto flex h-14 w-full max-w-[520px] rounded-2xl text-base" onClick={exit.go}>
+            {exit.label} <ArrowRight />
+          </Button>
         </CtaBar>
       )}
     </div>

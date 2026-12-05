@@ -510,3 +510,41 @@
     }
   }
 }
+
+/* Primeira abertura: o mesmo ouro da marca, gravado sobre uma superfície escura. */
+@layer components {
+  .jf-entry {
+    grid-template-rows: 1fr auto;
+    padding-top: max(env(safe-area-inset-top), 1.75rem);
+    padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+  }
+
+  .jf-entry-cover,
+  .jf-onboard-panel {
+    background: linear-gradient(145deg, hsl(42 16% 15%), hsl(var(--card)) 68%);
+    box-shadow: var(--hairline), var(--elev-2);
+  }
+
+  .jf-entry-stamp {
+    width: 62%;
+    top: -12%;
+    right: -7%;
+    transform: rotate(-12deg);
+    color: hsl(43 13% 18%);
+    filter: drop-shadow(0 -1px 0 hsl(42 22% 32%)) drop-shadow(0 5px 2px hsl(0 0% 0% / 0.44));
+  }
+
+  @media (max-width: 767px) {
+    .jf-entry-cover { align-self: stretch; }
+  }
+
+  @media (min-width: 768px) {
+    .jf-entry { grid-template-rows: auto; align-content: center; }
+    .jf-entry-cover { min-height: 32rem; }
+    .jf-entry-stamp { width: 70%; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .jf-onboard-in { animation: jf-rise 260ms var(--ease-out) both; }
+  }
+}

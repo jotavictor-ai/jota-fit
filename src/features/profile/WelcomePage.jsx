@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, CircleAlert } from 'lucide-react'
+import { ArrowRight, CircleAlert, UserRound } from 'lucide-react'
+import { CtaBar } from '@/components/CtaBar'
 import { BrandMark } from '@/components/BrandMark'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
@@ -41,12 +42,15 @@ export function WelcomePage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col px-6 pb-8 pt-[max(env(safe-area-inset-top),3.5rem)] sm:justify-center">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-5 pb-28 pt-[max(env(safe-area-inset-top),1.5rem)]">
       <BrandMark />
-      <h1 className="jf-display mt-12 text-[2.75rem] leading-[0.95]">Como você quer ser chamado?</h1>
-      <p className="mt-3 text-muted-foreground">
-        {next.startsWith('/convite/') ? 'É o nome que o seu personal vai ver.' : 'É como o app vai te chamar.'}
-      </p>
+      <div className="jf-onboard-in mt-12">
+        <UserRound aria-hidden="true" className="mb-4 size-8 text-primary" strokeWidth={1.5} />
+        <h1 className="jf-display text-[2.75rem]">Como posso te chamar?</h1>
+        <p className="mt-3 text-muted-foreground">
+          {next.startsWith('/convite/') ? 'É o nome que seu personal vai ver.' : 'Pode ser seu primeiro nome ou apelido.'}
+        </p>
+      </div>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-3" noValidate>
         <label htmlFor="name" className="block text-sm font-medium text-secondary-foreground">
@@ -54,6 +58,7 @@ export function WelcomePage() {
         </label>
         <Input
           id="name"
+          placeholder="Seu nome"
           autoComplete="name"
           autoCapitalize="words"
           maxLength={80}
@@ -69,11 +74,13 @@ export function WelcomePage() {
             {error}
           </p>
         )}
-        <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending}>
-          {mutation.isPending ? <Spinner className="size-5 text-primary-foreground" /> : null}
-          Continuar
-          {!mutation.isPending && <ArrowRight />}
-        </Button>
+        <CtaBar>
+          <Button type="submit" size="lg" className="mx-auto flex w-full max-w-[520px]" disabled={mutation.isPending}>
+            {mutation.isPending ? <Spinner className="size-5 text-primary-foreground" /> : null}
+            Continuar
+            {!mutation.isPending && <ArrowRight />}
+          </Button>
+        </CtaBar>
       </form>
     </main>
   )
