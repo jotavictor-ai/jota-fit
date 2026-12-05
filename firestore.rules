@@ -671,29 +671,82 @@ service cloud.firestore {
       // que o app calcula. A regra não percorre o mapa: cada gravação muda uma skill só e diz qual em `lastSkill`;
       // é essa entrada que a regra confere. O dono grava (merge só na entrada) e nunca se valida: não cria nem troca
       // `validatedBy`, só o tira ao desfazer a conquista. O personal com vínculo ativo lê e só grava `validatedBy`
-      // (ele mesmo, o nome do perfil dele, a hora do servidor) numa skill já conquistada, ou tira a validação dele.
+      // (ele mesmo, nome do perfil e hora do servidor) na conquista ou na marca que aguarda técnica.
       match /skills/{docId} {
-        function isValidSkillBest(best) {
+        function validBands(bands) {
+          return bands is list && bands.size() >= 1 && bands.size() <= 3
+            && bands.hasOnly(['thin', 'medium', 'strong', 'xstrong']) && bands.toSet().size() == bands.size();
+        }
+
+        // Espelha os sete target.assist do catálogo. Tentativas de outra faixa cabem no histórico, mas
+        // nunca na melhor marca do degrau. "optional" é a transição feita na barra baixa ou com elástico.
+        function matchesSkillBand(id, best) {
+          let exact = {'hspu-straddle-elastico-grosso': 'strong', 'hspu-straddle-elastico-medio': 'medium', 'hspu-straddle-elastico-fino': 'thin'};
+          let anyBand = id in ['barra-explosiva-elastico', 'pike-elastico', 'nordica-elastico'];
+          return id == 'transicao-pendulo' || (id in exact ? best.get('assist', []) == [exact[id]] : ('assist' in best) == anyBand);
+        }
+
+        function validChecks(row, id) {
+          return id == 'muscle-up-limpo' && row.value >= 3 && row.get('unit', 'reps') == 'reps' && !('assist' in row)
+            && row.checked is list && row.checked.size() in [1, 2]
+            && row.checked.hasOnly([0, 1]) && row.checked.toSet().size() == row.checked.size();
+        }
+
+        function validAttempt(row, id) {
+          let note = row.get('note', '');
+          return row.keys().hasOnly(['value', 'sets', 'date', 'note', 'assist', 'checked'])
+            && row.value is int && row.value >= 1 && row.value <= 3600
+            && row.sets is int && row.sets >= 1 && row.sets <= 20 && isDateKey(row.date)
+            && note is string && note.size() <= 140
+            && (!('assist' in row) || validBands(row.assist)) && (!('checked' in row) || validChecks(row, id));
+        }
+
+        // Uma gravação do app registra ou corrige uma tentativa. A comparação por conteúdo também cobre
+        // exclusões, datas retroativas, registros repetidos e a rotação da janela de 20 tentativas.
+        function validAttempts(attempts, before, id) {
+          let added = attempts.removeAll(before);
+          return attempts is list && attempts.size() <= 20 && (added.size() == 0
+            || (added.hasOnly([added[0]]) && validAttempt(added[0], id)));
+        }
+
+        function isValidSkillBest(best, id) {
           return best == null
             || (best is map
               && best.keys().hasAll(['value', 'sets', 'unit', 'date'])
-              && best.keys().hasOnly(['value', 'sets', 'unit', 'date'])
+              && best.keys().hasOnly(['value', 'sets', 'unit', 'date', 'assist', 'checked'])
               && best.value is int && best.value >= 1 && best.value <= 3600
               && best.sets is int && best.sets >= 1 && best.sets <= 20
               && best.unit in ['s', 'reps']
-              && isDateKey(best.date));
+              && isDateKey(best.date) && matchesSkillBand(id, best)
+              && (!('assist' in best) || validBands(best.assist)) && (!('checked' in best) || validChecks(best, id)));
         }
 
-        function isValidSkillEntry(entry) {
+        function hasTechMark(entry, id) {
+          return id == 'muscle-up-limpo' && entry.best is map && entry.best.unit == 'reps'
+            && entry.best.value >= 3 && !('assist' in entry.best);
+        }
+
+        // Compara com a marca atual também quando a gravação do personal chega depois, da fila offline.
+        function confirmsTechMark(validation, best) {
+          let proof = validation.get('technique', {});
+          return proof is map && proof.diff(best).affectedKeys().hasOnly(['checked']) && proof.checked == [0, 1];
+        }
+
+        function isValidSkillEntry(entry, before, id) {
           return entry is map
             && entry.keys().hasAll(['status', 'best', 'attempts'])
             && entry.keys().hasOnly(['status', 'best', 'attempts', 'achievedAt', 'validatedBy'])
-            && entry.status in ['em_progresso', 'conquistada']
-            && isValidSkillBest(entry.best)
-            && entry.attempts is list && entry.attempts.size() <= 20
-            && (entry.status == 'conquistada') == ('achievedAt' in entry)
+            && entry.status in ['em_progresso', 'aguardando_tecnica', 'conquistada']
+            && isValidSkillBest(entry.best, id) && validAttempts(entry.attempts, before.get('attempts', []), id)
+            && (entry.status != 'em_progresso') == ('achievedAt' in entry)
             && (!('achievedAt' in entry) || isDateKey(entry.achievedAt))
-            && (!('validatedBy' in entry) || entry.status == 'conquistada');
+            && (entry.status != 'aguardando_tecnica' || (hasTechMark(entry, id) && entry.best.get('checked', []).size() < 2))
+            && (entry.status != 'conquistada' || before.get('status', '') == 'conquistada' || entry.best != null)
+            && (entry.status != 'conquistada' || id != 'muscle-up-limpo'
+              || (hasTechMark(entry, id) && entry.best.get('checked', []).hasAll([0, 1]))
+              || (before.get('status', '') == 'conquistada' && entry.best == before.best))
+            && (!('validatedBy' in entry) || (entry.status != 'em_progresso'
+              && (entry.status != 'aguardando_tecnica' || confirmsTechMark(entry.validatedBy, entry.best))));
         }
 
         function isValidSkillProgress(data) {
@@ -719,14 +772,15 @@ service cloud.firestore {
           let validationBefore = entryBefore == null ? null : entryBefore.get('validatedBy', null);
           return isOwner(uid)
             && after.skills.diff(before).affectedKeys().hasOnly([id])
-            && (entry == null || isValidSkillEntry(entry))
-            && (validation == validationBefore || (validation == null && (entry == null || entry.status != 'conquistada')));
+            && (entry == null || isValidSkillEntry(entry, entryBefore == null ? {} : entryBefore, id))
+            && (validation == validationBefore || (validation == null && (entry == null || entry.status == 'em_progresso')));
         }
 
-        function isNewValidation(validation) {
+        function isNewValidation(validation, entry) {
           return validation is map
             && validation.keys().hasAll(['uid', 'name', 'at'])
-            && validation.keys().hasOnly(['uid', 'name', 'at'])
+            && validation.keys().hasOnly(['uid', 'name', 'at', 'technique'])
+            && (entry.status == 'aguardando_tecnica' ? confirmsTechMark(validation, entry.best) : !('technique' in validation))
             && validation.uid == request.auth.uid
             && validation.at == request.time
             && validation.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name;
@@ -743,9 +797,9 @@ service cloud.firestore {
             && after.skills.diff(resource.data.skills).affectedKeys().hasOnly([id])
             && entryBefore != null
             && entry != null
-            && entryBefore.get('status', null) == 'conquistada'
+            && (entryBefore.status == 'conquistada' || (entryBefore.status == 'aguardando_tecnica' && hasTechMark(entryBefore, id)))
             && entry.diff(entryBefore).affectedKeys().hasOnly(['validatedBy'])
-            && (isNewValidation(entry.get('validatedBy', null))
+            && (isNewValidation(entry.get('validatedBy', null), entry)
               || (!('validatedBy' in entry) && entryBefore.get('validatedBy', {}).get('uid', null) == request.auth.uid));
         }
 

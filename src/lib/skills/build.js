@@ -2,6 +2,7 @@
 // lidas como objetos). Puro: roda no scripts/build-skills.mjs e nos testes, sem arquivo nem rede.
 // Cada problema vira uma frase em PT-BR com o arquivo e a skill: o João edita o YAML e roda de novo.
 import { MUSCLES } from '../catalog/muscles.js'
+import { ASSIST_BANDS } from '../training/assist.js'
 import { XP_BY_TIER } from './model.js'
 
 // Pictogramas desenhados no app (src/features/skills/Pictogram.jsx), um por trilha.
@@ -47,7 +48,10 @@ function checkTarget(skill, at, problems) {
     problems.push(`${at}: falta a meta (target: { sets, value })`)
     return
   }
-  for (const key of Object.keys(target)) if (!['sets', 'value', 'perSide'].includes(key)) problems.push(`${at}: meta com campo desconhecido "${key}"`)
+  for (const key of Object.keys(target)) if (!['sets', 'value', 'perSide', 'assist'].includes(key)) problems.push(`${at}: meta com campo desconhecido "${key}"`)
+  if ('assist' in target && !['any', 'optional', ...ASSIST_BANDS.map((band) => band.key)].includes(target.assist)) {
+    problems.push(`${at}: assist precisa ser uma faixa conhecida, any (com elástico) ou optional (com ou sem)`)
+  }
   if (!isInt(target.sets, 1, 10)) problems.push(`${at}: séries da meta de 1 a 10`)
   const max = skill.kind === 'hold' ? 600 : 100
   if (!isInt(target.value, 1, max)) problems.push(`${at}: valor da meta de 1 a ${max} (${skill.kind === 'hold' ? 'segundos' : 'repetições'})`)
@@ -187,7 +191,11 @@ export function buildSkillsCatalog(sources, exerciseIds) {
         tier: skill.tier,
         prereqs: skill.prereqs ?? [],
         kind: skill.kind,
-        target: { sets: skill.target?.sets, value: skill.target?.value, ...(skill.target?.perSide ? { perSide: true } : {}) },
+        target: {
+          sets: skill.target?.sets, value: skill.target?.value,
+          ...(skill.target?.perSide ? { perSide: true } : {}),
+          ...(skill.target?.assist ? { assist: skill.target.assist } : {}),
+        },
         criterion: skill.criterion,
         cues: skill.cues,
         commonErrors: skill.commonErrors,

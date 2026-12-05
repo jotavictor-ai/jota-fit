@@ -158,7 +158,7 @@ skills:
     prereqs: [pike-inclinada]
     source: joao
     kind: reps
-    target: { sets: 3, value: 8 }
+    target: { sets: 3, value: 8, assist: any }
     criterion: 3 × 8 com o elástico na barra ajudando a sustentar o quadril
     cues:
       - Prenda o elástico numa barra firme acima de você e passe a faixa pelo quadril.
@@ -348,7 +348,7 @@ skills:
     prereqs: [hspu-parede-barriga, parada-livre]
     source: joao
     kind: reps
-    target: { sets: 3, value: 3 }
+    target: { sets: 3, value: 3, assist: strong }
     criterion: 3 × 3 na amplitude do déficit com elástico grosso
     cues:
       - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.
@@ -372,7 +372,7 @@ skills:
     prereqs: [hspu-straddle-elastico-grosso]
     source: joao
     kind: reps
-    target: { sets: 3, value: 3 }
+    target: { sets: 3, value: 3, assist: medium }
     criterion: 3 × 3 na amplitude do déficit com elástico médio
     cues:
       - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.
@@ -396,7 +396,7 @@ skills:
     prereqs: [hspu-straddle-elastico-medio]
     source: joao
     kind: reps
-    target: { sets: 3, value: 3 }
+    target: { sets: 3, value: 3, assist: thin }
     criterion: 3 × 3 na amplitude do déficit com elástico fino
     cues:
       - Na estrutura do agachamento, marque o apoio das mãos no chão um pouco atrás da linha das duas barras verticais.

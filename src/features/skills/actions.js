@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { addAttempt, conquer, removeAttempt, sanitizeAttempt, sanitizeEntry, storedSummary, unconquer } from '@/lib/skills/model'
+import { useNavigate } from 'react-router'
+import { addAttempt, confirmTechnique, conquer, criterionMet, isAchieved, meetsCriterion, removeAttempt, sameAttempt, sanitizeEntry, storedSummary, unconquer } from '@/lib/skills/model'
 import { commitSkill, commitValidation } from '@/lib/skills/store'
 import { settleWrite } from '@/lib/writes'
 import { skillKeys, skillProgressQuery } from './queries'
@@ -31,11 +32,11 @@ export function useSkillActions(uid, { catalog, context }) {
         const next = transform(before)
         const skills = { ...progress.skills }
         // A validação do personal fica na tela enquanto a conquista continua (a gravação não toca nela).
-        if (next) skills[skill.id] = next.status === 'conquistada' && before?.validatedBy ? { ...next, validatedBy: before.validatedBy } : next
+        if (next) skills[skill.id] = next
         else delete skills[skill.id]
         const summary = storedSummary(catalog, { skills }, context)
         queryClient.setQueryData(key, { ...progress, skills, ...summary })
-        const clear = before?.status === 'conquistada' && next?.status !== 'conquistada' ? ['achievedAt', 'validatedBy'] : []
+        const clear = ['achievedAt', 'validatedBy'].filter((field) => before?.[field] && !next?.[field])
         // Num objeto: a promessa devolvida direto seria adotada e a fila esperaria o servidor (sem internet, o
         // próximo toque só apareceria quando a rede voltasse).
         return { commit: commitSkill(uid, skill.id, { entry: next ? sanitizeEntry(skill, next) : null, clear, summary }) }
@@ -48,9 +49,17 @@ export function useSkillActions(uid, { catalog, context }) {
     }
 
     return {
-      addAttempt: (skill, attempt) => change(skill, (entry) => addAttempt(skill, entry, sanitizeAttempt(skill, attempt))),
+      addAttempt: (skill, attempt, options) => change(skill, (entry) => addAttempt(skill, entry, attempt, options)),
+      confirmTechnique: (skill, candidate, checked, today) => change(skill, (entry) => {
+        const next = confirmTechnique(skill, entry, candidate, checked, today)
+        if (next === entry) throw new Error('A tentativa mudou. Confira a marca atual e tente de novo.')
+        return next
+      }),
       removeAttempt: (skill, index) => change(skill, (entry) => (entry ? removeAttempt(skill, entry, index) : null)),
-      conquer: (skill, date) => change(skill, (entry) => conquer(entry, date)),
+      conquer: (skill, date) => change(skill, (entry) => {
+        if (!criterionMet(skill, entry)) throw new Error('Registre uma tentativa que atinja o critério da skill.')
+        return isAchieved(entry) ? entry : conquer(entry, date)
+      }),
       unconquer: (skill) => change(skill, (entry) => (entry ? unconquer(entry) : null)),
     }
   }, [queryClient, uid, catalog, context])
@@ -59,10 +68,11 @@ export function useSkillActions(uid, { catalog, context }) {
 // Personal: validar (ou desfazer) a skill conquistada do aluno. Só o campo validatedBy muda.
 export function useValidationActions(alunoId, coach) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   return useMemo(() => {
     const key = skillKeys.progress(alunoId)
-    function set(skill, validated) {
-      const value = validated ? { uid: coach.uid, name: coach.name, at: Date.now() } : null
+    function set(skill, validated, technique) {
+      const value = validated ? { ...coach, at: Date.now(), ...(technique ? { technique } : {}) } : null
       queryClient.setQueryData(key, (old) => {
         if (!old?.skills?.[skill.id]) return old
         const entry = { ...old.skills[skill.id] }
@@ -70,13 +80,27 @@ export function useValidationActions(alunoId, coach) {
         else delete entry.validatedBy
         return { ...old, skills: { ...old.skills, [skill.id]: entry } }
       })
-      return settleWrite(commitValidation(alunoId, skill.id, validated ? coach : null), {
+      return settleWrite(commitValidation(alunoId, skill.id, validated ? coach : null, technique), {
         onLateError: () => queryClient.invalidateQueries({ queryKey: key }),
       }).catch((error) => {
         queryClient.invalidateQueries({ queryKey: key })
         throw error
       })
     }
-    return { validate: (skill) => set(skill, true), undo: (skill) => set(skill, false) }
-  }, [queryClient, alunoId, coach])
+    async function validate(skill, candidate, checked) {
+      const entry = queryClient.getQueryData(key)?.skills?.[skill.id]
+      if (candidate) {
+        if (entry?.status !== 'aguardando_tecnica' || !sameAttempt(entry.best, candidate) || !meetsCriterion(skill, { ...candidate, checked })) {
+          throw Object.assign(new Error('Confira a tentativa atual.'), { code: 'aborted' })
+        }
+        return set(skill, true, { ...candidate, checked: [...checked].sort((a, b) => a - b) })
+      }
+      if (entry?.status === 'aguardando_tecnica') {
+        navigate(`/skills/${skill.id}?aluno=${alunoId}`)
+        return
+      }
+      return set(skill, true)
+    }
+    return { validate, undo: (skill) => set(skill, false) }
+  }, [queryClient, alunoId, coach, navigate])
 }

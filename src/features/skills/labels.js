@@ -39,3 +39,11 @@ export function stateText({ skill, state, entry, view, coachName }) {
 export function trackColor(track, alpha = 1) {
   return `hsl(${track?.tone ?? '41 92% 58%'} / ${alpha})`
 }
+
+export const CONSEQUENCE_NOTICE = 'Muita gente destrava esta treinando outras.'
+
+export function attemptLabel(skill, attempt) {
+  if (!attempt) return ''
+  const value = formatAttempt(skill, attempt)
+  return attempt.assist?.length ? value : `${value} · sem elástico`
+}

@@ -19,8 +19,8 @@ import {
   attemptScore,
   criterionDetail,
   criterionMet,
+  criterionScore,
   entryScore,
-  formatAttempt,
   formatTarget,
   levelInfo,
   meetsCriterion,
@@ -29,15 +29,18 @@ import {
   unlocksOf,
 } from '@/lib/skills/model'
 import { formatDayMonth, localDateKey, shortDay } from '@/lib/training/dates'
+import { assistLabel } from '@/lib/training/assist'
 import { cn, firstName } from '@/lib/utils'
 import { useSkillActions, useValidationActions } from './actions'
 import { AddToProgramSheet } from './AddToProgramSheet'
 import { AttemptSheet } from './AttemptSheet'
 import { LevelUp } from './LevelUp'
-import { trackColor } from './labels'
+import { attemptLabel, CONSEQUENCE_NOTICE, trackColor } from './labels'
 import { Pictogram } from './Pictogram'
 import { useOwnSkills, useStudentSkills } from './queries'
 import { SkillNode } from './SkillNode'
+import { TechConfirmation } from './TechChecklist'
+import { TestAttemptMarks, TestTrainingSets } from './TestTrainingSets'
 import { Unbroken } from './Unbroken'
 
 const TABS = [
@@ -78,7 +81,7 @@ function Header({ skill, view }) {
 }
 
 // O critério em número grande, o que ele pede por escrito e onde a pessoa está.
-function Criterion({ skill, view, coachName, own }) {
+function Criterion({ skill, view, coachName, own, uid, onRegister, onTechnique }) {
   const state = view.states.get(skill.id)
   const entry = view.progress.skills[skill.id]
   const score = entryScore(skill, entry)
@@ -109,12 +112,14 @@ function Criterion({ skill, view, coachName, own }) {
         )}
       </>
     )
+  } else if (entry?.status === 'aguardando_tecnica' || (own && skill.techCheck && attemptScore(skill, entry?.best) === 1 && !met)) {
+    status = <TechConfirmation skill={skill} entry={entry} own={own} onConfirm={onTechnique} />
   } else if (state === 'bloqueada') {
     status = (
       <>
         <p className="flex items-center gap-2 font-semibold text-secondary-foreground">
           <Lock className="size-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          Antes, conquiste {missing.length === 1 ? 'esta' : 'estas'}:
+          {missing.length === 1 ? 'Etapa anterior na trilha' : 'Etapas anteriores na trilha'}
         </p>
         <ul className="mt-2.5 flex flex-wrap gap-2">
           {missing.map((item) => (
@@ -129,7 +134,6 @@ function Criterion({ skill, view, coachName, own }) {
             </li>
           ))}
         </ul>
-        {own && <p className="mt-3 text-[14px] text-muted-foreground">Se você já consegue, registre a tentativa mesmo assim.</p>}
       </>
     )
   } else if (entry) {
@@ -137,7 +141,7 @@ function Criterion({ skill, view, coachName, own }) {
       <>
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[15px] text-secondary-foreground">
-            Melhor: <span className="jf-num text-[17px] text-foreground">{formatAttempt(skill, entry.best)}</span>
+            {entry.best ? <>Melhor: <span className="jf-num text-[17px] text-foreground">{attemptLabel(skill, entry.best)}</span></> : 'Ainda sem marca para este critério.'}
             {entry.best?.date ? ` · ${formatDayMonth(entry.best.date)}` : ''}
           </p>
           <p className="jf-num shrink-0 text-[17px] text-primary">{Math.round(score * 100)}%</p>
@@ -161,7 +165,10 @@ function Criterion({ skill, view, coachName, own }) {
     <section aria-label="Critério" className="jf-surface rounded-3xl p-5">
       <p className="jf-num text-[3rem] leading-[0.9] text-foreground">{formatTarget(skill)}</p>
       {criterionDetail(skill) && <p className="mt-2 text-[17px] leading-snug text-secondary-foreground">{criterionDetail(skill)}</p>}
+      {skill.consequence && <p className="mt-2 text-[15px] text-muted-foreground">{CONSEQUENCE_NOTICE}</p>}
       <div className="mt-4 border-t border-border/70 pt-4">{status}</div>
+      <TestAttemptMarks skill={skill} entry={entry} />
+      <TestTrainingSets skill={skill} uid={uid} onRegister={onRegister} />
     </section>
   )
 }
@@ -302,7 +309,7 @@ function AttemptRow({ skill, attempt, today, onDelete }) {
       <div className="flex min-h-11 items-center gap-3">
         <span className="w-20 shrink-0 text-[14px] text-muted-foreground">{shortDay(attempt.date, today)}</span>
         <span className="min-w-0 flex-1">
-          <span className="jf-num text-[19px] leading-none text-foreground">{formatAttempt(skill, attempt)}</span>
+          <span className="jf-num text-[19px] leading-none text-foreground">{attemptLabel(skill, attempt)}</span>
           {meets && (
             <span className="ml-2 inline-flex items-center gap-1 align-[2px] text-[13px] font-semibold text-primary">
               <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
@@ -341,7 +348,7 @@ function History({ skill, view, today, own, onRegister, onDelete, onUndo }) {
         <p className="text-lg font-semibold">Nenhuma tentativa ainda</p>
         <p className="mt-1 text-muted-foreground">{own ? 'Cada tentativa fica aqui, com a data, para ver a evolução até o critério.' : 'As tentativas aparecem aqui quando forem registradas.'}</p>
         {own && (
-          <Button className="mt-5" onClick={onRegister}>
+          <Button className="mt-5" onClick={() => onRegister()}>
             <Plus />
             Registrar a primeira
           </Button>
@@ -352,23 +359,25 @@ function History({ skill, view, today, own, onRegister, onDelete, onUndo }) {
   }
   // Uma nota por dia (a melhor), para a evolução até o critério.
   const byDay = new Map()
-  for (const attempt of attempts) byDay.set(attempt.date, Math.max(byDay.get(attempt.date) ?? 0, attemptScore(skill, attempt)))
+  const band = assistLabel(entry.best?.assist)
+  const comparable = entry.best ? attempts.filter((attempt) => assistLabel(attempt.assist) === band) : []
+  for (const attempt of comparable) byDay.set(attempt.date, Math.max(byDay.get(attempt.date) ?? 0, criterionScore(skill, attempt)))
   const values = [...byDay.values()].map((value) => Math.round(value * 100))
   const ordered = attempts.map((attempt, index) => ({ attempt, index })).reverse()
   return (
     <div className="grid grid-cols-1 gap-3">
-      <section aria-label="Evolução até o critério" className="jf-surface flex items-end justify-between gap-3 rounded-3xl py-4 pl-5 pr-4">
+      {comparable.length > 0 && <section aria-label="Evolução até o critério" className="jf-surface flex items-end justify-between gap-3 rounded-3xl py-4 pl-5 pr-4">
         <div className="min-w-0">
           <p className="flex items-baseline gap-1.5">
             <span className="jf-num text-[2.75rem] leading-[0.85]">{Math.round(entryScore(skill, entry) * 100)}</span>
             <span className="text-lg text-muted-foreground">%</span>
           </p>
           <p className="mt-2 text-[13px] text-muted-foreground">
-            do critério · {attempts.length} {attempts.length === 1 ? 'tentativa' : 'tentativas'}
+            do critério · {comparable.length} {comparable.length === 1 ? 'tentativa' : 'tentativas'} {band ? `com elástico ${band}` : 'sem elástico'}
           </p>
         </div>
         <Sparkline values={values} width={120} height={44} label={`Evolução das últimas ${values.length} datas, em % do critério`} />
-      </section>
+      </section>}
       <ul aria-label="Tentativas" className="jf-surface divide-y divide-border/70 rounded-3xl">
         {ordered.map(({ attempt, index }) => (
           <AttemptRow key={`${attempt.date}-${index}`} skill={skill} attempt={attempt} today={today} onDelete={own ? () => onDelete(index) : null} />
@@ -439,13 +448,13 @@ function NotFound({ back }) {
   )
 }
 
-function SkillBody({ skill, view, own, coachName, today, onRegister, onAdd, onDelete, onUndo, linkFor }) {
+function SkillBody({ skill, view, own, coachName, today, uid, onTechnique, onRegister, onAdd, onDelete, onUndo, linkFor }) {
   const [params, setParams] = useSearchParams()
   const tab = TABS.some((item) => item.id === params.get('aba')) ? params.get('aba') : 'como'
   return (
     <>
       <Header skill={skill} view={view} />
-      <Criterion skill={skill} view={view} coachName={coachName} own={own} />
+      <Criterion skill={skill} view={view} coachName={coachName} own={own} uid={uid} onRegister={onRegister} onTechnique={onTechnique} />
       <PillTabs
         tabs={TABS}
         value={tab}
@@ -507,6 +516,7 @@ function OwnSkillPage({ skillId }) {
   const state = view.states.get(skill.id)
   const entry = view.progress.skills[skill.id]
   const done = state === 'conquistada' || state === 'aguardando'
+  const testNow = !done && missingPrereqs(view.catalog, skill, view.progress).length > 0
   const met = !done && criterionMet(skill, entry)
   const coachName = view.context.coachName
   const last = entry?.attempts?.at(-1) ?? null
@@ -514,29 +524,30 @@ function OwnSkillPage({ skillId }) {
   const report = (promise) =>
     promise.then(
       (result) => setStatus(result === 'queued' ? { text: SAVED_TEXT.queued } : null),
-      (error) => setStatus({ text: errorMessage(error), tone: 'error' }),
-    )
-
-  function saveAttempt(attempt) {
-    setSheet(false)
-    setStatus(null)
-    report(actions.addAttempt(skill, attempt))
-  }
-
-  function markConquered() {
-    const unlocks = unlocksOf(view.catalog, skill.id, view.progress)
-    const pending = needsValidation({ status: 'conquistada', achievedAt: today }, view.context.coachSince)
-    const before = levelInfo(view.summary.xp)
-    setCelebration({ skill, unlocks, pending, before, after: levelInfo(view.summary.xp + (pending ? 0 : skill.xp)) })
-    setStatus(null)
-    // A tela de passar de fase abre na hora (a gravação é otimista); recusa do servidor fecha e diz o motivo.
-    actions.conquer(skill, today).then(
-      (result) => setStatus(result === 'queued' ? { text: SAVED_TEXT.queued } : null),
       (error) => {
         setCelebration(null)
         setStatus({ text: errorMessage(error), tone: 'error' })
       },
     )
+
+  function saveAttempt(attempt) {
+    setSheet(false)
+    setStatus(null)
+    if (!done && (testNow || skill.techCheck) && meetsCriterion(skill, attempt)) celebrate()
+    report(actions.addAttempt(skill, attempt, { testNow, today }))
+  }
+
+  function celebrate() {
+    const unlocks = unlocksOf(view.catalog, skill.id, view.progress)
+    const pending = needsValidation({ status: 'conquistada', achievedAt: today }, view.context.coachSince)
+    const before = levelInfo(view.summary.xp)
+    setCelebration({ skill, unlocks, pending, before, after: levelInfo(view.summary.xp + (pending ? 0 : skill.xp)) })
+  }
+
+  function markConquered() {
+    celebrate()
+    setStatus(null)
+    report(actions.conquer(skill, today))
   }
 
   return (
@@ -548,7 +559,12 @@ function OwnSkillPage({ skillId }) {
         own
         coachName={coachName}
         today={today}
-        onRegister={() => setSheet(true)}
+        uid={own.uid}
+        onRegister={(attempt) => setSheet(attempt ?? true)}
+        onTechnique={(candidate, checked) => {
+          if (meetsCriterion(skill, { ...candidate, checked })) celebrate()
+          return report(actions.confirmTechnique(skill, candidate, checked, today))
+        }}
         onAdd={setAdding}
         onDelete={(index) => {
           setStatus(null)
@@ -580,12 +596,12 @@ function OwnSkillPage({ skillId }) {
         ) : (
           <Button size="lg" variant={done ? 'secondary' : 'default'} className="h-14 w-full text-base" onClick={() => setSheet(true)}>
             <Plus />
-            Registrar tentativa
+            {testNow ? 'Já consigo? Testar agora' : 'Registrar tentativa'}
           </Button>
         )}
       </CtaBar>
 
-      <AttemptSheet open={sheet} skill={skill} last={last} today={today} onClose={() => setSheet(false)} onSave={saveAttempt} />
+      <AttemptSheet open={Boolean(sheet)} initial={typeof sheet === 'object' ? sheet : null} testNow={testNow} done={done} skill={skill} last={last} today={today} onClose={() => setSheet(false)} onSave={saveAttempt} />
       <AddToProgramSheet exercise={adding} from={`/skills/${skill.id}`} onClose={() => setAdding(null)} />
       {celebration && (
         <LevelUp
@@ -647,13 +663,15 @@ function CoachSkillPage({ skillId, alunoId }) {
   const mine = entry?.validatedBy?.uid === user.uid
   const run = (promise) => {
     setError(null)
-    promise.catch((err) => setError(errorMessage(err)))
+    return promise.catch((err) => setError(errorMessage(err)))
   }
 
   return (
     <>
       <BackLink to={back.to}>{back.label}</BackLink>
-      <SkillBody skill={skill} view={view} own={false} coachName={null} today={today} linkFor={(item) => `/skills/${item.id}?aluno=${alunoId}`} />
+      <SkillBody skill={skill} view={view} own={false} coachName={null} today={today} uid={alunoId} linkFor={(item) => `/skills/${item.id}?aluno=${alunoId}`}
+        onTechnique={(candidate, checked) => run(validation.validate(skill, candidate, checked))} />
+      {entry?.status === 'aguardando_tecnica' && !mine && error && <ErrorLine>{error}</ErrorLine>}
       {(state === 'aguardando' || (state === 'conquistada' && mine)) && (
         <CtaBar>
           {error && <ErrorLine>{error}</ErrorLine>}
