@@ -69,6 +69,11 @@ service cloud.firestore {
       return totals is map
         && totals.keys().hasAll(['kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG'])
         && totals.keys().hasOnly(['kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG'])
+        && isMacroValues(totals, min);
+    }
+
+    function isMacroValues(totals, min) {
+      return totals is map
         && inRange(totals.kcal, min, 100000)
         && inRange(totals.proteinG, min, 10000)
         && inRange(totals.carbsG, min, 10000)
@@ -141,7 +146,8 @@ service cloud.firestore {
         function isValidProgram(data) {
           let goal = data.get('goal', null);
           return data.keys().hasAll(['name', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt'])
-            && data.keys().hasOnly(['name', 'goal', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['name', 'goal', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt', 'schemaVersion'])
+            && (!('schemaVersion' in data) || data.schemaVersion == 2)
             && isValidName(data.name, 1)
             && (goal == null || (goal is string && goal.size() <= 80))
             && data.active is bool
@@ -151,6 +157,16 @@ service cloud.firestore {
             && data.days.size() <= 14
             && isValidVideoUrls(data.videoUrls)
             && data.updatedAt == request.time;
+        }
+
+        function isValidProgramV2(data) {
+          return data.get('schemaVersion', null) == 2
+            && isValidProgram(data)
+            && (data.days.size() == 0 || (resource != null && data.days == resource.data.get('days', [])));
+        }
+
+        function validProgramWrite(data) {
+          return data.get('schemaVersion', null) == 2 ? isValidProgramV2(data) : isValidProgram(data);
         }
 
         function isCreator() {
@@ -171,18 +187,101 @@ service cloud.firestore {
 
         allow create: if (isOwner(uid) || isActiveCoachOf(uid))
           && !isMigrationId(programId)
-          && isValidProgram(request.resource.data)
+          && validProgramWrite(request.resource.data)
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
 
         allow update: if isArchivingOrphan()
           || ((isActiveCoachOf(uid) || (isOwner(uid) && isCreator()))
-            && isValidProgram(request.resource.data)
+            && validProgramWrite(request.resource.data)
             && request.resource.data.createdBy == resource.data.createdBy
             && request.resource.data.createdByName == resource.data.createdByName
             && request.resource.data.createdAt == resource.data.createdAt);
 
         allow delete: if isActiveCoachOf(uid) || (isOwner(uid) && isCreator());
+
+        function validDayId(dayId) {
+          return dayId.matches('^(0[0-9]|1[0-3])$');
+        }
+
+        function validItemId(itemId) {
+          return itemId.matches('^(0[0-9]|[12][0-9])$');
+        }
+
+        function validSnapshot(ex) {
+          return ex is map
+            && ex.keys().hasAll(['name', 'group', 'primary', 'secondary', 'view', 'focus', 'equipment', 'tracking'])
+            && ex.keys().hasOnly(['name', 'group', 'primary', 'secondary', 'view', 'focus', 'equipment', 'tracking', 'custom', 'steps'])
+            && isValidName(ex.name, 1)
+            && ex.group is string && ex.group.size() <= 40
+            && ex.primary is list && ex.primary.size() <= 20
+            && ex.secondary is list && ex.secondary.size() <= 20
+            && ex.view is string && ex.view.size() <= 40
+            && ex.focus is string && ex.focus.size() <= 40
+            && ex.equipment is string && ex.equipment.size() <= 80
+            && ex.tracking in ['weight_reps', 'reps', 'duration', 'distance']
+            && (!('custom' in ex) || ex.custom == true)
+            && (!('steps' in ex) || (ex.steps is list && ex.steps.size() <= 20));
+        }
+
+        match /days/{dayId} {
+          function validDay(data) {
+            return data.keys().hasAll(['id', 'name', 'focus', 'items', 'schemaVersion'])
+              && data.keys().hasOnly(['id', 'name', 'focus', 'items', 'schemaVersion', 'split', 'ladderTrack'])
+              && validDayId(dayId) && data.schemaVersion == 2
+              && data.id is string && data.id.size() > 0 && data.id.size() <= 64
+              && data.name is string && data.name.size() > 0 && data.name.size() <= 40
+              && data.focus is string && data.focus.size() <= 60
+              && data.items is list
+              && (data.items.size() == 0 || (resource != null && data.items == resource.data.get('items', [])))
+              && (!('split' in data) || data.split in ['push', 'pull', 'legs'])
+              && (!('ladderTrack' in data) || (data.ladderTrack is string && data.ladderTrack.size() <= 32));
+          }
+
+          function programIsV2() {
+            return getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.schemaVersion == 2;
+          }
+
+          allow read: if isOwner(uid) || isActiveCoachOf(uid);
+          allow create, update: if (isActiveCoachOf(uid) || (isOwner(uid) &&
+            getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid))
+            && programIsV2() && validDay(request.resource.data);
+          allow delete: if isActiveCoachOf(uid) || (isOwner(uid) &&
+            getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid);
+
+          match /items/{itemId} {
+            function validItem(data) {
+              return validItemId(itemId)
+                && data.keys().hasAll(['id', 'exerciseId', 'ex', 'sets', 'restSec'])
+                && data.keys().hasOnly(['id', 'exerciseId', 'ex', 'sets', 'repMin', 'repMax', 'loadKg', 'durationSec', 'distanceM', 'restSec', 'groupId', 'note', 'videoUrl'])
+                && data.id is string && data.id.size() > 0 && data.id.size() <= 64
+                && data.exerciseId is string && data.exerciseId.size() > 0 && data.exerciseId.size() <= 100
+                && validSnapshot(data.ex)
+                && inRange(data.sets, 1, 20) && inRange(data.restSec, 0, 600)
+                && (!('repMin' in data) || inRange(data.repMin, 1, 100))
+                && (!('repMax' in data) || inRange(data.repMax, 1, 100))
+                && (!('loadKg' in data) || inRange(data.loadKg, 0, 999))
+                && (!('durationSec' in data) || inRange(data.durationSec, 5, 10800))
+                && (!('distanceM' in data) || inRange(data.distanceM, 10, 100000))
+                && (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 64))
+                && (!('note' in data) || (data.note is string && data.note.size() <= 140))
+                && (!('videoUrl' in data) || (data.videoUrl is string
+                  && isValidVideoUrls([data.videoUrl])
+                  && data.videoUrl in getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.videoUrls));
+            }
+
+            function dayIsV2() {
+              return getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)/days/$(dayId)).data.schemaVersion == 2;
+            }
+
+            allow read: if isOwner(uid) || isActiveCoachOf(uid);
+            allow create, update: if (isActiveCoachOf(uid) || (isOwner(uid) &&
+              getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid))
+              && dayIsV2() && validItem(request.resource.data);
+            allow delete: if isActiveCoachOf(uid) || (isOwner(uid) &&
+              getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid);
+          }
+        }
       }
 
       // ---------- users/{uid}/exercises/{exerciseId} ----------
@@ -252,7 +351,8 @@ service cloud.firestore {
           let note = data.get('note', null);
           let previous = data.get('previous', null);
           return data.keys().hasAll(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'date', 'retro', 'exercises', 'totals', 'prs', 'muscles', 'createdAt', 'updatedAt'])
-            && data.keys().hasOnly(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'finishedAt', 'durationSec', 'date', 'retro', 'note', 'exercises', 'totals', 'prs', 'muscles', 'previous', 'activeLock', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'finishedAt', 'durationSec', 'date', 'retro', 'note', 'exercises', 'totals', 'prs', 'muscles', 'previous', 'activeLock', 'createdAt', 'updatedAt', 'schemaVersion'])
+            && (!('schemaVersion' in data) || data.schemaVersion == 2)
             && data.programId is string && data.programId.size() > 0 && data.programId.size() <= 64
             && isValidName(data.programName, 1)
             && data.dayId is string && data.dayId.size() > 0 && data.dayId.size() <= 64
@@ -272,6 +372,13 @@ service cloud.firestore {
             && data.muscles is list && data.muscles.size() <= 20
             && (previous == null || previous is map)
             && data.updatedAt == request.time;
+        }
+
+        function validSessionWrite(data) {
+          return isValidSession(data)
+            && (data.get('schemaVersion', null) != 2
+              || data.exercises.size() == 0
+              || (resource != null && data.exercises == resource.data.get('exercises', [])));
         }
 
         // Programa, dia, data e começo ficam como nasceram (editar mexe só nas séries).
@@ -297,14 +404,14 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create: if isOwner(uid)
           && !isMigrationId(sessionId)
-          && isValidSession(request.resource.data)
+          && validSessionWrite(request.resource.data)
           && request.resource.data.status == 'active'
           && request.resource.data.get('activeLock', false) == true
           && !exists(activeLockPath())
           && getAfter(activeLockPath()).data.sessionId == sessionId
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid)
-          && isValidSession(request.resource.data)
+          && validSessionWrite(request.resource.data)
           && keepsOrigin()
           && isValidTransition()
           && (!resource.data.get('activeLock', false) || resource.data.status != 'active'
@@ -314,6 +421,84 @@ service cloud.firestore {
         allow delete: if isOwner(uid)
           && (resource.data.status != 'active' || !resource.data.get('activeLock', false)
             || !existsAfter(activeLockPath()));
+
+        match /exercises/{itemId} {
+          function validExerciseId() {
+            return itemId.matches('^(0[0-9]|[1-3][0-9])$');
+          }
+
+          function validTarget(target) {
+            return target is map
+              && target.keys().hasAll(['sets', 'restSec'])
+              && target.keys().hasOnly(['sets', 'repMin', 'repMax', 'loadKg', 'durationSec', 'distanceM', 'restSec'])
+              && inRange(target.sets, 1, 20) && inRange(target.restSec, 0, 600)
+              && (!('repMin' in target) || inRange(target.repMin, 1, 100))
+              && (!('repMax' in target) || inRange(target.repMax, 1, 100))
+              && (!('loadKg' in target) || inRange(target.loadKg, 0, 999))
+              && (!('durationSec' in target) || inRange(target.durationSec, 5, 10800))
+              && (!('distanceM' in target) || inRange(target.distanceM, 10, 100000));
+          }
+
+          function validExercise(data) {
+            return validExerciseId()
+              && data.keys().hasAll(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion'])
+              && data.keys().hasOnly(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion', 'groupId', 'skipped', 'swappedFrom'])
+              && data.schemaVersion == 2
+              && data.itemId is string && data.itemId.size() > 0 && data.itemId.size() <= 64
+              && data.exerciseId is string && data.exerciseId.size() > 0 && data.exerciseId.size() <= 100
+              && data.ex is map
+              && data.ex.keys().hasAll(['name', 'group', 'primary', 'secondary', 'view', 'focus', 'equipment', 'tracking'])
+              && data.ex.keys().hasOnly(['name', 'group', 'primary', 'secondary', 'view', 'focus', 'equipment', 'tracking', 'custom'])
+              && isValidName(data.ex.name, 1)
+              && data.ex.group is string && data.ex.group.size() <= 40
+              && data.ex.primary is list && data.ex.primary.size() <= 20
+              && data.ex.secondary is list && data.ex.secondary.size() <= 20
+              && data.ex.view is string && data.ex.view.size() <= 40
+              && data.ex.focus is string && data.ex.focus.size() <= 40
+              && data.ex.equipment is string && data.ex.equipment.size() <= 80
+              && data.ex.tracking in ['weight_reps', 'reps', 'duration', 'distance']
+              && (!('custom' in data.ex) || data.ex.custom == true)
+              && validTarget(data.target)
+              && data.sets is list
+              && (data.sets.size() == 0 || (resource != null && data.sets == resource.data.get('sets', [])))
+              && (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 64))
+              && (!('skipped' in data) || data.skipped == true)
+              && (!('swappedFrom' in data) || (data.swappedFrom is string && data.swappedFrom.size() <= 100));
+          }
+
+          function sessionIsV2() {
+            return getAfter(sessionPath(sessionId)).data.schemaVersion == 2;
+          }
+
+          allow read: if isOwner(uid) || isActiveCoachOf(uid);
+          allow create, update: if isOwner(uid) && sessionIsV2() && validExercise(request.resource.data);
+          allow delete: if isOwner(uid);
+
+          match /sets/{setId} {
+            function validSet(data) {
+              return setId.matches('^(0[0-9]|1[0-9])$')
+                && data.keys().hasAll(['type', 'done'])
+                && data.keys().hasOnly(['type', 'done', 'weightKg', 'reps', 'durationSec', 'distanceM', 'assist', 'height', 'doneAt', 'pr'])
+                && data.type in ['work', 'warmup', 'drop', 'failure']
+                && data.done is bool
+                && (!('weightKg' in data) || inRange(data.weightKg, 0, 999))
+                && (!('reps' in data) || inRange(data.reps, 0, 999))
+                && (!('durationSec' in data) || inRange(data.durationSec, 0, 36000))
+                && (!('distanceM' in data) || inRange(data.distanceM, 0, 200000))
+                && (!('assist' in data) || (data.assist is list && data.assist.size() <= 3
+                  && data.assist.join('|').matches('^((thin|medium|strong|xstrong)(\\|(thin|medium|strong|xstrong)){0,2})?$')))
+                && (!('height' in data) || data.height in ['chest', 'navel', 'waist', 'transition'])
+                && (!('doneAt' in data) || inRange(data.doneAt, 0, 9999999999999))
+                && (!('pr' in data) || (data.pr is list && data.pr.size() <= 10));
+            }
+
+            allow read: if isOwner(uid) || isActiveCoachOf(uid);
+            allow create, update: if isOwner(uid)
+              && getAfter(/databases/$(database)/documents/users/$(uid)/sessions/$(sessionId)/exercises/$(itemId)).data.schemaVersion == 2
+              && validSet(request.resource.data);
+            allow delete: if isOwner(uid);
+          }
+        }
       }
 
       // ---------- users/{uid}/exerciseStats/{exerciseId} ----------
@@ -465,7 +650,8 @@ service cloud.firestore {
         function isValidFoodDay(data) {
           let goal = data.get('goalSnapshot', null);
           return data.keys().hasAll(['date', 'items', 'waterMl', 'totals', 'updatedAt'])
-            && data.keys().hasOnly(['date', 'items', 'waterMl', 'totals', 'goalSnapshot', 'updatedAt'])
+            && data.keys().hasOnly(['date', 'items', 'waterMl', 'totals', 'goalSnapshot', 'updatedAt', 'schemaVersion'])
+            && (!('schemaVersion' in data) || data.schemaVersion == 2)
             && isDateKey(dayId)
             && data.date == dayId
             && data.items is list && data.items.size() <= 120
@@ -475,9 +661,55 @@ service cloud.firestore {
             && data.updatedAt == request.time;
         }
 
+        function validFoodDayWrite(data) {
+          return isValidFoodDay(data)
+            && (data.get('schemaVersion', null) != 2
+              || data.items.size() == 0
+              || (resource != null && data.items == resource.data.get('items', [])));
+        }
+
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
-        allow create, update: if isOwner(uid) && isValidFoodDay(request.resource.data);
+        allow create, update: if isOwner(uid) && validFoodDayWrite(request.resource.data);
         allow delete: if isOwner(uid);
+
+        match /items/{itemId} {
+          function validQty(qty) {
+            return qty is map && qty.keys().hasAll(['servings'])
+              && qty.keys().hasOnly(['servings', 'grams'])
+              && inRange(qty.servings, 0.001, 1000)
+              && (!('grams' in qty) || inRange(qty.grams, 0.001, 100000));
+          }
+
+          function validPer(per) {
+            return per is map
+              && per.keys().hasAll(['label', 'grams', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG'])
+              && per.keys().hasOnly(['label', 'grams', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG'])
+              && per.label is string && per.label.size() <= 40
+              && (per.grams == null || inRange(per.grams, 0.001, 100000))
+              && isMacroValues(per, 0);
+          }
+
+          function validFoodItem(data) {
+            return itemId.matches('^(0[0-9][0-9]|1[0-1][0-9])$')
+              && data.keys().hasAll(['id', 'slot', 'foodId', 'name', 'brand', 'qty', 'per', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'source', 'createdAt'])
+              && data.keys().hasOnly(['id', 'slot', 'foodId', 'name', 'brand', 'qty', 'per', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'source', 'createdAt'])
+              && data.id is string && data.id.size() > 0 && data.id.size() <= 64
+              && isMealSlot(data.slot)
+              && (data.foodId == null || (data.foodId is string && data.foodId.size() <= 100))
+              && isValidName(data.name, 1)
+              && (data.brand == null || (data.brand is string && data.brand.size() <= 60))
+              && validQty(data.qty) && validPer(data.per)
+              && isMacroValues(data, 0)
+              && data.source in ['catalogo', 'proprio', 'off', 'texto', 'refeicao', 'praxis']
+              && inRange(data.createdAt, 0, 9999999999999);
+          }
+
+          allow read: if isOwner(uid) || isActiveCoachOf(uid);
+          allow create, update: if isOwner(uid)
+            && getAfter(/databases/$(database)/documents/users/$(uid)/foodDays/$(dayId)).data.schemaVersion == 2
+            && validFoodItem(request.resource.data);
+          allow delete: if isOwner(uid);
+        }
       }
 
       // ---------- users/{uid}/foods/{foodId} ----------
