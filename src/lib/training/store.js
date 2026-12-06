@@ -235,12 +235,11 @@ export async function getRecalcContext(uid, removed) {
 export function createSessionDoc(uid, id, session) {
   if (session.status === 'active') knownEmptyState(uid).write(false)
   const writes = splitSession(sessionRef(uid, id).path, { ...sessionDoc(session), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+  const childrenCommit = commitV2Writes(writes.slice(1))
   const batch = writeBatch(db)
   batch.set(sessionRef(uid, id), writes[0].data)
   batch.set(activeLockRef(uid), { sessionId: id })
-  for (const write of writes.slice(1, 399)) batch.set(doc(sessionRef(uid, id), ...write.path.split('/').slice(4)), write.data)
-  const pending = writes.slice(399)
-  return batch.commit().then(() => commitV2Writes(pending))
+  return Promise.all([childrenCommit, batch.commit()])
 }
 
 // Progresso da sessão em andamento (cada série marcada).

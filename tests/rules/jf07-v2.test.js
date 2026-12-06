@@ -54,6 +54,24 @@ test('v2 aceita sessão, exercício e série em lote com trava', async () => {
   await assertSucceeds(batch.commit())
 })
 
+test('v2 aceita filhos da sessão antes do pai e recusa órfãos de outra conta', async () => {
+  const db = aluno(env, ANA)
+  const other = aluno(env, BETO)
+  const exercise = sessionExercise()
+  const child = path(db, 'sessions', 'queued', 'exercises', '00')
+  const set = path(db, 'sessions', 'queued', 'exercises', '00', 'sets', '00')
+  await assertFails(setDoc(doc(other, child.path), { ...exercise, sets: [], schemaVersion: 2, setCount: 1 }))
+  await assertFails(setDoc(child, { ...exercise, sets: [], schemaVersion: 2, setCount: -1 }))
+  await assertFails(setDoc(set, { type: 'work', done: false, reps: -1 }))
+  await assertSucceeds(setDoc(child, { ...exercise, sets: [], schemaVersion: 2, setCount: 1 }))
+  await assertSucceeds(setDoc(set, exercise.sets[0]))
+  const final = writeBatch(db)
+  final.set(path(db, 'sessions', 'queued'), newSession({ exercises: [], exerciseCount: 1, schemaVersion: 2, activeLock: true }))
+  final.set(path(db, 'sessionLocks', 'active'), { sessionId: 'queued' })
+  await assertSucceeds(final.commit())
+  expect((await getDoc(path(db, 'sessions', 'queued'))).data().status).toBe('active')
+})
+
 test('v2 aceita dia alimentar e item no mesmo lote', async () => {
   const db = aluno(env, ANA)
   const batch = writeBatch(db)

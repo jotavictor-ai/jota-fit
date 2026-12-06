@@ -120,8 +120,24 @@ async function actualChildren() {
 
 async function verify() {
   const expected = new Set(plan.children.map((item) => item.path))
+  const backedUpParents = new Set(plan.parents.map((item) => item.path))
   const actual = await actualChildren()
-  const orphans = actual.filter((item) => !expected.has(item.ref.path))
+  const parentIsV2 = new Map()
+  async function hasV2Parent(path) {
+    if (!parentIsV2.has(path)) {
+      const snap = await db.doc(path).get()
+      parentIsV2.set(path, snap.exists && snap.data().schemaVersion === 2)
+    }
+    return parentIsV2.get(path)
+  }
+  const orphans = []
+  for (const item of actual) {
+    if (expected.has(item.ref.path)) continue
+    const parts = item.ref.path.split('/')
+    const parent = parts.slice(0, 4).join('/')
+    if (backedUpParents.has(parent) || !await hasV2Parent(parent)
+      || (parts.length === 8 && !await hasV2Parent(parts.slice(0, 6).join('/')))) orphans.push(item)
+  }
   for (let offset = 0; offset < orphans.length; offset += 400) {
     const batch = db.batch()
     for (const item of orphans.slice(offset, offset + 400)) batch.delete(item.ref)

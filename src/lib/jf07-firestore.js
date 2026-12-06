@@ -40,7 +40,8 @@ export async function readFoodDayV2(path, data, { serverOnly = false } = {}) {
   return joinFoodDay(data, path, await children(`${path}/items`, serverOnly))
 }
 
-export async function commitV2Writes(writes, { updateParent = false } = {}) {
+export function commitV2Writes(writes, { updateParent = false } = {}) {
+  const commits = []
   for (const [chunkIndex, chunk] of chunksOf(writes).entries()) {
     const batch = writeBatch(db)
     for (const [index, write] of chunk.entries()) {
@@ -48,6 +49,7 @@ export async function commitV2Writes(writes, { updateParent = false } = {}) {
       if (chunkIndex === 0 && index === 0 && updateParent) batch.update(ref, write.data)
       else batch.set(ref, write.data)
     }
-    await batch.commit()
+    commits.push(batch.commit())
   }
+  return Promise.all(commits)
 }

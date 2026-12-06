@@ -480,12 +480,8 @@ service cloud.firestore {
               && (!('swappedFrom' in data) || (data.swappedFrom is string && data.swappedFrom.size() <= 100));
           }
 
-          function sessionIsV2() {
-            return getAfter(sessionPath(sessionId)).data.schemaVersion == 2;
-          }
-
           allow read: if isOwner(uid) || isActiveCoachOf(uid);
-          allow create, update: if isOwner(uid) && sessionIsV2() && validExercise(request.resource.data);
+          allow create, update: if isOwner(uid) && validExercise(request.resource.data);
           allow delete: if isOwner(uid);
 
           match /sets/{setId} {
@@ -507,9 +503,7 @@ service cloud.firestore {
             }
 
             allow read: if isOwner(uid) || isActiveCoachOf(uid);
-            allow create, update: if isOwner(uid)
-              && getAfter(/databases/$(database)/documents/users/$(uid)/sessions/$(sessionId)/exercises/$(itemId)).data.schemaVersion == 2
-              && validSet(request.resource.data);
+            allow create, update: if isOwner(uid) && validSet(request.resource.data);
             allow delete: if isOwner(uid);
           }
         }

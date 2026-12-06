@@ -37,6 +37,18 @@ test('verify remove filho órfão sem alterar os documentos esperados', async ()
   expect((await db.doc(`${program}/days/00/items/99`).get()).exists).toBe(false)
 }, 120000)
 
+test('verify limpa filhos de pai ausente e preserva filhos v2 criados após o backup', async () => {
+  const orphan = db.doc(`users/${owner}/sessions/sem-pai/exercises/00`)
+  const current = db.doc(`users/${owner}/sessions/novo`)
+  const child = current.collection('exercises').doc('00')
+  await orphan.set({ id: 'orphan' })
+  await current.set({ schemaVersion: 2 })
+  await child.set({ id: 'legitimo' })
+  expect(run('verify')).toContain('1 órfão removido')
+  expect((await orphan.get()).exists).toBe(false)
+  expect((await child.get()).exists).toBe(true)
+}, 120000)
+
 test('verify recusa filho esperado adulterado', async () => {
   const ref = db.doc(`${program}/days/00/items/00`)
   await ref.update({ sets: 999 })

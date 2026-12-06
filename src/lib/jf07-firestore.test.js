@@ -25,3 +25,15 @@ test('gravador nunca envia lote com mais de 400 operações', async () => {
   await commitV2Writes(writes)
   expect(sizes).toEqual([400, 1])
 })
+
+test('gravador enfileira todos os lotes sem esperar confirmação do primeiro', () => {
+  const sent = []
+  const writes = Array.from({ length: 401 }, (_, index) => ({ path: `users/ana/sessions/s1/exercises/00/sets/${index}`, data: { done: false } }))
+  vi.mocked(writeBatch).mockImplementation(() => ({
+    set: () => {},
+    update: () => {},
+    commit: () => { sent.push('lote'); return new Promise(() => {}) },
+  }))
+  void commitV2Writes(writes)
+  expect(sent).toHaveLength(2)
+})

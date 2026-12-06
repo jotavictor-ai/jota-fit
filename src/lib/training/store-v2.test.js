@@ -20,7 +20,7 @@ test('sessão v2 lida recompõe exercícios antes de entregar à tela', async ()
   expect(readSessionV2).toHaveBeenCalledOnce()
 })
 
-test('criação de sessão v2 grava pai, trava, exercício e série em um lote pequeno', async () => {
+test('criação de sessão v2 grava exercício e série antes do pai e da trava', async () => {
   const writes = []
   vi.mocked(writeBatch).mockImplementation(() => ({
     set: (ref, data) => writes.push({ path: ref.path, data }),
@@ -28,10 +28,29 @@ test('criação de sessão v2 grava pai, trava, exercício e série em um lote p
   }))
   await createSessionDoc('ana', 's1', sample)
   expect(writes.map((write) => write.path)).toEqual([
-    'users/ana/sessions/s1', 'users/ana/sessionLocks/active',
     'users/ana/sessions/s1/exercises/00', 'users/ana/sessions/s1/exercises/00/sets/00',
+    'users/ana/sessions/s1', 'users/ana/sessionLocks/active',
   ])
-  expect(writes[0].data).toMatchObject({ exercises: [], exerciseCount: 1, schemaVersion: 2 })
+  expect(writes[2].data).toMatchObject({ exercises: [], exerciseCount: 1, schemaVersion: 2 })
+})
+
+test('criação grande enfileira filhos antes de publicar pai e trava mesmo sem confirmação', () => {
+  const batches = []
+  vi.mocked(writeBatch).mockImplementation(() => {
+    const paths = []
+    batches.push(paths)
+    return { set: (ref) => paths.push(ref.path), commit: () => new Promise(() => {}) }
+  })
+  const large = { ...sample, exercises: Array.from({ length: 20 }, (_, index) => ({
+    ...sample.exercises[0], itemId: `i${index}`,
+    target: { ...sample.exercises[0].target, sets: 20 },
+    sets: Array.from({ length: 20 }, () => ({ type: 'work', done: false })),
+  })) }
+  void createSessionDoc('ana', 'large', large)
+  expect(batches.length).toBeGreaterThanOrEqual(2)
+  expect(batches.every((paths) => paths.length <= 400)).toBe(true)
+  expect(batches.slice(0, -1).every((paths) => paths.every((path) => path !== 'users/ana/sessions/large' && path !== 'users/ana/sessionLocks/active'))).toBe(true)
+  expect(batches.at(-1).slice(-2)).toEqual(['users/ana/sessions/large', 'users/ana/sessionLocks/active'])
 })
 
 test('conclusão de sessão v1 converte o pai antes de escrever filhos', async () => {
