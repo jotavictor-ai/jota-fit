@@ -170,6 +170,39 @@
     -webkit-backdrop-filter: blur(16px) saturate(140%);
     backdrop-filter: blur(16px) saturate(140%);
   }
+  .jf-nav-personal {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  @media (max-width: 719px) {
+    .jf-personal-nav-layout {
+      --nav-height: calc(120px + 1rem);
+    }
+    .jf-nav-personal {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .jf-nav-personal a {
+      height: 60px;
+    }
+  }
+  @media (max-width: 519px) {
+    .jf-nav-personal {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 399px) {
+    .jf-personal-nav-layout {
+      --nav-height: calc(144px + 1.25rem);
+    }
+    .jf-nav-personal {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .jf-nav-personal a {
+      height: 48px;
+    }
+    .jf-nav-personal a svg {
+      display: none;
+    }
+  }
 
   .jf-safe-bottom {
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);

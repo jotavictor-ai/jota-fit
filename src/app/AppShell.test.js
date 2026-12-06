@@ -6,7 +6,8 @@ import { expect, test, vi } from 'vitest'
 import { AppShell } from './AppShell'
 import { trainingKeys } from '@/features/training/queries'
 
-vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ user: { uid: 'ana' }, profile: { name: 'Ana' }, role: 'aluno' }) }))
+const auth = vi.hoisted(() => ({ role: 'aluno' }))
+vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ user: { uid: 'ana' }, profile: { name: 'Ana' }, role: auth.role }) }))
 vi.mock('@/features/training/usePendingRepair', () => ({ usePendingRepair: () => {} }))
 vi.mock('@/features/profile/InstallOffer', () => ({ InstallOffer: () => null }))
 
@@ -20,6 +21,23 @@ test('tela do app avisa recusa tardia mesmo após sair do resumo', () => {
     expect(html.includes('Sem permissão.')).toBe(true)
     expect(html.includes('role="alert"')).toBe(true)
   } finally {
+    router.dispose()
+    client.clear()
+  }
+})
+
+test('personal recebe a ilha compacta para os seis destinos em tela estreita', () => {
+  auth.role = 'personal'
+  const client = new QueryClient()
+  const router = createMemoryRouter([{ Component: AppShell, children: [{ path: '/alunos', element: createElement('p', null, 'Alunos') }] }], { initialEntries: ['/alunos'] })
+  try {
+    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(RouterProvider, { router })))
+    const nav = html.match(/<nav\b[\s\S]*?<\/nav>/)?.[0]
+    expect(nav?.match(/<a\b/g)).toHaveLength(6)
+    expect(html).toContain('jf-nav-personal')
+    expect(html).toContain('jf-personal-nav-layout')
+  } finally {
+    auth.role = 'aluno'
     router.dispose()
     client.clear()
   }

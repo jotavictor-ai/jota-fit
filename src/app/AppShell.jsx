@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { markStartup } from '@/lib/startup-performance'
 
 // Skills (fase 11) entre Treino e Nutrição. Personal ganha Alunos como 6º item: o painel e as validações ficam a um
-// toque, e quem é só aluno vê os mesmos 5 de sempre. 6 itens em 390 px ainda dão ~55 px de largura cada.
+// toque, e quem é só aluno vê os mesmos 5 de sempre.
 const NAV = [
   { to: '/', label: 'Hoje', icon: CalendarCheck2, end: true },
   { to: '/treino', label: 'Treino', icon: Dumbbell },
@@ -31,8 +31,8 @@ function BottomNav({ isPersonal }) {
       className="jf-safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3"
     >
       <ul
-        className="jf-nav-island pointer-events-auto grid w-full max-w-[720px] gap-1 rounded-[1.75rem] p-1.5"
-        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+        className={cn('jf-nav-island pointer-events-auto grid w-full max-w-[720px] gap-1 rounded-[1.75rem] p-1.5', isPersonal && 'jf-nav-personal')}
+        style={isPersonal ? undefined : { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       >
         {items.map(({ to, label, icon: Icon, end, also }) => (
           <li key={to}>
@@ -74,7 +74,7 @@ export function AppShell() {
   const immersive = matches.some((match) => match.handle?.immersive)
 
   return (
-    <div className="min-h-dvh">
+    <div className={cn('min-h-dvh', role === 'personal' && 'jf-personal-nav-layout')}>
       {!immersive && (
         <header className="jf-safe-top sticky top-0 z-30 bg-background/90 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-[720px] items-center justify-between px-5">
