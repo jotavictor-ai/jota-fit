@@ -189,6 +189,8 @@ test('JF-08: personal vê primeira página e carrega o 21º aluno', async () => 
   try {
     const page = await ctx.newPage()
     await login(page, PEOPLE.personal)
+    await page.goto(`${APP}/perfil`)
+    await page.getByRole('link', { name: 'Alunos ativos 21' }).waitFor()
     await page.goto(`${APP}/alunos`)
     await page.getByRole('heading', { name: 'Alunos' }).waitFor()
     await page.getByRole('link', { name: /Ana Teste/ }).waitFor()
