@@ -1,28 +1,39 @@
 #!/usr/bin/env node
-// Migração JF-07 exclusiva do emulador. O backup é a única fonte; nenhuma credencial é carregada.
+// Migração JF-07: emulador por padrão; produção só com --production jota-fitnessapp --i-have-a-verified-backup e credencial de admin.
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
-import { initializeApp, deleteApp } from 'firebase-admin/app'
+import { initializeApp, deleteApp, applicationDefault } from 'firebase-admin/app'
 import { getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { buildPlan } from './jf07-backfill-plan.mjs'
-
-const host = process.env.FIRESTORE_EMULATOR_HOST ?? ''
-if (!/^(127\.0\.0\.1|localhost):[0-9]+$/.test(host)) {
-  console.error('JF-07: operação permitida somente no emulador Firestore local.')
-  process.exit(2)
-}
 
 const [mode, ...args] = process.argv.slice(2)
 const inputIndex = args.indexOf('--input')
 const input = inputIndex < 0 ? null : args[inputIndex + 1]
+// Produção só com as três travas juntas: projeto exato, confirmação literal e credencial de admin.
+const prodIndex = args.indexOf('--production')
+const production = prodIndex >= 0 ? args[prodIndex + 1] : null
+const host = process.env.FIRESTORE_EMULATOR_HOST ?? ''
+if (production) {
+  if (production !== 'jota-fitnessapp' || !args.includes('--i-have-a-verified-backup')
+    || !process.env.GOOGLE_APPLICATION_CREDENTIALS || host || mode === 'seed') {
+    console.error('JF-07: produção exige --production jota-fitnessapp, --i-have-a-verified-backup, GOOGLE_APPLICATION_CREDENTIALS, sem emulador e sem seed.')
+    process.exit(2)
+  }
+} else if (!/^(127\.0\.0\.1|localhost):[0-9]+$/.test(host)) {
+  console.error('JF-07: operação permitida somente no emulador Firestore local.')
+  process.exit(2)
+}
+
 if (!['seed', 'dry-run', 'apply', 'verify'].includes(mode) || !input || input.startsWith('--')) {
-  console.error('Uso: node scripts/jf07-backfill.mjs <seed|dry-run|apply|verify> --input <backup.json>')
+  console.error('Uso: node scripts/jf07-backfill.mjs <seed|dry-run|apply|verify> --input <backup.json> [--production jota-fitnessapp --i-have-a-verified-backup]')
   process.exit(2)
 }
 
 const backup = JSON.parse(readFileSync(input, 'utf8'))
 const plan = buildPlan(backup)
-const app = initializeApp({ projectId: 'demo-jotafit' }, 'jf07-backfill')
+const app = production
+  ? initializeApp({ credential: applicationDefault(), projectId: production }, 'jf07-backfill')
+  : initializeApp({ projectId: 'demo-jotafit' }, 'jf07-backfill')
 const db = getFirestore(app)
 
 function convert(value) {
