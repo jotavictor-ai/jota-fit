@@ -133,4 +133,9 @@ describe('safeNext', () => {
     expect(safeNext('/entrar/link')).toBeNull()
     expect(safeNext(undefined)).toBeNull()
   })
+
+  test('recusa controle de linha que o navegador transforma em destino externo', () => {
+    expect(safeNext('/\t/evil.com')).toBeNull()
+    expect(safeNext('/\n/evil.com')).toBeNull()
+  })
 })
