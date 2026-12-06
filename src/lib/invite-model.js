@@ -76,6 +76,7 @@ export function inviteState(invite, { uid, link = null, now }) {
 // Destino depois do login: só caminho interno do app (nada de //outro-site ou loop no /entrar).
 export function safeNext(value) {
   if (typeof value !== 'string') return null
+  for (const char of value) if (char.charCodeAt(0) <= 31 || char.charCodeAt(0) === 127) return null
   if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null
   if (value === '/entrar' || value.startsWith('/entrar/') || value.startsWith('/entrar?')) return null
   return value

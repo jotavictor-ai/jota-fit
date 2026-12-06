@@ -133,4 +133,10 @@ describe('safeNext', () => {
     expect(safeNext('/entrar/link')).toBeNull()
     expect(safeNext(undefined)).toBeNull()
   })
+  test('recusa controles que transformam caminho interno em destino externo', () => {
+    for (const candidate of ['/\t/evil.example', '/\n/evil.example', '/\r/evil.example']) {
+      expect(new URL(candidate, 'https://jota-fit.web.app').origin).toBe('https://evil.example')
+      expect(safeNext(candidate)).toBeNull()
+    }
+  })
 })
