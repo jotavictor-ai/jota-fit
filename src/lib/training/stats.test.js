@@ -15,6 +15,7 @@ import {
   removeFromExerciseStats,
   removeFromTrainingStats,
   streakWeeks,
+  trainingDayStreak,
   weekOverview,
 } from './stats.js'
 import { addDays, weekDays } from './dates.js'
@@ -377,5 +378,24 @@ describe('melhor resultado (histórico do exercício)', () => {
     const later = applyToExerciseStats(plank, { sessionId: 's2', date: '2026-09-08', name: 'Prancha', sets: [{ type: 'work', durationSec: 60, done: true }], tracking: 'duration' })
     expect(bestResult(later, 'duration')).toEqual({ kind: 'durationSec', value: 90, date: '2026-09-01', from: null })
     expect(bestResult(null, 'weight_reps')).toBeNull()
+  })
+})
+
+describe('dias consecutivos de treino exibidos', () => {
+  test('inclui hoje, conta duas sessões na mesma data uma vez e atravessa o ano', () => {
+    const calendar = { '2026-12': ['30', '31'], '2027-01': ['01', '01', '03'] }
+    expect(trainingDayStreak(calendar, '2027-01-01')).toEqual({ days: 3, through: '2027-01-01' })
+  })
+
+  test('mantém a sequência de ontem enquanto hoje está em aberto e para na primeira lacuna', () => {
+    const calendar = { '2026-12': ['01', '03', '04', '07'] }
+    expect(trainingDayStreak(calendar, '2026-12-05')).toEqual({ days: 2, through: '2026-12-04' })
+    expect(trainingDayStreak(calendar, '2026-12-06')).toEqual({ days: 0, through: null })
+  })
+
+  test('calendário ausente ou só com datas futuras não exibe sequência', () => {
+    for (const calendar of [undefined, {}, { '2026-12': ['11'] }]) {
+      expect(trainingDayStreak(calendar, '2026-12-10')).toEqual({ days: 0, through: null })
+    }
   })
 })

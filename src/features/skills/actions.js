@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { addAttempt, confirmTechnique, conquer, criterionMet, isAchieved, meetsCriterion, removeAttempt, sameAttempt, sanitizeEntry, storedSummary, unconquer } from '@/lib/skills/model'
 import { commitSkill, commitValidation } from '@/lib/skills/store'
 import { settleWrite } from '@/lib/writes'
+import { conquestFeedback } from './conquestFeedback'
 import { skillKeys, skillProgressQuery } from './queries'
 
 // Uma fila por pessoa: duas gravações seguidas (tentativa, conquista) partem cada uma do resultado da anterior.
@@ -12,7 +13,7 @@ const queues = new Map()
 // Ações da própria pessoa no mapa: a tela muda na hora (cache do React Query) e a gravação segue para o
 // Firestore; sem internet, fica na fila do aparelho ('queued'). Recusa do servidor: a tela volta ao que ele tem.
 // `catalog` e `context` (desde quando tem personal) entram no resumo gravado (xp, nível).
-export function useSkillActions(uid, { catalog, context }) {
+export function useSkillActions(uid, { catalog, context, onConquest }) {
   const queryClient = useQueryClient()
 
   return useMemo(() => {
@@ -36,6 +37,8 @@ export function useSkillActions(uid, { catalog, context }) {
         else delete skills[skill.id]
         const summary = storedSummary(catalog, { skills }, context)
         queryClient.setQueryData(key, { ...progress, skills, ...summary })
+        const feedback = conquestFeedback(catalog, progress, context, skill, next, summary.xp)
+        if (feedback) onConquest(feedback)
         const clear = ['achievedAt', 'validatedBy'].filter((field) => before?.[field] && !next?.[field])
         // Num objeto: a promessa devolvida direto seria adotada e a fila esperaria o servidor (sem internet, o
         // próximo toque só apareceria quando a rede voltasse).
@@ -62,7 +65,7 @@ export function useSkillActions(uid, { catalog, context }) {
       }),
       unconquer: (skill) => change(skill, (entry) => (entry ? unconquer(entry) : null)),
     }
-  }, [queryClient, uid, catalog, context])
+  }, [queryClient, uid, catalog, context, onConquest])
 }
 
 // Personal: validar (ou desfazer) a skill conquistada do aluno. Só o campo validatedBy muda.

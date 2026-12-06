@@ -8,6 +8,8 @@ import { CtaBar } from '@/components/CtaBar'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { ProgressStoryButton } from '@/features/progress/ProgressStoryButton'
+import { workoutStory } from '@/features/progress/storyData'
 import { MUSCLE_LABELS } from '@/lib/catalog/muscles'
 import { errorMessage } from '@/lib/errors'
 import { formatDayMonth, formatLongDate } from '@/lib/training/dates'
@@ -193,6 +195,7 @@ export function SummaryPage() {
           <Stat value={totals.sets} label={totals.sets === 1 ? 'série' : 'séries'} />
           <Stat value={totals.reps} label="repetições" />
         </dl>
+        <ProgressStoryButton label="Compartilhar treino" makeStory={() => workoutStory(session)} className="mt-5 w-full" />
       </section>
 
       {compare && (

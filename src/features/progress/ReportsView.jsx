@@ -27,12 +27,12 @@ export function ReportPanel({ tab, data, period, today, own, alunoId, muscles = 
             {muscles && (
               <div className="mt-8">
                 <h3 className="jf-display mb-4 text-[1.75rem]">Músculos</h3>
-                <MusclesReport reports={data.reports.data} training={data.training.data} program={data.program.data} period={period} />
+                <MusclesReport reports={data.reports.data} training={data.training.data} program={data.program.data} period={period} own={own} />
               </div>
             )}
           </>
         ) : (
-          <MusclesReport reports={data.reports.data} training={data.training.data} program={data.program.data} period={period} />
+          <MusclesReport reports={data.reports.data} training={data.training.data} program={data.program.data} period={period} own={own} />
         )}
       </Loaded>
     )

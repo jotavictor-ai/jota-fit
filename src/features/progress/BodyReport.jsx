@@ -26,6 +26,7 @@ export function BodyReport({ body, profile, period, today, own }) {
   if (!body?.last) {
     return (
       <EmptyReport
+        art="peso"
         title="Nenhum peso registrado"
         action={
           own && (

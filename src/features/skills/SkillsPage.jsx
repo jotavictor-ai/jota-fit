@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { PageHeader } from '@/components/PageHeader'
 import { PillTabs, TabPanel } from '@/components/PillTabs'
-import { ProgressRing } from '@/components/ProgressRing'
+import { SkillLevel } from './SkillLevel'
 import { errorMessage } from '@/lib/errors'
 import { MAP_GROUPS, tracksForGroup } from '@/lib/skills/groups'
 import { entryScore, formatTarget, recommendNext } from '@/lib/skills/model'
@@ -22,30 +22,8 @@ const ALL = 'todas'
 export function LevelCard({ view, coachName, linkFor = (skill) => `/skills/${skill.id}`, nextLabel = nextLabelFor(view), className }) {
   const { summary, next } = view
   return (
-    <section aria-label="Seu nível" className={cn('jf-surface rounded-3xl p-3', className)}>
-      <div className="flex items-center gap-3.5 px-1.5 pt-1.5">
-        <ProgressRing value={summary.ratio} size={52} stroke={4.5} label={`Nível ${summary.level}: ${summary.inLevel} de ${summary.needed} XP para o próximo`}>
-          <span className="jf-num text-[1.375rem] leading-none">{summary.level}</span>
-        </ProgressRing>
-        <div className="min-w-0 flex-1">
-          <p className="jf-display text-[1.625rem] leading-none">Nível {summary.level}</p>
-          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-            <span className="jf-num text-[15px] text-foreground">{summary.inLevel}</span> de {summary.needed} XP para o {summary.level + 1}
-          </p>
-          {summary.pendingXp > 0 && (
-            <p className="text-[13px] leading-snug text-primary">
-              +{summary.pendingXp} XP quando {coachName || 'o personal'} validar
-            </p>
-          )}
-        </div>
-        <p className="shrink-0 pr-1 text-right">
-          <span className="jf-num block text-[1.625rem] leading-none">
-            {summary.conquered + summary.pending}
-            <span className="text-[1.0625rem] text-muted-foreground">/{summary.total}</span>
-          </span>
-          <span className="mt-1 block text-[12px] text-muted-foreground">skills</span>
-        </p>
-      </div>
+    <section aria-label="Nível de skills" className={cn('jf-surface rounded-3xl p-3', className)}>
+      <SkillLevel summary={summary} coachName={coachName} className="px-2 pb-1 pt-2" />
       {next && (
         <Link
           to={linkFor(next)}

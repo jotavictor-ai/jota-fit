@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { copyText, shareOrCopy } from './share.js'
+import { copyText, shareOrCopy, shareableFile } from './share.js'
 
 const payload = { title: 'Convite', text: 'Treine comigo', url: 'https://x/convite/abc' }
 
@@ -33,4 +33,22 @@ describe('shareOrCopy', () => {
 test('copyText sem permissão de área de transferência', async () => {
   expect(await copyText('a', { clipboard: { writeText: async () => Promise.reject(new Error('x')) } })).toBe('failed')
   expect(await copyText('a', {})).toBe('failed')
+})
+
+test('prepara o próprio PNG apenas se o navegador aceita compartilhar esse arquivo', () => {
+  const blob = new Blob(['imagem'], { type: 'image/png' })
+  const canShare = vi.fn(() => true)
+  const file = shareableFile(blob, 'jota-fit.png', { share: vi.fn(), canShare })
+  expect(canShare).toHaveBeenCalledWith({ files: [file] })
+  expect(file).toBeInstanceOf(File)
+  expect(file.name).toBe('jota-fit.png')
+  expect(file.type).toBe('image/png')
+  expect(file.size).toBe(blob.size)
+})
+
+test('sem suporte a arquivos ou com recusa da API, mantém a alternativa de download', () => {
+  const blob = new Blob([], { type: 'image/png' })
+  for (const nav of [{}, { share() {} }, { share() {}, canShare: () => false }, { share() {}, canShare() { throw new Error() } }]) {
+    expect(shareableFile(blob, 'treino.png', nav)).toBeNull()
+  }
 })

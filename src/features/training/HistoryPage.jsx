@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { ChevronRight, Trophy } from 'lucide-react'
+import { EmptyState } from '@/components/EmptyState'
 import { BackLink } from '@/components/BackLink'
 import { PageHeader } from '@/components/PageHeader'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
@@ -71,10 +72,11 @@ export function HistoryPage() {
     const sessions = history.data.pages.flatMap((page) => page.sessions)
     if (!sessions.length && !history.hasNextPage) {
       body = (
-        <div className="jf-surface rounded-3xl p-6">
-          <p className="text-lg font-semibold">Nenhum treino concluído ainda</p>
-          <p className="mt-1 text-muted-foreground">Quando você concluir um treino, ele aparece aqui com a duração, o volume e os recordes.</p>
-        </div>
+        <EmptyState title="Nenhum treino concluído ainda" action={
+          <Button asChild variant="secondary"><Link to="/treino">Abrir meu treino</Link></Button>
+        }>
+          Ao concluir um treino, você pode voltar aqui para consultar as séries e os recordes.
+        </EmptyState>
       )
     } else {
       body = (
@@ -107,7 +109,7 @@ export function HistoryPage() {
   return (
     <>
       <BackLink to="/treino">Treino</BackLink>
-      <PageHeader title="Histórico" subtitle="Toque num treino para ver o resumo, editar ou excluir." />
+      <PageHeader title="Histórico" subtitle="Seus treinos concluídos, em ordem de data." />
       {body}
     </>
   )

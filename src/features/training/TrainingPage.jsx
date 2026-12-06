@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { ChartColumnIncreasing, History, Library, PencilLine, Play, Plus } from 'lucide-react'
+import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
@@ -49,25 +50,18 @@ function ProgressButton() {
 function EmptyProgram({ coachName }) {
   const coach = firstName(coachName)
   return (
-    <section className="jf-surface rounded-3xl p-6">
-      <h2 className="jf-display text-[2rem] leading-[0.95]">
-        {coach ? 'Seu personal ainda não montou seu treino' : 'Monte o seu treino'}
-      </h2>
-      <p className="mt-3 max-w-[60ch] text-muted-foreground">
-        {coach
-          ? `Quando ${coach} montar, os dias aparecem aqui. Se quiser, monte um treino seu enquanto isso.`
-          : 'Separe a semana em dias (Treino A, B, C...) e escolha os exercícios na biblioteca. Leva poucos minutos.'}
-      </p>
-      <div className="mt-6 flex flex-wrap gap-3">
+    <EmptyState art="programa" title={coach ? 'Seu personal ainda não montou seu treino' : 'Monte o seu treino'} action={
+      <>
         <Button asChild variant={coach ? 'secondary' : 'default'}>
-          <Link to="/treino/novo">
-            <Plus />
-            Montar meu treino
-          </Link>
+          <Link to="/treino/novo"><Plus />Montar meu treino</Link>
         </Button>
         <LibraryButton />
-      </div>
-    </section>
+      </>
+    }>
+      {coach
+        ? `Quando ${coach} montar, os dias aparecem aqui. Se quiser, monte um treino seu enquanto isso.`
+        : 'Escolha os dias da semana e os exercícios que vai fazer em cada um.'}
+    </EmptyState>
   )
 }
 

@@ -1,33 +1,21 @@
 import { useId, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-// Inteiro: ponto e vírgula são separador de milhar ("1.500" m). Decimal (carga): vírgula ou ponto decimal.
-function parse(text, decimal) {
-  const raw = String(text).trim()
-  if (!raw) return null
-  const number = Number(decimal ? raw.replace(',', '.') : raw.replace(/[.,]/g, ''))
-  return Number.isFinite(number) ? number : null
-}
+import { stepperValue } from './stepperValue'
 
 // Sem separador de milhar no campo: "1000", não "1.000" (que voltaria lido como 1).
 const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, useGrouping: false })
 
 // Número grande com − e + de 44 px; o campo do meio aceita digitar (vírgula ou ponto).
 // `optional`: apagar o campo deixa sem valor (ex.: carga).
-export function Stepper({ label, value, onChange, min = 0, max = 999, step = 1, suffix, decimal = false, optional = false, className, hint }) {
+export function Stepper({ label, value, onChange, min = 0, max = 999, step = 1, suffix, decimal = false, optional = false, updateOnInput = false, className, hint }) {
   const id = useId()
   const [draft, setDraft] = useState(null) // texto enquanto digita
 
   const shown = draft ?? (value == null ? '' : NUMBER.format(value))
 
   function commit(next) {
-    if (next == null || (optional && next <= min)) {
-      onChange(optional ? null : min)
-      return
-    }
-    const rounded = decimal ? Math.round(next * 100) / 100 : Math.round(next)
-    onChange(Math.min(max, Math.max(min, rounded)))
+    onChange(stepperValue(next, { min, max, decimal, optional }))
   }
 
   function bump(direction) {
@@ -63,9 +51,13 @@ export function Stepper({ label, value, onChange, min = 0, max = 999, step = 1, 
             placeholder={optional ? '–' : undefined}
             aria-describedby={hint ? `${id}-hint` : undefined}
             onFocus={(event) => event.target.select()}
-            onChange={(event) => setDraft(event.target.value.replace(/[^\d.,]/g, ''))}
+            onChange={(event) => {
+              const text = event.target.value.replace(/[^\d.,]/g, '')
+              setDraft(text)
+              if (updateOnInput) commit(text)
+            }}
             onBlur={() => {
-              if (draft != null) commit(parse(draft, decimal))
+              if (!updateOnInput && draft != null) commit(draft)
               setDraft(null)
             }}
             onKeyDown={(event) => {

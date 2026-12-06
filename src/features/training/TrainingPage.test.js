@@ -30,3 +30,21 @@ test.each([TrainingPage, TodayTraining])('%s só oferece montar programa própri
     client.clear()
   }
 })
+
+test('o Hoje vazio abre o degrau recomendado e mantém a montagem de programa sem o catálogo', () => {
+  const client = new QueryClient()
+  try {
+    for (const key of [trainingKeys.active('ana'), trainingKeys.activeSession('ana'), trainingKeys.stats('ana')]) client.setQueryData(key, null)
+    client.setQueryData(keys.coaches('ana'), [])
+    const render = (nextSkill) => renderToStaticMarkup(createElement(QueryClientProvider, { client },
+      createElement(MemoryRouter, null, createElement(TodayTraining, { today: '2026-12-06', nextSkill }))))
+    const first = render({ id: 'dead-hang', name: 'Suspensão na barra' })
+    expect(first).toContain('href="/skills/dead-hang"')
+    expect(first).toContain('href="/treino/novo"')
+    const withoutCatalog = render(null)
+    expect(withoutCatalog).not.toContain('Testar uma skill')
+    expect(withoutCatalog).toContain('href="/treino/novo"')
+  } finally {
+    client.clear()
+  }
+})

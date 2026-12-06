@@ -26,6 +26,7 @@ function PendingRow({ item, alunoId, validated, onValidate, onUndo }) {
             {formatDayMonth(entry.achievedAt)}
             {entry.best ? ` · melhor ${formatAttempt(skill, entry.best)}` : ''}
           </span>
+          {validated && <span role="status" className="block text-[13px] font-medium text-primary">Validada · {skill.xp} XP confirmados</span>}
         </span>
       </Link>
       {validated ? (

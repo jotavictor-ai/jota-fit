@@ -409,7 +409,7 @@ export function SessionView({ uid, initial, program, mode }) {
         )}
       </CtaBar>
 
-      {live && <RestOverlay rest={controller.rest} controls={restControls} nextLabel={restNext} startedAt={session.startedAt} />}
+      {live && <RestOverlay rest={controller.rest} controls={restControls} nextLabel={restNext} startedAt={session.startedAt} exercises={session.exercises} />}
 
       <ExercisesSheet
         open={sheet === 'list'}

@@ -254,7 +254,7 @@
       opacity: 0;
     }
   }
-  html.jf-lock {
+  html.jf-lock, html.jf-celebrating {
     overflow: hidden;
   }
 
@@ -434,7 +434,7 @@
     background: hsl(var(--background));
   }
   .jf-medal {
-    animation: jf-medal 560ms var(--ease-out) both;
+    animation: jf-medal 240ms var(--ease-out) both;
   }
   @keyframes jf-medal {
     from {
@@ -443,7 +443,7 @@
     }
   }
   .jf-medal-ring {
-    animation: jf-medal-ring 900ms var(--ease-out) 140ms both;
+    animation: jf-medal-ring 320ms var(--ease-out) both;
   }
   @keyframes jf-medal-ring {
     from {
@@ -451,12 +451,12 @@
       opacity: 0.75;
     }
     to {
-      transform: scale(1.9);
+      transform: scale(1.24);
       opacity: 0;
     }
   }
   .jf-medal-check {
-    animation: jf-medal-check 300ms cubic-bezier(0.2, 0, 0, 1) 280ms both;
+    animation: jf-medal-check 200ms var(--ease-out) 40ms both;
   }
   @keyframes jf-medal-check {
     from {
@@ -467,7 +467,7 @@
   .jf-xp-fill {
     transform-origin: left center;
     transform: scaleX(var(--jf-to, 0));
-    animation: jf-xp-fill 760ms var(--ease-out) 520ms both;
+    animation: jf-xp-fill 300ms var(--ease-out) both;
   }
   @keyframes jf-xp-fill {
     from {

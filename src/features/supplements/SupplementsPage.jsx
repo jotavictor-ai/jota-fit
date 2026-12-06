@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, Plus } from 'luci
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { NutritionTabs } from '@/components/NutritionTabs'
 import { PillTabs, TabPanel } from '@/components/PillTabs'
+import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useToday } from '@/features/food/shared'
@@ -80,16 +81,11 @@ function ItemList({ items, ordering, onMove, label }) {
 
 function Empty({ onCreate }) {
   return (
-    <div className="jf-surface rounded-3xl p-6">
-      <p className="text-lg font-semibold">Nenhum suplemento ou remédio ainda</p>
-      <p className="mt-1 max-w-[60ch] text-muted-foreground">
-        Cadastre o que você toma, com a dose como está no rótulo ou na receita, a hora do dia e os dias. No Hoje, marcar é um toque.
-      </p>
-      <Button className="mt-5" onClick={onCreate}>
-        <Plus />
-        Cadastrar
-      </Button>
-    </div>
+    <EmptyState art="suplementos" title="Nenhum suplemento ou remédio ainda" action={
+      <Button onClick={onCreate}><Plus />Cadastrar</Button>
+    }>
+      Cadastre o que você toma, com os dias e a dose do rótulo ou da receita. Depois, marque no Hoje.
+    </EmptyState>
   )
 }
 

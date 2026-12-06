@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { ChevronRight, Trophy } from 'lucide-react'
+import { TrainingStreak } from '@/features/progress/TrainingStreak'
 import { formatWeekday, relativeDay, weekDays } from '@/lib/training/dates'
 import { formatDuration, formatVolume } from '@/lib/training/format'
 import { weekOverview } from '@/lib/training/stats'
@@ -19,6 +20,7 @@ export function WeekStrip({ stats, today }) {
         </Link>
       </div>
       <div className="jf-surface rounded-3xl px-3 pb-4 pt-3">
+        <TrainingStreak calendar={stats?.calendar} today={today} className="mb-3 border-b border-border/70 px-1 pb-3 pt-1" />
         <ol className="grid grid-cols-7 gap-1" aria-label="Dias desta semana">
           {view.days.map((day) => (
             <li key={day.date} className="flex flex-col items-center gap-1.5">
@@ -41,7 +43,7 @@ export function WeekStrip({ stats, today }) {
           {view.sessions ? (
             <>
               <span className="jf-num text-[16px] text-foreground">{view.sessions}</span> {view.sessions === 1 ? 'treino' : 'treinos'} ·{' '}
-              <span className="jf-num text-[16px] text-foreground">{formatVolume(view.volumeKg).replace(' kg', '')}</span> kg ·{' '}
+              {view.volumeKg > 0 && <>{formatVolume(view.volumeKg)} · </>}
               <span className="jf-num text-[16px] text-foreground">{view.sets}</span> {view.sets === 1 ? 'série' : 'séries'}
             </>
           ) : (

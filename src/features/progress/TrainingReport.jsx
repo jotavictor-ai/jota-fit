@@ -11,6 +11,7 @@ import { PR_LABELS } from '@/lib/training/records'
 import { streakWeeks } from '@/lib/training/stats'
 import { plural } from '@/lib/utils'
 import { formatInt, shortDate, splitUnit } from './format'
+import { TrainingStreak } from './TrainingStreak'
 import { MonthCalendar } from './MonthCalendar'
 import { EmptyReport, ReportCard, ReportNote, Stat } from './parts'
 
@@ -25,12 +26,13 @@ export function CoverageNote({ reports, training, className }) {
   )
 }
 
-function Numbers({ bucket, previous, period, streak }) {
+function Numbers({ bucket, previous, period, streak, calendar, today }) {
   const [duration, durationUnit] = splitUnit(formatDuration(averageDuration(bucket)))
   const [volume, volumeUnit] = bucket.volumeKg > 0 ? splitUnit(formatVolume(bucket.volumeKg)) : ['–', '']
   const before = previousPeriod(period)
   return (
     <section aria-label="Números do período" className="jf-surface rounded-3xl p-5">
+      <TrainingStreak calendar={calendar} today={today} className="mb-4 border-b border-border/70 pb-4" />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
         <Stat value={bucket.sessions} label={bucket.sessions === 1 ? 'treino' : 'treinos'} />
         <Stat value={volume} unit={volumeUnit} label={bucket.volumeKg > 0 ? 'volume' : 'volume (sem carga)'} />
@@ -195,7 +197,7 @@ export function TrainingReport({ reports, training, period, today, own }) {
     <div className="space-y-4">
       <CoverageNote reports={reports} training={training} />
       {bucket.sessions > 0 ? (
-        <Numbers bucket={bucket} previous={bucketOf(reports, before)} period={period} streak={streak} />
+        <Numbers bucket={bucket} previous={bucketOf(reports, before)} period={period} streak={streak} calendar={training?.calendar} today={today} />
       ) : (
         <EmptyReport
           title={`Nenhum treino ${periodPhrase(period)}`}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { Check, Pause, Play } from 'lucide-react'
 import { ProgressRing } from '@/components/ProgressRing'
 import { Button } from '@/components/ui/button'
 import { formatClock } from '@/lib/training/format'
@@ -8,16 +8,19 @@ import { useNow } from './hooks'
 
 // Descanso = estado próprio da sessão, em tela inteira (não se mistura com o contador de séries).
 // Conta pelo horário de fim: tela bloqueada, outra aba ou recarregar não perdem a conta.
-export function RestOverlay({ rest, controls, nextLabel, startedAt }) {
+export function RestOverlay({ rest, controls, nextLabel, startedAt, exercises }) {
   const ref = useRef(null)
   const titleId = useId()
   const descriptionId = useId()
+  const completedId = useId()
   const open = Boolean(rest)
   const now = useNow(250, open)
   const left = restLeftMs(rest, now)
   const paused = isRestPaused(rest)
   const finished = open && isRestDone(rest, now)
   const clock = startedAt ? formatClock(now - startedAt) : null
+  const exercise = exercises[rest?.next?.from]
+  const completed = exercise?.sets.filter((set) => set.done).length
 
   useEffect(() => {
     const dialog = ref.current
@@ -36,7 +39,7 @@ export function RestOverlay({ rest, controls, nextLabel, startedAt }) {
       ref={ref}
       className="jf-rest"
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
+      aria-describedby={completed ? `${completedId} ${descriptionId}` : descriptionId}
       onCancel={(event) => {
         event.preventDefault()
         controls.skip()
@@ -57,6 +60,17 @@ export function RestOverlay({ rest, controls, nextLabel, startedAt }) {
           <p id={descriptionId} className="sr-only">
             {`Descanso de ${formatRest(rest.totalMs)}. Vibra e toca um bip quando acabar.`}
           </p>
+          {completed > 0 && (
+            <div id={completedId} className="jf-surface flex items-center gap-3 rounded-2xl px-4 py-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
+                <Check aria-hidden="true" className="size-5" strokeWidth={2.5} />
+              </span>
+              <p className="min-w-0 text-sm text-muted-foreground">
+                <strong className="block font-semibold text-foreground">{exercise.ex.name}</strong>
+                {completed} de {exercise.sets.length} {exercise.sets.length === 1 ? 'série feita' : 'séries feitas'}
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-1 flex-col items-center justify-center py-4">
             <ProgressRing value={rest.totalMs ? left / rest.totalMs : 0} size={252} stroke={12}>

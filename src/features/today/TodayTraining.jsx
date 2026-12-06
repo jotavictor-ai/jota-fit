@@ -3,6 +3,7 @@ import { workoutPath } from '@/lib/program/alternates'
 import { hasPlannedExercises } from '@/lib/skills/ladder'
 import { Link } from 'react-router'
 import { ChevronRight, CircleCheck, Dumbbell, Play, Plus } from 'lucide-react'
+import { EmptyState } from '@/components/EmptyState'
 import { BodyPair } from '@/components/BodyMap'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { ProgressRing } from '@/components/ProgressRing'
@@ -122,32 +123,32 @@ function NextDayCard({ day, others, doneToday }) {
   )
 }
 
-function NoProgram({ coach }) {
+function NoProgram({ coach, nextSkill }) {
   return (
-    <div className="jf-surface rounded-3xl p-6">
-      <p className="text-lg font-semibold">{coach ? 'Seu personal ainda não montou seu treino' : 'Você ainda não tem treino'}</p>
-      <p className="mt-1 max-w-[60ch] text-muted-foreground">
-        {coach ? `Quando ${coach} montar, o treino do dia aparece aqui.` : 'Monte a sua semana em dias e o treino do dia aparece aqui.'}
-      </p>
-      {coach ? (
-        <Button asChild variant="secondary" className="mt-5">
-          <Link to="/treino">Ver treino</Link>
-        </Button>
-      ) : (
-        <Button asChild className="mt-5">
-          <Link to="/treino/novo">
-            <Plus />
-            Montar meu treino
-          </Link>
-        </Button>
-      )}
-    </div>
+    <EmptyState art="programa" title={coach ? 'Seu personal ainda não montou seu treino' : 'Você ainda não tem treino'} action={
+      <>
+        {coach ? (
+          <Button asChild variant="secondary"><Link to="/treino">Ver treino</Link></Button>
+        ) : (
+          <Button asChild><Link to="/treino/novo"><Plus />Montar meu treino</Link></Button>
+        )}
+        {nextSkill && (
+          <Button asChild variant="ghost">
+            <Link to={`/skills/${nextSkill.id}`} aria-label={`Testar uma skill: ${nextSkill.name}`}>
+              Testar uma skill <ChevronRight aria-hidden="true" />
+            </Link>
+          </Button>
+        )}
+      </>
+    }>
+      {coach ? `Quando ${coach} montar, o treino do dia aparece aqui.` : 'Escolha os exercícios do primeiro dia para começar seu programa.'}
+    </EmptyState>
   )
 }
 
 // Treino de hoje com a rotação real (o dia depois do último feito), semana e últimos treinos.
 // `between`: o que entra entre o treino do dia e o histórico (a alimentação do dia).
-export function TodayTraining({ today, between = null }) {
+export function TodayTraining({ today, between = null, nextSkill }) {
   const { user } = useAuth()
   const uid = user.uid
   const program = useActiveProgram(uid)
@@ -174,7 +175,7 @@ export function TodayTraining({ today, between = null }) {
   else if (plan.kind === 'error-program') body = <ErrorBlock message={errorMessage(plan.error)} onRetry={() => program.refetch()} />
   else if (plan.kind === 'error-stats') body = <ErrorBlock message={errorMessage(plan.error)} onRetry={() => stats.refetch()} />
   else if (plan.kind === 'none') {
-    if (coaches.data !== undefined) body = <NoProgram coach={firstName(coaches.links[0]?.personalName)} />
+    if (coaches.data !== undefined) body = <NoProgram coach={firstName(coaches.links[0]?.personalName)} nextSkill={nextSkill} />
     else if (coaches.isError) body = <ErrorBlock message={errorMessage(coaches.error)} onRetry={() => coaches.refetch()} />
     else body = <LoadingLine>Verificando seu acompanhamento</LoadingLine>
   }

@@ -82,9 +82,10 @@ function AttemptForm({ skill, last, initial, today, testNow, done, onSave }) {
           max={hold ? LIMITS.value.hold : LIMITS.value.reps}
           suffix={hold ? 's' : undefined}
           optional
+          updateOnInput
           hint={skill.target.perSide ? 'de cada lado, por série' : 'por série'}
         />
-        <Stepper label="Séries" value={sets} onChange={setSets} min={1} max={LIMITS.sets} />
+        <Stepper label="Séries" value={sets} onChange={setSets} min={1} max={LIMITS.sets} updateOnInput />
       </div>
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-secondary-foreground">Elástico usado nessas séries</legend>

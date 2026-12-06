@@ -33,16 +33,7 @@ export function Stat({ value, unit, label, className }) {
   )
 }
 
-// Sem dado no período: diz o que falta, sem número inventado.
-export function EmptyReport({ title, children, action, className }) {
-  return (
-    <div className={cn('jf-surface rounded-3xl p-6', className)}>
-      <p className="text-lg font-semibold">{title}</p>
-      {children && <p className="mt-1 max-w-[60ch] text-muted-foreground">{children}</p>}
-      {action && <div className="mt-5">{action}</div>}
-    </div>
-  )
-}
+export { EmptyState as EmptyReport } from '@/components/EmptyState'
 
 // Nota discreta (ícone + texto), ex.: músculo esquecido, relatório incompleto.
 export function ReportNote({ children, className }) {

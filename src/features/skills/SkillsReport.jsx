@@ -2,9 +2,9 @@ import { Link } from 'react-router'
 import { BarChart } from '@/components/BarChart'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { LineChart } from '@/components/LineChart'
-import { ProgressRing } from '@/components/ProgressRing'
+import { SkillLevel } from './SkillLevel'
 import { Button } from '@/components/ui/button'
-import { EmptyReport, ReportCard, Stat } from '@/features/progress/parts'
+import { EmptyReport, ReportCard } from '@/features/progress/parts'
 import { errorMessage } from '@/lib/errors'
 import { conquestTimeline, conquestsByMonth, xpSeries } from '@/lib/skills/model'
 import { formatDayMonth, formatMonth } from '@/lib/training/dates'
@@ -27,6 +27,7 @@ export function SkillsReport({ view, today, own = true }) {
   if (!timeline.length && !summary.pending) {
     return (
       <EmptyReport
+        art="skills"
         title="Nenhuma skill conquistada ainda"
         action={
           own && (
@@ -43,24 +44,11 @@ export function SkillsReport({ view, today, own = true }) {
 
   return (
     <div className="grid grid-cols-1 gap-3">
-      <ReportCard id="skills-nivel" title="Nível">
-        <div className="flex items-center gap-4">
-          <ProgressRing value={summary.ratio} size={64} stroke={5} label={`Nível ${summary.level}: ${summary.inLevel} de ${summary.needed} XP para o próximo`}>
-            <span className="jf-num text-[1.625rem] leading-none">{summary.level}</span>
-          </ProgressRing>
-          <dl className="grid flex-1 grid-cols-2 gap-3">
-            <Stat value={summary.xp} label="XP" />
-            <Stat value={summary.conquered} unit={`/${summary.total}`} label="conquistadas" />
-          </dl>
-        </div>
-        {summary.pending > 0 && (
-          <p className="mt-4 text-[14px] text-primary">
-            {summary.pending} {summary.pending === 1 ? 'conquista espera' : 'conquistas esperam'} validação (+{summary.pendingXp} XP).
-          </p>
-        )}
-      </ReportCard>
+      <section aria-label="Nível de skills" className="jf-surface rounded-3xl p-5">
+        <SkillLevel summary={summary} coachName={view.context.coachName} />
+      </section>
 
-      <ReportCard id="skills-mes" title="Conquistas por mês" aside={<span className="text-[13px] text-muted-foreground">últimos 6 meses</span>}>
+      <ReportCard id="skills-mes" title="Conquistas com XP por mês" aside={<span className="text-[13px] text-muted-foreground">últimos 6 meses</span>}>
         <BarChart
           label={`Conquistas por mês: ${months.map((item) => `${formatMonth(item.month)}, ${item.count}`).join('; ')}`}
           bars={months.map((item) => ({ key: item.month, value: item.count, label: shortMonth(item.month), strong: item.month === today.slice(0, 7) }))}

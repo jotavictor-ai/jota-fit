@@ -37,29 +37,32 @@ function VisibleLoop({ loop, poster, name, onError }) {
 
   return (
     <video ref={player} src={loaded ? loop : undefined} poster={poster || undefined} muted playsInline loop preload="none"
-      controls={visible} aria-label={`Demonstração de ${name}`} onError={onError} className="aspect-[4/3] w-full object-contain" />
+      controls={visible} aria-label={`Demonstração de ${name}`} onError={onError} className="block aspect-[4/3] w-full object-contain" />
   )
 }
 
-function SkillLoop({ loop, poster, name, children }) {
+function SkillLoop({ loop, poster, name }) {
   const reduced = useSyncExternalStore(subscribeMotion, prefersStill, () => true)
   const [failed, setFailed] = useState(false)
   const [posterFailed, setPosterFailed] = useState(false)
-  if (failed || (reduced && (!poster || posterFailed))) return children
+  if (failed || (reduced && (!poster || posterFailed))) return null
   return (
-    <div className="w-[48%] max-w-64 shrink-0 overflow-hidden rounded-xl bg-background">
-      {reduced ? (
-        <img src={poster} alt={`Demonstração de ${name}`} loading="lazy" onError={() => setPosterFailed(true)} className="aspect-[4/3] w-full object-contain" />
-      ) : (
-        <VisibleLoop loop={loop} poster={poster} name={name} onError={() => setFailed(true)} />
-      )}
-    </div>
+    <section aria-label="Demonstração" className="jf-surface min-w-0 self-start rounded-3xl p-2">
+      <h2 className="px-3 pb-3 pt-2 text-[15px] font-semibold">Demonstração</h2>
+      <div className="overflow-hidden rounded-2xl bg-background">
+        {reduced ? (
+          <img src={poster} alt={`Demonstração de ${name}`} loading="lazy" onError={() => setPosterFailed(true)} className="block aspect-[4/3] w-full object-contain" />
+        ) : (
+          <VisibleLoop loop={loop} poster={poster} name={name} onError={() => setFailed(true)} />
+        )}
+      </div>
+    </section>
   )
 }
 
-export function MediaSlot({ skill, children }) {
+export function MediaSlot({ skill }) {
   const loop = mediaPath(skill.media?.loop)
-  if (!loop) return children
+  if (!loop) return null
   const poster = mediaPath(skill.media.poster)
-  return <SkillLoop key={`${skill.id}:${loop}:${poster}`} loop={loop} poster={poster} name={skill.name}>{children}</SkillLoop>
+  return <SkillLoop key={`${skill.id}:${loop}:${poster}`} loop={loop} poster={poster} name={skill.name} />
 }

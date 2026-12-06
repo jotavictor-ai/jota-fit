@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { BodyHeatPair, HeatLegend } from '@/components/BodyMap'
 import { MUSCLE_LABELS } from '@/lib/catalog/muscles'
 import { bucketOf, forgottenMuscles, heatLevels, muscleRanking, periodPhrase } from '@/lib/reports/training'
@@ -14,7 +16,7 @@ function joinNames(names) {
 
 // Aba Músculos: corpo frente/costas com o ouro proporcional às séries de cada músculo no período, a lista com
 // % e barras e o aviso discreto de músculo que o programa trabalha e ficou sem série.
-export function MusclesReport({ reports, training, program, period }) {
+export function MusclesReport({ reports, training, program, period, own }) {
   const bucket = bucketOf(reports, period)
   const ranking = muscleRanking(bucket)
   const forgotten = forgottenMuscles(bucket, program)
@@ -24,7 +26,11 @@ export function MusclesReport({ reports, training, program, period }) {
     return (
       <div className="space-y-4">
         <CoverageNote reports={reports} training={training} />
-        <EmptyReport title={`Nenhuma série ${periodPhrase(period)}`}>Quando um treino for concluído, o mapa mostra em ouro os músculos que mais trabalharam.</EmptyReport>
+        <EmptyReport art="programa" title={`Nenhuma série ${periodPhrase(period)}`} action={
+          own && <Button asChild variant="secondary"><Link to="/treino">Abrir meu treino</Link></Button>
+        }>
+          Quando um treino for concluído, o mapa mostra em ouro os músculos que mais trabalharam.
+        </EmptyReport>
       </div>
     )
   }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Check, ChevronRight, CircleCheck, Clock3, Lock, Plus, Trash2, X } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
-import { BodyFigure, MuscleThumb } from '@/components/BodyMap'
+import { BodyPair, MuscleThumb } from '@/components/BodyMap'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { CtaBar } from '@/components/CtaBar'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
@@ -10,6 +10,8 @@ import { PillTabs, TabPanel } from '@/components/PillTabs'
 import { Sparkline } from '@/components/Sparkline'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { ProgressStoryButton } from '@/features/progress/ProgressStoryButton'
+import { skillStory } from '@/features/progress/storyData'
 import { useToday } from '@/features/food/shared'
 import { useCatalog } from '@/features/training/queries'
 import { MUSCLE_LABELS } from '@/lib/catalog/muscles'
@@ -22,11 +24,8 @@ import {
   criterionScore,
   entryScore,
   formatTarget,
-  levelInfo,
   meetsCriterion,
   missingPrereqs,
-  needsValidation,
-  unlocksOf,
 } from '@/lib/skills/model'
 import { formatDayMonth, localDateKey, shortDay } from '@/lib/training/dates'
 import { assistLabel } from '@/lib/training/assist'
@@ -75,7 +74,7 @@ function Header({ skill, view }) {
           <li className="inline-flex h-7 items-center rounded-full bg-secondary px-2.5 text-[13px] font-medium text-secondary-foreground">
             Dificuldade <span className="jf-num ml-1 text-[15px] text-foreground">{skill.tier}</span>/10
           </li>
-          <li className="inline-flex h-7 items-center rounded-full bg-primary/[0.14] px-2.5 text-[13px] font-semibold text-primary">+{skill.xp} XP</li>
+          <li className="inline-flex h-7 items-center rounded-full bg-primary/[0.14] px-2.5 text-[13px] font-semibold text-primary">{skill.xp} XP</li>
         </ul>
       </div>
     </header>
@@ -83,7 +82,7 @@ function Header({ skill, view }) {
 }
 
 // O critério em número grande, o que ele pede por escrito e onde a pessoa está.
-function Criterion({ skill, view, coachName, own, uid, onRegister, onTechnique }) {
+function Criterion({ skill, view, coachName, own, uid, onRegister, onTechnique, makeStory }) {
   const state = view.states.get(skill.id)
   const entry = view.progress.skills[skill.id]
   const score = entryScore(skill, entry)
@@ -110,8 +109,10 @@ function Criterion({ skill, view, coachName, own, uid, onRegister, onTechnique }
           <p className="mt-1.5 text-[15px] text-secondary-foreground">
             Validada por {firstName(validated.name)}
             {toMillis(validated.at) ? ` em ${formatDayMonth(localDateKey(toMillis(validated.at)))}` : ''}
+            {' · '}{skill.xp} XP confirmados
           </p>
         )}
+        {makeStory && <ProgressStoryButton label="Compartilhar conquista" className="mt-3" makeStory={makeStory} />}
       </>
     )
   } else if (entry?.status === 'aguardando_tecnica' || (own && skill.techCheck && attemptScore(skill, entry?.best) === 1 && !met)) {
@@ -195,12 +196,15 @@ function NumberedCard({ title, items }) {
   )
 }
 
-function HowTo({ skill }) {
+export function HowTo({ skill }) {
   const { primary, secondary } = skill.muscles
   const label = (list) => list.map((muscle) => MUSCLE_LABELS[muscle] ?? muscle).join(', ')
   return (
     <div className="grid grid-cols-1 gap-3">
-      <NumberedCard title="Dicas de execução" items={skill.cues} />
+      <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
+        <MediaSlot skill={skill} />
+        <NumberedCard title="Dicas de execução" items={skill.cues} />
+      </div>
       <section aria-label="Erros comuns" className="jf-surface rounded-3xl p-5">
         <h2 className="text-[15px] font-semibold">Erros comuns</h2>
         <ul className="mt-3 space-y-3">
@@ -217,12 +221,7 @@ function HowTo({ skill }) {
       <section aria-label="Músculos" className="jf-surface rounded-3xl p-5">
         <h2 className="text-[15px] font-semibold">Músculos</h2>
         <div className="mt-3 flex items-center gap-5">
-          <MediaSlot skill={skill}>
-            <div className="flex gap-2">
-              <BodyFigure view="anterior" primary={primary} secondary={secondary} width={64} />
-              <BodyFigure view="posterior" primary={primary} secondary={secondary} width={64} />
-            </div>
-          </MediaSlot>
+          <BodyPair primary={primary} secondary={secondary} width={64} gap={8} />
           <dl className="min-w-0 space-y-3">
             <div>
               <dt className="flex items-center gap-2 text-[13px] text-muted-foreground">
@@ -452,13 +451,13 @@ function NotFound({ back }) {
   )
 }
 
-function SkillBody({ skill, view, own, coachName, today, uid, onTechnique, onRegister, onAdd, onDelete, onUndo, linkFor }) {
+function SkillBody({ skill, view, own, coachName, today, uid, onTechnique, onRegister, onAdd, onDelete, onUndo, linkFor, makeStory }) {
   const [params, setParams] = useSearchParams()
   const tab = TABS.some((item) => item.id === params.get('aba')) ? params.get('aba') : 'como'
   return (
     <>
       <Header skill={skill} view={view} />
-      <Criterion skill={skill} view={view} coachName={coachName} own={own} uid={uid} onRegister={onRegister} onTechnique={onTechnique} />
+      <Criterion skill={skill} view={view} coachName={coachName} own={own} uid={uid} onRegister={onRegister} onTechnique={onTechnique} makeStory={makeStory} />
       <JoaoExperience text={skill.joaoRef} />
       <PillTabs
         tabs={TABS}
@@ -491,10 +490,10 @@ function OwnSkillPage({ skillId }) {
   const navigate = useNavigate()
   const today = useToday()
   const view = own.view
-  const actions = useSkillActions(own.uid, { catalog: view?.catalog, context: view?.context })
   const [sheet, setSheet] = useState(false)
   const [adding, setAdding] = useState(null)
   const [celebration, setCelebration] = useState(null)
+  const actions = useSkillActions(own.uid, { catalog: view?.catalog, context: view?.context, onConquest: setCelebration })
   const [status, setStatus] = useState(null) // { text, tone }
 
   const skill = view?.catalog.byId.get(skillId)
@@ -521,14 +520,18 @@ function OwnSkillPage({ skillId }) {
   const state = view.states.get(skill.id)
   const entry = view.progress.skills[skill.id]
   const done = state === 'conquistada' || state === 'aguardando'
+  const makeStory = () => skillStory(skill, entry, view.context, view.catalog.trackById.get(skill.track))
   const testNow = !done && missingPrereqs(view.catalog, skill, view.progress).length > 0
   const met = !done && criterionMet(skill, entry)
   const coachName = view.context.coachName
   const last = entry?.attempts?.at(-1) ?? null
 
-  const report = (promise) =>
+  const report = (promise, confirmation) =>
     promise.then(
-      (result) => setStatus(result === 'queued' ? { text: SAVED_TEXT.queued } : null),
+      (result) => {
+        const text = result === 'queued' ? SAVED_TEXT.queued : confirmation
+        setStatus(text ? { text } : null)
+      },
       (error) => {
         setCelebration(null)
         setStatus({ text: errorMessage(error), tone: 'error' })
@@ -538,19 +541,10 @@ function OwnSkillPage({ skillId }) {
   function saveAttempt(attempt) {
     setSheet(false)
     setStatus(null)
-    if (!done && (testNow || skill.techCheck) && meetsCriterion(skill, attempt)) celebrate()
-    report(actions.addAttempt(skill, attempt, { testNow, today }))
-  }
-
-  function celebrate() {
-    const unlocks = unlocksOf(view.catalog, skill.id, view.progress)
-    const pending = needsValidation({ status: 'conquistada', achievedAt: today }, view.context.coachSince)
-    const before = levelInfo(view.summary.xp)
-    setCelebration({ skill, unlocks, pending, before, after: levelInfo(view.summary.xp + (pending ? 0 : skill.xp)) })
+    report(actions.addAttempt(skill, attempt, { testNow, today }), 'Tentativa registrada.')
   }
 
   function markConquered() {
-    celebrate()
     setStatus(null)
     report(actions.conquer(skill, today))
   }
@@ -565,11 +559,9 @@ function OwnSkillPage({ skillId }) {
         coachName={coachName}
         today={today}
         uid={own.uid}
+        makeStory={done ? makeStory : null}
         onRegister={(attempt) => setSheet(attempt ?? true)}
-        onTechnique={(candidate, checked) => {
-          if (meetsCriterion(skill, { ...candidate, checked })) celebrate()
-          return report(actions.confirmTechnique(skill, candidate, checked, today))
-        }}
+        onTechnique={(candidate, checked) => report(actions.confirmTechnique(skill, candidate, checked, today))}
         onAdd={setAdding}
         onDelete={(index) => {
           setStatus(null)
@@ -608,9 +600,10 @@ function OwnSkillPage({ skillId }) {
 
       <AttemptSheet open={Boolean(sheet)} initial={typeof sheet === 'object' ? sheet : null} testNow={testNow} done={done} skill={skill} last={last} today={today} onClose={() => setSheet(false)} onSave={saveAttempt} />
       <AddToProgramSheet exercise={adding} from={`/skills/${skill.id}`} onClose={() => setAdding(null)} />
-      {celebration && (
+      {done && celebration && (
         <LevelUp
           data={celebration}
+          makeStory={makeStory}
           coachName={coachName}
           onClose={() => setCelebration(null)}
           onMap={() => {
@@ -701,5 +694,5 @@ export function SkillPage() {
   const { skillId } = useParams()
   const [params] = useSearchParams()
   const alunoId = params.get('aluno')
-  return alunoId ? <CoachSkillPage skillId={skillId} alunoId={alunoId} /> : <OwnSkillPage skillId={skillId} />
+  return alunoId ? <CoachSkillPage skillId={skillId} alunoId={alunoId} /> : <OwnSkillPage key={skillId} skillId={skillId} />
 }

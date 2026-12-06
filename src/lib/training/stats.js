@@ -317,6 +317,16 @@ export function trainedOn(calendar, date) {
   return (calendar?.[monthKey(date)] ?? []).includes(date.slice(8, 10))
 }
 
+// Para exibição: o dia em curso ainda pode ser treinado. Cada data conta uma vez.
+export function trainingDayStreak(calendar, today) {
+  const through = trainedOn(calendar, today) ? today : addDays(today, -1)
+  let days = 0
+  for (let date = through; trainedOn(calendar, date); date = addDays(date, -1)) {
+    days += 1
+  }
+  return { days, through: days ? through : null }
+}
+
 // Semanas ISO seguidas com treino, terminando nesta semana (ou na passada: a semana atual ainda não acabou).
 // O calendário guarda 12 meses: a sequência conta no máximo até lá.
 export function streakWeeks(calendar, today) {

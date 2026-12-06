@@ -94,6 +94,7 @@ export function DietReport({ nutrition, profile, period, today, own, alunoId }) 
   if (!report.logged && !report.open) {
     return (
       <EmptyReport
+        art="alimentacao"
         title={`Nenhum dia com comida registrada ${periodPhrase(period)}`}
         action={
           own && (

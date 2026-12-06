@@ -96,13 +96,14 @@ function DoneButton({ done, current, onToggle, label }) {
       aria-label={label}
       onClick={onToggle}
       className={cn(
-        'jf-press grid size-14 shrink-0 place-items-center rounded-full',
+        'jf-press relative grid size-14 shrink-0 place-items-center rounded-full',
         done && 'bg-primary text-primary-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.25)]',
         !done && current && 'text-primary shadow-[inset_0_0_0_2px_hsl(var(--primary))]',
         !done && !current && 'text-muted-foreground/70 shadow-[inset_0_0_0_1.5px_hsl(var(--input))]',
       )}
     >
-      <Check className="size-6" strokeWidth={done ? 3 : 2.5} aria-hidden="true" />
+      {!done && current && <span aria-hidden="true" className="absolute size-2 rounded-full bg-primary" />}
+      <Check className="jf-check-icon size-6" data-shown={Boolean(done)} strokeWidth={3} aria-hidden="true" />
     </button>
   )
 }

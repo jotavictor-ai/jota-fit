@@ -8,6 +8,7 @@ import { useMyCoaches } from '@/features/students/queries'
 import { firstName, greeting, todayLabel } from '@/lib/utils'
 import { TodayFood } from '@/features/food/TodayFood'
 import { useToday } from '@/features/food/shared'
+import { useOwnSkills } from '@/features/skills/queries'
 import { TodaySkills } from '@/features/skills/TodaySkills'
 import { TodaySupplements } from '@/features/supplements/TodaySupplements'
 import { DayProgress } from './DayProgress'
@@ -18,6 +19,7 @@ export function TodayPage() {
   const { user, profile } = useAuth()
   const today = useToday()
   const coaches = useMyCoaches()
+  const skills = useOwnSkills()
   const coach = (coaches.data ?? []).find((link) => link.status === 'active')
   const location = useLocation()
   const navigate = useNavigate()
@@ -37,13 +39,14 @@ export function TodayPage() {
       <div className="[&_[aria-labelledby=today-training]>p[role=status]]:min-h-56">
         <TodayTraining
           today={today}
+          nextSkill={skills.view?.next}
           between={
             <>
               <IntakeCard uid={user.uid} coachName={firstName(coach?.personalName)} />
               <DayProgress uid={user.uid} />
+              <TodaySkills own={skills} />
               <TodayFood />
               <TodaySupplements />
-              <TodaySkills />
             </>
           }
         />

@@ -5,8 +5,8 @@ import { useToday } from '@/features/food/shared'
 import { entryScore, formatAttempt, formatTarget, recentConquest } from '@/lib/skills/model'
 import { relativeDay } from '@/lib/training/dates'
 import { nextLabelFor } from './labels'
-import { useOwnSkills } from './queries'
 import { SkillNode } from './SkillNode'
+import { SkillLevel } from './SkillLevel'
 
 // Conquista dos últimos 7 dias: o ouro e o XP (ou a validação que falta).
 function Recent({ recent, today, coachName }) {
@@ -62,13 +62,11 @@ function Next({ view }) {
 
 // Hoje: a próxima skill recomendada (com o quanto falta) e a conquista recente. Sem catálogo nem mapa (sem
 // rede e sem cópia), o card sai: o treino do dia vem primeiro.
-export function TodaySkills() {
-  const own = useOwnSkills()
+export function TodaySkills({ own }) {
   const today = useToday()
   const view = own.view
   if (own.error) return null
   const recent = view ? recentConquest(view.catalog, view.progress, view.states, today) : null
-  if (view && !view.next && !recent) return null
   return (
     <section aria-labelledby="hoje-skills" className="mb-8">
       <div className="mb-4 flex items-baseline justify-between gap-3">
@@ -83,6 +81,7 @@ export function TodaySkills() {
         <LoadingLine>Carregando suas skills</LoadingLine>
       ) : (
         <div className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
+          <SkillLevel summary={view.summary} coachName={view.context.coachName} className="px-5 py-4" />
           {recent && <Recent recent={recent} today={today} coachName={view.context.coachName} />}
           {view.next && <Next view={view} />}
         </div>
