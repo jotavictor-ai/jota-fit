@@ -1,0 +1,12 @@
+{
+  "motivo": "Proteger a primeira visita no celular, em especial a entrada compartilhada e os módulos que cada aba abre. Limites em bytes gzip do build de produção, com 10% de folga.",
+  "limiteEntradaBytes": 418459,
+  "comuns": ["workbox-window.prod.es5"],
+  "telas": [
+    { "nome": "Hoje", "modulos": ["TodayDetails"], "limiteBytes": 459282 },
+    { "nome": "Treino", "modulos": [], "limiteBytes": 420878 },
+    { "nome": "Skills", "modulos": ["SkillsPage"], "limiteBytes": 432824 },
+    { "nome": "Comida", "modulos": ["FoodPage"], "limiteBytes": 449356 },
+    { "nome": "Perfil", "modulos": ["ProfilePage"], "limiteBytes": 426521 }
+  ]
+}

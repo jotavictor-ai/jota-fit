@@ -24,6 +24,7 @@ import { formatDayMonth } from '@/lib/training/dates'
 import { cn, dayMonth, firstName } from '@/lib/utils'
 import { DataExportCard } from './DataExportCard'
 import { InstallSheet } from './InstallSheet'
+import { useAppInstalled } from './install'
 
 const VERSION = import.meta.env.VITE_APP_VERSION ?? ''
 const BUILD = import.meta.env.VITE_APP_BUILD ?? ''
@@ -163,7 +164,7 @@ function MoreSection({ uid }) {
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
         </li>
-        <li>
+        <li hidden={useAppInstalled()}>
           <button type="button" className={ROW} onClick={() => setInstalling(true)}>
             {rowIcon(Smartphone)}
             <span className="min-w-0 flex-1">

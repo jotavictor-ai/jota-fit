@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { loadFoodCatalog } from '@/lib/food/catalog'
+import { catalogQueryOptions } from '@/lib/catalog/query-options'
 import { emptyDay, recentFoods } from '@/lib/food/day'
 import { buildFoodIndex, mergeFoods } from '@/lib/food/search'
 import { getBodyStats, getFoodDay, getFoodRange, getNutritionProfile, getNutritionStats, getRecentDays, listFoods, listMeals } from '@/lib/food/store'
@@ -23,7 +24,7 @@ const retryUnlessOffline = (failureCount, error) => error?.code !== 'unavailable
 const FRESH = 60_000
 
 export function useFoodCatalog() {
-  return useQuery({ queryKey: foodKeys.catalog, queryFn: () => loadFoodCatalog(), staleTime: Infinity, gcTime: Infinity, retry: 1 })
+  return useQuery({ ...catalogQueryOptions, queryKey: foodKeys.catalog, queryFn: () => loadFoodCatalog() })
 }
 
 // Um dia: o cache do aparelho na hora; o servidor corrige em segundo plano. null = nada registrado.

@@ -7,15 +7,20 @@ import { EmailLinkPage } from '@/features/auth/EmailLinkPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { WelcomePage } from '@/features/profile/WelcomePage'
 import { TodayPage } from '@/features/today/TodayPage'
-import { DayPage } from '@/features/training/DayPage'
-import { SessionEditPage, SessionPage } from '@/features/training/SessionPage'
-import { SummaryPage } from '@/features/training/SummaryPage'
-import { TrainingPage } from '@/features/training/TrainingPage'
+import { OpeningQueries as TrainingOpeningQueries, TrainingPage } from '@/features/training/TrainingPage'
 
-// Hoje, login e o fluxo de abrir/concluir um treino ficam no shell. Telas secundárias
-// têm chunks próprios, mas o service worker continua guardando todos para uso offline.
-const lazyPage = (load, name) => async () => ({ Component: (await load())[name] })
+// A sessão, a edição e o resumo só carregam quando abertos. O SW guarda as rotas para uso offline.
+const lazyPage = (load, name) => async () => {
+  const page = await load()
+  const route = { Component: page[name] }
+  if (page.OpeningQueries) route.handle = { OpeningQueries: page.OpeningQueries }
+  return route
+}
 
+const DayPage = lazyPage(() => import('@/features/training/DayPage'), 'DayPage')
+const SessionPage = lazyPage(() => import('@/features/training/SessionPage'), 'SessionPage')
+const SessionEditPage = lazyPage(() => import('@/features/training/SessionPage'), 'SessionEditPage')
+const SummaryPage = lazyPage(() => import('@/features/training/SummaryPage'), 'SummaryPage')
 const FoodPage = lazyPage(() => import('@/features/food/FoodPage'), 'FoodPage')
 const WeightPage = lazyPage(() => import('@/features/food/WeightPage'), 'WeightPage')
 const InvitePage = lazyPage(() => import('@/features/invite/InvitePage'), 'InvitePage')
@@ -57,16 +62,16 @@ export const router = createBrowserRouter([
                 errorElement: <RouteError />,
                 children: [
                   { index: true, element: <TodayPage /> },
-                  { path: 'treino', element: <TrainingPage /> },
+                  { path: 'treino', element: <TrainingPage />, handle: { OpeningQueries: TrainingOpeningQueries } },
                   { path: 'treino/biblioteca', lazy: LibraryPage },
                   { path: 'treino/historico', lazy: HistoryPage },
                   // Telas de foco (empilhadas): sem a navegação em ilha, com a ação principal fixa no pé.
-                  { path: 'treino/dia/:dayId', element: <DayPage />, handle: { focused: true } },
+                  { path: 'treino/dia/:dayId', lazy: DayPage, handle: { focused: true } },
                   { path: 'treino/exercicio/:exerciseId', lazy: ExercisePage, handle: { focused: true } },
                   // Sessão: tela imersiva (topo próprio com cronômetro, sem cabeçalho nem navegação do app).
-                  { path: 'treino/sessao/:dayId', element: <SessionPage />, handle: { focused: true, immersive: true } },
-                  { path: 'treino/sessoes/:sessionId/editar', element: <SessionEditPage />, handle: { focused: true, immersive: true } },
-                  { path: 'treino/resumo/:sessionId', element: <SummaryPage />, handle: { focused: true } },
+                  { path: 'treino/sessao/:dayId', lazy: SessionPage, handle: { focused: true, immersive: true } },
+                  { path: 'treino/sessoes/:sessionId/editar', lazy: SessionEditPage, handle: { focused: true, immersive: true } },
+                  { path: 'treino/resumo/:sessionId', lazy: SummaryPage, handle: { focused: true } },
                   { path: 'treino/novo', lazy: ProgramEditorPage, handle: { focused: true } },
                   { path: 'treino/editar/:programId', lazy: ProgramEditorPage, handle: { focused: true } },
                   { path: 'comida', lazy: FoodPage },

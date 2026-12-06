@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { readPending } from '@/lib/training/pending'
-import { repairPendingStats } from '@/lib/training/service'
 import { warmReportsCache } from '@/lib/training/store'
 import { trainingKeys } from './queries'
 
@@ -19,6 +18,7 @@ export function usePendingRepair(uid) {
       if (running || globalThis.navigator?.onLine === false || !readPending(uid).length) return
       running = true
       try {
+        const { repairPendingStats } = await import('@/lib/training/service')
         const repaired = await repairPendingStats(uid)
         if (repaired.length) {
           queryClient.invalidateQueries({ queryKey: trainingKeys.stats(uid) })
@@ -26,6 +26,8 @@ export function usePendingRepair(uid) {
           queryClient.invalidateQueries({ queryKey: ['exerciseStats', uid] })
           queryClient.invalidateQueries({ queryKey: trainingKeys.history(uid) })
         }
+      } catch {
+        // Se a rede cair, a fila continua no aparelho para a próxima conexão.
       } finally {
         running = false
       }

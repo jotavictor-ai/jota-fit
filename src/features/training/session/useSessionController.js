@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { recordInstallAction } from '@/features/profile/install'
 import { errorMessage } from '@/lib/errors'
 import { afterSetDone, currentIndex, firstPendingSet, nextPendingAfter } from '@/lib/training/flow'
 import { nextSetType } from '@/lib/training/metrics'
@@ -18,22 +19,22 @@ const WRITE_DELAY_MS = 800
 function createWriter(uid, sessionId, onError) {
   let pending = null
   let timer = null
-  function flush() {
+  function flush(onSaved) {
     clearTimeout(timer)
     timer = null
     if (!pending) return
     const data = pending
     pending = null
-    settleWrite(saveSessionProgress(uid, sessionId, data), { onLateError: onError }).catch(onError)
+    settleWrite(saveSessionProgress(uid, sessionId, data), { onLateError: onError }).then(onSaved).catch(onError)
   }
   return {
-    schedule(session, immediate) {
+    schedule(session, immediate, onSaved) {
       pending = session
       clearTimeout(timer)
-      if (immediate) flush()
+      if (immediate) flush(onSaved)
       else timer = setTimeout(flush, WRITE_DELAY_MS)
     },
-    flush,
+    flush: () => flush(),
     cancel() {
       clearTimeout(timer)
       timer = null
@@ -119,13 +120,13 @@ export function useSessionController({ uid, initial, mode, bestById }) {
   }, [writer])
 
   const commit = useCallback(
-    (next, { immediate = false } = {}) => {
+    (next, { immediate = false, onSaved } = {}) => {
       sessionRef.current = next
       setSession(next)
       setDirty(true)
       if (persisted) {
         queryClient.setQueryData(trainingKeys.activeSession(uid), next)
-        writer.schedule(next, immediate)
+        writer.schedule(next, immediate, onSaved)
       }
     },
     [persisted, queryClient, uid, writer],
@@ -193,7 +194,7 @@ export function useSessionController({ uid, initial, mode, bestById }) {
       const current = sessionRef.current
       const done = !current.exercises[index].sets[setIndex].done
       const next = setSetDone(current, index, setIndex, done, { now: Date.now(), bestById: bestRef.current })
-      commit(next, { immediate: true })
+      commit(next, { immediate: true, onSaved: done ? recordInstallAction : undefined })
       if (!done) {
         setCursor({ index, setIndex })
         return

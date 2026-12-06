@@ -35,6 +35,7 @@ import { AddToProgramSheet } from './AddToProgramSheet'
 import { AttemptSheet } from './AttemptSheet'
 import { LevelUp } from './LevelUp'
 import { JoaoExperience } from './JoaoExperience'
+import { useOnline } from '@/lib/use-online'
 import { MediaSlot } from './MediaSlot'
 import { attemptLabel, CONSEQUENCE_NOTICE, trackColor } from './labels'
 import { Pictogram } from './Pictogram'
@@ -55,12 +56,12 @@ const SAVED_TEXT = { queued: 'Salvo neste aparelho. Sobe quando a internet volta
 // ---------- topo ----------
 
 function Header({ skill, view }) {
-  const state = view.states.get(skill.id)
+  const state = view.states?.get(skill.id)
   const track = view.catalog.trackById.get(skill.track)
   const subtitle = view.catalog.version === 2 ? skill.communityName : skill.namePt
   return (
     <header className="mb-5 mt-3 flex items-center gap-4">
-      <SkillNode skill={skill} state={state} score={entryScore(skill, view.progress.skills[skill.id])} size={84} />
+      <SkillNode skill={skill} state={state} score={entryScore(skill, view.progress?.skills[skill.id])} size={84} />
       <div className="min-w-0 flex-1">
         <h1 className="jf-display text-[2.375rem] leading-[0.95] [overflow-wrap:anywhere]">
           <Unbroken text={skill.name} />
@@ -82,7 +83,7 @@ function Header({ skill, view }) {
 }
 
 // O critério em número grande, o que ele pede por escrito e onde a pessoa está.
-function Criterion({ skill, view, coachName, own, uid, onRegister, onTechnique, makeStory }) {
+function CriterionProgress({ skill, view, coachName, own, uid, onRegister, onTechnique, makeStory }) {
   const state = view.states.get(skill.id)
   const entry = view.progress.skills[skill.id]
   const score = entryScore(skill, entry)
@@ -165,13 +166,23 @@ function Criterion({ skill, view, coachName, own, uid, onRegister, onTechnique, 
   }
 
   return (
+    <>
+      <div className="mt-4 border-t border-border/70 pt-4">{status}</div>
+      <TestAttemptMarks skill={skill} entry={entry} />
+      <TestTrainingSets skill={skill} uid={uid} onRegister={onRegister} />
+    </>
+  )
+}
+
+function Criterion({ skill, view, ...props }) {
+  return (
     <section aria-label="Critério" className="jf-surface rounded-3xl p-5">
       <p className="jf-num text-[3rem] leading-[0.9] text-foreground">{formatTarget(skill)}</p>
       {criterionDetail(skill) && <p className="mt-2 text-[17px] leading-snug text-secondary-foreground">{criterionDetail(skill)}</p>}
       {skill.consequence && <p className="mt-2 text-[15px] text-muted-foreground">{CONSEQUENCE_NOTICE}</p>}
-      <div className="mt-4 border-t border-border/70 pt-4">{status}</div>
-      <TestAttemptMarks skill={skill} entry={entry} />
-      <TestTrainingSets skill={skill} uid={uid} onRegister={onRegister} />
+      {view.progress
+        ? <CriterionProgress skill={skill} view={view} {...props} />
+        : <p className="mt-3 text-sm text-muted-foreground">Seu progresso aparece quando a internet voltar.</p>}
     </section>
   )
 }
@@ -196,13 +207,50 @@ function NumberedCard({ title, items }) {
   )
 }
 
-export function HowTo({ skill }) {
+function SkillMuscles({ skill, offline }) {
   const { primary, secondary } = skill.muscles
   const label = (list) => list.map((muscle) => MUSCLE_LABELS[muscle] ?? muscle).join(', ')
   return (
+    <section aria-label="Músculos" className="jf-surface rounded-3xl p-5">
+      <h2 className="text-[15px] font-semibold">Músculos</h2>
+      {offline && <p className="mt-1 text-sm text-muted-foreground">O vídeo precisa de internet.</p>}
+      <div className="mt-3 flex items-center gap-5">
+        <BodyPair primary={primary} secondary={secondary} width={64} gap={8} />
+        <dl className="min-w-0 space-y-3">
+          <div>
+            <dt className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
+              Principal
+            </dt>
+            <dd className="mt-0.5 text-[15px]">{label(primary)}</dd>
+          </div>
+          {secondary.length > 0 && (
+            <div>
+              <dt className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                <span className="size-2.5 rounded-full bg-primary/40" aria-hidden="true" />
+                Ajudam
+              </dt>
+              <dd className="mt-0.5 text-[15px]">{label(secondary)}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+export function HowTo({ skill }) {
+  const online = useOnline()
+  const offline = !online && Boolean(skill.media?.loop)
+  return (
     <div className="grid grid-cols-1 gap-3">
       <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
-        <MediaSlot skill={skill} />
+        {offline ? (
+          <div className="grid content-start gap-2">
+            <MediaSlot skill={skill} offline />
+            <SkillMuscles skill={skill} offline />
+          </div>
+        ) : <MediaSlot skill={skill} />}
         <NumberedCard title="Dicas de execução" items={skill.cues} />
       </div>
       <section aria-label="Erros comuns" className="jf-surface rounded-3xl p-5">
@@ -218,30 +266,7 @@ export function HowTo({ skill }) {
           ))}
         </ul>
       </section>
-      <section aria-label="Músculos" className="jf-surface rounded-3xl p-5">
-        <h2 className="text-[15px] font-semibold">Músculos</h2>
-        <div className="mt-3 flex items-center gap-5">
-          <BodyPair primary={primary} secondary={secondary} width={64} gap={8} />
-          <dl className="min-w-0 space-y-3">
-            <div>
-              <dt className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-                Principal
-              </dt>
-              <dd className="mt-0.5 text-[15px]">{label(primary)}</dd>
-            </div>
-            {secondary.length > 0 && (
-              <div>
-                <dt className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                  <span className="size-2.5 rounded-full bg-primary/40" aria-hidden="true" />
-                  Ajudam
-                </dt>
-                <dd className="mt-0.5 text-[15px]">{label(secondary)}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
-      </section>
+      {!offline && <SkillMuscles skill={skill} />}
     </div>
   )
 }
@@ -414,11 +439,11 @@ function Path({ skill, view, linkFor }) {
         <h2 className="mb-2 px-1 text-[15px] font-semibold text-secondary-foreground">{title}</h2>
         <ul className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
           {items.map((item) => {
-            const state = view.states.get(item.id)
+            const state = view.states?.get(item.id)
             return (
               <li key={item.id}>
                 <Link to={linkFor(item)} className="flex min-h-16 items-center gap-3 px-4 py-2.5 transition-colors duration-150 ease-out hover:bg-secondary/40 focus-visible:-outline-offset-2">
-                  <SkillNode skill={item} state={state} score={entryScore(item, view.progress.skills[item.id])} size={40} />
+                  <SkillNode skill={item} state={state} score={entryScore(item, view.progress?.skills[item.id])} size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{item.name}</span>
                     <span className="jf-num block text-[15px] text-muted-foreground">{formatTarget(item)}</span>
@@ -453,14 +478,15 @@ function NotFound({ back }) {
 
 function SkillBody({ skill, view, own, coachName, today, uid, onTechnique, onRegister, onAdd, onDelete, onUndo, linkFor, makeStory }) {
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some((item) => item.id === params.get('aba')) ? params.get('aba') : 'como'
+  const tabs = view.progress ? TABS : TABS.filter((item) => item.id !== 'historico')
+  const tab = tabs.some((item) => item.id === params.get('aba')) ? params.get('aba') : 'como'
   return (
     <>
       <Header skill={skill} view={view} />
       <Criterion skill={skill} view={view} coachName={coachName} own={own} uid={uid} onRegister={onRegister} onTechnique={onTechnique} makeStory={makeStory} />
       <JoaoExperience text={skill.joaoRef} />
       <PillTabs
-        tabs={TABS}
+        tabs={tabs}
         value={tab}
         onChange={(id) => {
           const next = new URLSearchParams(params)
@@ -496,9 +522,18 @@ function OwnSkillPage({ skillId }) {
   const actions = useSkillActions(own.uid, { catalog: view?.catalog, context: view?.context, onConquest: setCelebration })
   const [status, setStatus] = useState(null) // { text, tone }
 
-  const skill = view?.catalog.byId.get(skillId)
+  const skill = (view?.catalog ?? own.offlineCatalog)?.byId.get(skillId)
   const back = { to: skill ? `/skills?trilha=${skill.track}` : '/skills', label: 'Skills' }
 
+  if (own.offlineCatalog) {
+    if (!skill) return <NotFound back={back} />
+    return (
+      <>
+        <BackLink to={back.to}>{back.label}</BackLink>
+        <SkillBody skill={skill} view={{ catalog: own.offlineCatalog }} linkFor={(item) => `/skills/${item.id}`} />
+      </>
+    )
+  }
   if (own.error) {
     return (
       <>

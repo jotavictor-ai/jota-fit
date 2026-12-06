@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Navigate, Outlet, useLocation, useMatches } from 'react-router'
 import { StatusScreen } from '@/components/StatusScreen'
 import { AppOpening } from '@/components/AppOpening'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -8,8 +8,9 @@ import { entryRedirect } from '@/lib/intake/model'
 // Logado + perfil carregado. Sem nome, manda pro /bem-vindo; conta nova, depois do nome, para a ficha (uma vez).
 // Quem já tinha conta nunca é levado: o Hoje mostra o card para completar.
 export function RequireAuth() {
-  const { status, profile, profileStatus, profileError, refetchProfile } = useAuth()
+  const { status, user, profile, profileStatus, profileError, refetchProfile } = useAuth()
   const location = useLocation()
+  const OpeningQueries = useMatches().at(-1)?.handle?.OpeningQueries
 
   if (status === 'loading') return <AppOpening />
   const here = location.pathname + location.search
@@ -27,7 +28,10 @@ export function RequireAuth() {
       />
     )
   }
-  if (!profile) return <AppOpening profile />
+  if (!profile) {
+    // A rota pode iniciar a leitura da própria conta enquanto aguarda o perfil para aparecer.
+    return <><AppOpening profile />{OpeningQueries && <OpeningQueries uid={user.uid} />}</>
+  }
   const redirect = entryRedirect(profile, location.pathname)
   if (redirect) return <Navigate to={redirect} replace state={{ from: here }} />
 

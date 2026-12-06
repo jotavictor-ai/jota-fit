@@ -95,14 +95,25 @@ function CopyConfirm({ copier, count, unknown }) {
   )
 }
 
-// /comida — faixa de dias, resumo com anéis, água, ações rápidas e as refeições do dia.
-export function FoodPage() {
-  const { user } = useAuth()
-  const uid = user.uid
+function useFoodDate() {
   const today = useToday()
   const [params, setParams] = useSearchParams()
   const requested = params.get('date')
   const date = isDateKey(requested) && requested <= today ? requested : today
+  return { today, date, setParams }
+}
+
+export function OpeningQueries({ uid }) {
+  const { date } = useFoodDate()
+  useFoodDay(uid, date)
+  return null
+}
+
+// /comida — faixa de dias, resumo com anéis, água, ações rápidas e as refeições do dia.
+export function FoodPage() {
+  const { user } = useAuth()
+  const uid = user.uid
+  const { today, date, setParams } = useFoodDate()
   const range = useFoodRange(uid, stripStart(today), today)
   const dayQuery = useFoodDay(uid, date)
   const profile = useNutritionProfile(uid)

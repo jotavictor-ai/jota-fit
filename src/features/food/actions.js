@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { recordInstallAction } from '@/features/profile/install'
 import { addItems, emptyDay, recentFoods, removeItem, roomLeft, updateItem, waterDelta } from '@/lib/food/day'
 import { registerWeight, removeWeightEntry } from '@/lib/food/service'
 import {
@@ -121,13 +122,13 @@ export function useDayActions(uid, date) {
     () => ({
       // Lançar itens (catálogo, recente, texto, refeição salva, copiar ontem).
       add(items) {
+        if (!items.length) return Promise.resolve('saved')
         return run((before) => {
-          if (!items.length) return {}
           if (roomLeft(before) < items.length) throw limitError()
           queryClient.setQueryData(foodKeys.recent(uid), (old) => withRecent(old, items))
           const next = addItems(before, items)
           return { next, commit: addToDayDoc(uid, date, items, { goal, nutrition: nutritionFor(before, next) }) }
-        })
+        }).then(recordInstallAction)
       },
       // Água: +250 / −250 ml (entre 0 e 10 litros).
       water(deltaMl) {
