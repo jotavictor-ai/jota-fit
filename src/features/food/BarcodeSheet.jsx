@@ -12,6 +12,8 @@ const CAMERA_TEXT = {
   on: 'Aponte para o código de barras da embalagem.',
   denied: 'Sem permissão para a câmera. Libere nas configurações do navegador ou digite o código.',
   off: 'Câmera indisponível neste aparelho. Digite o código abaixo.',
+  interrupted: 'A câmera parou.',
+  read: 'Código lido.',
 }
 
 // Câmera (quando existe) e o campo para digitar. `onLookup(code)` resolve o código (cache ou OFF).
@@ -19,10 +21,12 @@ function Scanner({ onLookup }) {
   const video = useRef(null)
   const formId = useId()
   const [camera, setCamera] = useState('starting')
+  const [attempt, setAttempt] = useState(0)
   const [code, setCode] = useState('')
   const [error, setError] = useState(null)
   const [searching, setSearching] = useState(false)
   const busy = useRef(false)
+  const cameraFailed = ['denied', 'off', 'interrupted'].includes(camera)
 
   async function lookup(raw) {
     const normalized = normalizeBarcode(raw)
@@ -44,37 +48,58 @@ function Scanner({ onLookup }) {
     }
   }
   const onDetected = useEffectEvent((value) => {
-    setCamera('off')
+    setCamera('read')
     setCode(value)
     lookup(value)
   })
 
   useEffect(() => {
-    let stop = null
-    let cancelled = false
+    let current
     let detected = false
-    startScanner(video.current, (value) => {
-      if (cancelled || detected) return
-      detected = true
-      stop?.()
-      stop = null
-      onDetected(value)
-    })
-      .then((stopper) => {
-        if (cancelled || detected) stopper()
-        else {
-          stop = stopper
-          setCamera('on')
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) setCamera(err?.name === 'NotAllowedError' ? 'denied' : 'off')
-      })
-    return () => {
-      cancelled = true
-      stop?.()
+    function closeCamera() {
+      current?.abort()
+      current = null
     }
-  }, [])
+    function openCamera() {
+      if (current || detected || document.hidden) return
+      const session = new AbortController()
+      current = session
+      startScanner(video.current, value => {
+        detected = true
+        closeCamera()
+        onDetected(value)
+      }, {
+        signal: session.signal,
+        onEnded: () => {
+          closeCamera()
+          setCamera('interrupted')
+        },
+      }).then(() => {
+        if (!session.signal.aborted) setCamera('on')
+      }).catch(err => {
+        if (!session.signal.aborted) setCamera(err?.name === 'NotAllowedError' ? 'denied' : 'off')
+      })
+    }
+    function onVisibility() {
+      if (document.hidden) {
+        closeCamera()
+        if (!detected) setCamera('starting')
+      } else {
+        openCamera()
+      }
+    }
+    openCamera()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      closeCamera()
+    }
+  }, [attempt])
+
+  function retryCamera() {
+    setCamera('starting')
+    setAttempt(previous => previous + 1)
+  }
 
   return (
     <>
@@ -82,9 +107,10 @@ function Scanner({ onLookup }) {
         <video ref={video} muted playsInline aria-label="Prévia da câmera para ler o código de barras" className={camera === 'on' ? 'block size-full object-cover' : 'hidden'} />
         {camera === 'on' && <span aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-xl shadow-[0_0_0_2px_hsl(var(--primary)),0_0_0_999px_hsl(240_10%_2%/0.45)]" />}
         <p role="status" className={camera === 'on' ? 'absolute inset-x-0 bottom-0 bg-background/80 px-4 py-2 text-center text-[13px]' : 'flex items-start gap-3 px-4 py-4 text-[15px] text-secondary-foreground'}>
-          {camera === 'denied' || camera === 'off' ? <CameraOff className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+          {cameraFailed && <CameraOff className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
           {CAMERA_TEXT[camera]}
         </p>
+        {cameraFailed && <Button type="button" variant="secondary" size="sm" className="mx-4 mb-4" onClick={retryCamera}>Tentar de novo</Button>}
       </div>
 
       <form

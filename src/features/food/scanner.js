@@ -18,48 +18,78 @@ async function nativeFormats() {
   }
 }
 
-export async function startScanner(video, onCode) {
+export async function startScanner(video, onCode, { signal, onEnded } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw noCamera()
   const formats = await nativeFormats()
-  if (formats.length) {
-    const detector = new window.BarcodeDetector({ formats })
-    const stream = await navigator.mediaDevices.getUserMedia(CONSTRAINTS)
-    video.srcObject = stream
-    await video.play().catch(() => {})
-    let stopped = false
-    let timer = null
-    const stop = () => {
-      if (stopped) return
-      stopped = true
-      clearTimeout(timer)
-      stream.getTracks().forEach((track) => track.stop())
-      if (video.srcObject === stream) video.srcObject = null
+  const detector = formats.length ? new window.BarcodeDetector({ formats }) : null
+  const reader = detector ? null : (await import('./barcode-reader')).createBarcodeReader()
+  if (signal?.aborted) throw signal.reason
+  const stream = await navigator.mediaDevices.getUserMedia(CONSTRAINTS)
+  const tracks = stream.getTracks()
+  let stopped = false
+  let timer
+  let controls
+
+  function stop() {
+    if (stopped) return
+    stopped = true
+    signal?.removeEventListener('abort', stop)
+    stream.removeEventListener('inactive', ended)
+    clearTimeout(timer)
+    controls?.stop()
+    for (const track of tracks) {
+      track.removeEventListener('ended', ended)
+      track.stop()
     }
-    const tick = async () => {
-      if (stopped) return
-      try {
-        const found = (await detector.detect(video)).find((item) => item.rawValue)
-        if (found && !stopped) {
-          stop()
-          onCode(found.rawValue)
-          return
-        }
-      } catch {
-        // quadro ruim: tenta o próximo
-      }
-      if (!stopped) timer = setTimeout(tick, FRAME_MS)
-    }
-    tick()
-    return stop
+    if (video.srcObject === stream) video.srcObject = null
   }
-  const { createBarcodeReader } = await import('./barcode-reader')
-  const reader = createBarcodeReader()
-  let done = false
-  const controls = await reader.decodeFromConstraints(CONSTRAINTS, video, (result) => {
-    if (result && !done) {
-      done = true
-      onCode(result.getText())
+
+  function ended() {
+    if (stopped) return
+    stop()
+    onEnded?.()
+  }
+
+  function found(code) {
+    if (stopped) return
+    stop()
+    onCode(code)
+  }
+
+  async function tick() {
+    let result
+    try {
+      result = (await detector.detect(video)).find(item => item.rawValue)
+    } catch {
+      // Um quadro ruim não encerra a leitura.
     }
-  })
-  return () => controls.stop()
+    if (stopped) return
+    if (result) found(result.rawValue)
+    else timer = setTimeout(tick, FRAME_MS)
+  }
+
+  try {
+    // A permissão pode chegar depois que outra abertura já assumiu a prévia.
+    if (signal?.aborted) throw signal.reason
+    signal?.addEventListener('abort', stop)
+    stream.addEventListener('inactive', ended)
+    for (const track of tracks) track.addEventListener('ended', ended)
+    if (!stream.active) throw noCamera()
+    video.srcObject = stream
+    await video.play()
+    if (stopped) return stop
+    if (!stream.active) ended()
+    else if (detector) tick()
+    else {
+      // O ZXing lê o vídeo que já está tocando. Só esta abertura gerencia o stream.
+      controls = reader.scan(video, result => {
+        // O ZXing agenda o próximo quadro depois do callback. Só então stop() pode cancelá-lo.
+        if (result) queueMicrotask(() => found(result.getText()))
+      })
+    }
+  } catch (error) {
+    stop()
+    throw error
+  }
+  return stop
 }

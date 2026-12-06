@@ -8,19 +8,17 @@ import {
 } from 'firebase/firestore'
 import { resolveAuthDomain } from '@/lib/auth-flow'
 
-const env = import.meta.env
-
-const useEmulators = env.DEV && env.VITE_USE_EMULATORS === '1'
+const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === '1'
 
 export const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   // Em jota-fit.web.app o login do Google roda no próprio domínio (Safari do iPhone): ver src/lib/auth-flow.js.
-  authDomain: resolveAuthDomain(env.VITE_FIREBASE_AUTH_DOMAIN, globalThis.location, { emulators: useEmulators }),
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
-  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,
+  authDomain: resolveAuthDomain(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN, globalThis.location, { emulators: useEmulators }),
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 }
 
 const hasConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId)
