@@ -121,6 +121,17 @@ describe('sessions: dono', () => {
     await assertSucceeds(startSession(db, BETO, 'tablet'))
   })
 
+  test('outro aparelho pode descartar a sessão ativa e iniciar a próxima', async () => {
+    const phone = aluno(env, BETO)
+    const tablet = aluno(env, BETO)
+    await assertSucceeds(startSession(phone, BETO, 'phone'))
+    const active = await assertSucceeds(getDoc(sessionRef(tablet, BETO, 'phone')))
+    expect(active.data().status).toBe('active')
+    expect(active.data().activeLock).toBe(true)
+    await assertSucceeds(discardLockedSession(tablet, BETO, 'phone'))
+    await assertSucceeds(startSession(tablet, BETO, 'tablet'))
+  })
+
   test('aluno começa a sessão ativa e grava o progresso das séries', async () => {
     const db = aluno(env, ANA)
     await assertSucceeds(startSession(db, ANA, 's2', { dayId: 'd2', dayName: 'Treino B' }))
