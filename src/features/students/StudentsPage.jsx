@@ -212,7 +212,7 @@ function PanelSection({ query, panel, today, intakes, skills }) {
       </div>
     )
   } else if (!panel.cards.length) {
-    body = <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">Nenhum aluno ativo agora. Os pausados estão logo abaixo.</p>
+    body = <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">{query.hasNextPage ? 'Nenhum aluno ativo entre os alunos exibidos. Carregue mais alunos para continuar.' : 'Nenhum aluno ativo agora. Os pausados estão logo abaixo.'}</p>
   } else {
     body = (
       <ul className="grid grid-cols-1 gap-3">
