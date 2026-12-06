@@ -234,6 +234,9 @@ function PanelSection({ query, panel, today, intakes, skills }) {
           </h2>
           <p className="text-[13px] text-muted-foreground">{periodLabel(periodOf('semana', today))}</p>
         </div>
+        {query.isError && links.length > 0 && !query.isFetchNextPageError && (
+          <ErrorBlock message={`Não foi possível atualizar os alunos. ${errorMessage(query.error)} A lista abaixo pode estar desatualizada.`} onRetry={() => query.refetch()} />
+        )}
         {body}
       </section>
       {paused.length > 0 && (

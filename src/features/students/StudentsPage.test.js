@@ -56,3 +56,22 @@ test('primeira página só com pausados não afirma que não há ativos nas pró
     client.clear()
   }
 })
+
+test('falha ao atualizar a lista mantém os alunos e mostra aviso com nova tentativa', () => {
+  pagedQuery.overrides = { isError: true, error: { code: 'unavailable' }, refetch: vi.fn() }
+  const client = new QueryClient()
+  try {
+    const html = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(MemoryRouter, null, createElement(StudentsPage)),
+    ))
+
+    expect(html.includes('aluno-0')).toBe(true)
+    expect(html.includes('Sem conexão com o servidor')).toBe(true)
+    expect(html.includes('Tentar de novo')).toBe(true)
+  } finally {
+    pagedQuery.overrides = {}
+    client.clear()
+  }
+})
