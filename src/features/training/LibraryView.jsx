@@ -267,7 +267,7 @@ export function LibraryView({ mode = 'browse', picked, onPick, onCreated, autoFo
 
   let body
   if (library.isPending) body = <LoadingLine>Abrindo a biblioteca</LoadingLine>
-  else if (library.isError) body = <ErrorBlock message={errorMessage(library.error)} onRetry={() => library.refetch()} />
+  else if (library.isError && !library.data) body = <ErrorBlock message={errorMessage(library.error)} onRetry={() => library.refetch()} />
   else if (results === null) {
     body = (
       <>
@@ -327,6 +327,12 @@ export function LibraryView({ mode = 'browse', picked, onPick, onCreated, autoFo
           <FilterChips filters={filters} />
         </div>
       </div>
+      {library.isError && library.data && (
+        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary/60 px-4 py-2 text-sm text-secondary-foreground">
+          <span>{library.ownError ? 'Não consegui atualizar seus exercícios. Exibindo os já carregados.' : 'Não consegui atualizar a biblioteca. Exibindo os exercícios já carregados.'}</span>
+          <Button variant="ghost" size="sm" onClick={() => library.refetch()}>Tentar de novo</Button>
+        </div>
+      )}
       <div className="mt-3">{body}</div>
       {creating !== null && (
         <CreateExerciseSheet

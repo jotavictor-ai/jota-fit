@@ -92,7 +92,14 @@ export function useLibrary() {
     const items = [...mine, ...catalog.data.items]
     return { items, byId: new Map(items.map((item) => [item.id, item])), index: buildIndex(items) }
   }, [catalog.data, own.data])
-  return { data: value, isPending: catalog.isPending, isError: catalog.isError, error: catalog.error, refetch: catalog.refetch }
+  return {
+    data: value,
+    isPending: catalog.isPending,
+    isError: catalog.isError || own.isError,
+    error: own.error ?? catalog.error,
+    ownError: own.isError,
+    refetch: catalog.isError && !catalog.data ? catalog.refetch : own.isError ? own.refetch : catalog.refetch,
+  }
 }
 
 // Tem personal acompanhando? (vínculo ativo ou pausado)

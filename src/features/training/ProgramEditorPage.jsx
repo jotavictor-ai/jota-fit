@@ -82,7 +82,7 @@ export function ProgramEditorPage() {
     alunoId && link, !isNew && existing, newOwnProgram && active, newOwnProgram && coaches,
     (include || wantsPreset) && library, wantsPreset && registeredPreset,
   ].filter(Boolean)
-  const failed = required.find((source) => source.isError)
+  const failed = required.find((source) => source.isError && (source !== library || !source.data))
   if (failed) {
     return (
       <>
@@ -159,7 +159,14 @@ export function ProgramEditorPage() {
   const start = exercise ? includedStart(initial, exercise, params.get('dia')) : null
 
   return (
-    <ProgramEditor
+    <>
+      {library.ownError && library.data && (
+        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary/60 px-4 py-2 text-sm text-secondary-foreground">
+          <span>Não consegui atualizar seus exercícios. Exibindo os já carregados.</span>
+          <Button variant="ghost" size="sm" onClick={() => library.refetch()}>Tentar de novo</Button>
+        </div>
+      )}
+      <ProgramEditor
       key={programId}
       ownerUid={owner}
       programId={programId}
@@ -172,6 +179,7 @@ export function ProgramEditorPage() {
       title={alternate ? (isNew ? 'Novo treino alternativo' : 'Editar treino alternativo') : (isNew ? 'Novo programa' : 'Editar programa')}
       subtitle={alunoId ? `Para ${studentName}` : 'Seu treino'}
       back={back}
-    />
+      />
+    </>
   )
 }
