@@ -157,7 +157,8 @@ async function readExisting(db, uid) {
       ['supplements', supplements.docs.map((snap) => snap.id)],
     ]),
     exerciseStatsIds: exerciseStats.docs.map((snap) => snap.id),
-    programs: programs.docs.map((snap) => ({ id: snap.id, name: snap.data().name, active: snap.data().active === true, days: (snap.data().days ?? []).length })),
+    activeProgramId: profileDoc.exists ? profileDoc.data().activeProgramId ?? null : null,
+    programs: programs.docs.map((snap) => ({ id: snap.id, name: snap.data().name, days: snap.data().dayCount ?? (snap.data().days ?? []).length })),
     hasTrainingStats: training.exists,
     hasReportsStats: reports.exists,
     hasNutritionStats: nutritionStats.exists,
@@ -304,7 +305,7 @@ function printPlan({ args, label, uid, userName, report, writes }) {
   if (report.sessions.droppedValues.length) lost.push(`${n(report.sessions.droppedValues.length)} valores fora do tipo de registro (${[...new Set(report.sessions.droppedValues)].join('; ')})`)
   console.log(`Ficam só na Praxis (o app não tem campo): ${lost.join(', ')}.`)
   if (!report.catalogMatches) console.log('Atenção: o catálogo publicado não bate com o export; exercício sem par no catálogo vira exercício próprio.')
-  if (report.otherActive.length) console.log(`Atenção: outro programa ativo no app (${report.otherActive.join(', ')}). O app mostra o editado por último: o da Praxis.`)
+  if (report.otherActive.length) console.log(`Atenção: o ponteiro do app aponta para outro programa (${report.otherActive.join(', ')}).`)
   if (report.stale) console.log(`Rodada anterior: ${plural(report.stale, 'documento praxis_* que saiu do export é apagado', 'documentos praxis_* que saíram do export são apagados')}.`)
   printWrites(writes)
 }

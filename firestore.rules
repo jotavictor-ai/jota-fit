@@ -116,9 +116,18 @@ service cloud.firestore {
           && data.updatedAt == request.time;
       }
 
+      function isValidActiveProgramUpdate() {
+        let id = request.resource.data.get('activeProgramId', null);
+        return changedOnly(['activeProgramId', 'updatedAt'])
+          && request.resource.data.updatedAt == request.time
+          && (id == null || (id is string && id.size() > 0 && id.size() <= 64
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/programs/$(id))));
+      }
+
       allow read: if isOwner(uid) || isActiveCoachOf(uid);
       allow create: if isOwner(uid) && isValidNewUser();
-      allow update: if isOwner(uid) && isValidUserUpdate();
+      allow update: if (isOwner(uid) && isValidUserUpdate())
+        || ((isOwner(uid) || isActiveCoachOf(uid)) && isValidActiveProgramUpdate());
       allow delete: if false;
 
       // Coleções antigas que a exportação ainda lê, com as permissões originais.
@@ -146,7 +155,7 @@ service cloud.firestore {
         function isValidProgram(data) {
           let goal = data.get('goal', null);
           return data.keys().hasAll(['name', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt'])
-            && data.keys().hasOnly(['name', 'goal', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt', 'schemaVersion'])
+            && data.keys().hasOnly(['name', 'goal', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt', 'schemaVersion', 'dayCount'])
             && (!('schemaVersion' in data) || data.schemaVersion == 2)
             && isValidName(data.name, 1)
             && (goal == null || (goal is string && goal.size() <= 80))
@@ -155,6 +164,7 @@ service cloud.firestore {
             && isValidName(data.createdByName, 0)
             && data.days is list
             && data.days.size() <= 14
+            && (!('dayCount' in data) || (data.get('schemaVersion', null) == 2 && data.dayCount is int && data.dayCount >= 0 && data.dayCount <= 14))
             && isValidVideoUrls(data.videoUrls)
             && data.updatedAt == request.time;
         }
@@ -198,7 +208,8 @@ service cloud.firestore {
             && request.resource.data.createdByName == resource.data.createdByName
             && request.resource.data.createdAt == resource.data.createdAt);
 
-        allow delete: if isActiveCoachOf(uid) || (isOwner(uid) && isCreator());
+        allow delete: if (isActiveCoachOf(uid) || (isOwner(uid) && isCreator()))
+          && getAfter(/databases/$(database)/documents/users/$(uid)).data.get('activeProgramId', null) != programId;
 
         function validDayId(dayId) {
           return dayId.matches('^(0[0-9]|1[0-3])$');
@@ -227,12 +238,13 @@ service cloud.firestore {
         match /days/{dayId} {
           function validDay(data) {
             return data.keys().hasAll(['id', 'name', 'focus', 'items', 'schemaVersion'])
-              && data.keys().hasOnly(['id', 'name', 'focus', 'items', 'schemaVersion', 'split', 'ladderTrack'])
+              && data.keys().hasOnly(['id', 'name', 'focus', 'items', 'schemaVersion', 'split', 'ladderTrack', 'itemCount'])
               && validDayId(dayId) && data.schemaVersion == 2
               && data.id is string && data.id.size() > 0 && data.id.size() <= 64
               && data.name is string && data.name.size() > 0 && data.name.size() <= 40
               && data.focus is string && data.focus.size() <= 60
               && data.items is list
+              && (!('itemCount' in data) || (data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 30))
               && (data.items.size() == 0 || (resource != null && data.items == resource.data.get('items', [])))
               && (!('split' in data) || data.split in ['push', 'pull', 'legs'])
               && (!('ladderTrack' in data) || (data.ladderTrack is string && data.ladderTrack.size() <= 32));
@@ -351,7 +363,7 @@ service cloud.firestore {
           let note = data.get('note', null);
           let previous = data.get('previous', null);
           return data.keys().hasAll(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'date', 'retro', 'exercises', 'totals', 'prs', 'muscles', 'createdAt', 'updatedAt'])
-            && data.keys().hasOnly(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'finishedAt', 'durationSec', 'date', 'retro', 'note', 'exercises', 'totals', 'prs', 'muscles', 'previous', 'activeLock', 'createdAt', 'updatedAt', 'schemaVersion'])
+            && data.keys().hasOnly(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'finishedAt', 'durationSec', 'date', 'retro', 'note', 'exercises', 'totals', 'prs', 'muscles', 'previous', 'activeLock', 'createdAt', 'updatedAt', 'schemaVersion', 'exerciseCount'])
             && (!('schemaVersion' in data) || data.schemaVersion == 2)
             && data.programId is string && data.programId.size() > 0 && data.programId.size() <= 64
             && isValidName(data.programName, 1)
@@ -367,6 +379,7 @@ service cloud.firestore {
             && data.retro is bool
             && (note == null || (note is string && note.size() <= 280))
             && data.exercises is list && data.exercises.size() <= 40
+            && (!('exerciseCount' in data) || (data.get('schemaVersion', null) == 2 && data.exerciseCount is int && data.exerciseCount >= 0 && data.exerciseCount <= 40))
             && data.totals is map && data.totals.keys().hasOnly(['volumeKg', 'sets', 'reps', 'durationSec'])
             && data.prs is list && data.prs.size() <= 240
             && data.muscles is list && data.muscles.size() <= 20
@@ -442,7 +455,7 @@ service cloud.firestore {
           function validExercise(data) {
             return validExerciseId()
               && data.keys().hasAll(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion'])
-              && data.keys().hasOnly(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion', 'groupId', 'skipped', 'swappedFrom'])
+              && data.keys().hasOnly(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion', 'groupId', 'skipped', 'swappedFrom', 'setCount'])
               && data.schemaVersion == 2
               && data.itemId is string && data.itemId.size() > 0 && data.itemId.size() <= 64
               && data.exerciseId is string && data.exerciseId.size() > 0 && data.exerciseId.size() <= 100
@@ -460,6 +473,7 @@ service cloud.firestore {
               && (!('custom' in data.ex) || data.ex.custom == true)
               && validTarget(data.target)
               && data.sets is list
+              && (!('setCount' in data) || (data.setCount is int && data.setCount >= 0 && data.setCount <= 20))
               && (data.sets.size() == 0 || (resource != null && data.sets == resource.data.get('sets', [])))
               && (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 64))
               && (!('skipped' in data) || data.skipped == true)
@@ -650,11 +664,13 @@ service cloud.firestore {
         function isValidFoodDay(data) {
           let goal = data.get('goalSnapshot', null);
           return data.keys().hasAll(['date', 'items', 'waterMl', 'totals', 'updatedAt'])
-            && data.keys().hasOnly(['date', 'items', 'waterMl', 'totals', 'goalSnapshot', 'updatedAt', 'schemaVersion'])
+            && data.keys().hasOnly(['date', 'items', 'waterMl', 'totals', 'goalSnapshot', 'updatedAt', 'schemaVersion', 'itemCount', 'itemOrder'])
             && (!('schemaVersion' in data) || data.schemaVersion == 2)
             && isDateKey(dayId)
             && data.date == dayId
             && data.items is list && data.items.size() <= 120
+            && (!('itemCount' in data) || (data.get('schemaVersion', null) == 2 && data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 120))
+            && (!('itemOrder' in data) || (data.get('schemaVersion', null) == 2 && data.itemOrder is list && data.itemOrder.size() <= 120))
             && inRange(data.waterMl, 0, 10000)
             && isMacroTotals(data.totals, -1)
             && (goal == null || isValidGoalSnapshot(goal))
@@ -669,7 +685,9 @@ service cloud.firestore {
         }
 
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
-        allow create, update: if isOwner(uid) && validFoodDayWrite(request.resource.data);
+        allow create: if isOwner(uid) && validFoodDayWrite(request.resource.data);
+        allow update: if isOwner(uid) && validFoodDayWrite(request.resource.data)
+          && (resource.data.get('schemaVersion', null) == 2 || request.resource.data.get('schemaVersion', null) != 2);
         allow delete: if isOwner(uid);
 
         match /items/{itemId} {
@@ -690,7 +708,8 @@ service cloud.firestore {
           }
 
           function validFoodItem(data) {
-            return itemId.matches('^(0[0-9][0-9]|1[0-1][0-9])$')
+            return itemId.matches('^[A-Za-z0-9_-]{1,64}$')
+              && (itemId == data.id || itemId.matches('^(0[0-9][0-9]|1[0-1][0-9])$'))
               && data.keys().hasAll(['id', 'slot', 'foodId', 'name', 'brand', 'qty', 'per', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'source', 'createdAt'])
               && data.keys().hasOnly(['id', 'slot', 'foodId', 'name', 'brand', 'qty', 'per', 'kcal', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'source', 'createdAt'])
               && data.id is string && data.id.size() > 0 && data.id.size() <= 64

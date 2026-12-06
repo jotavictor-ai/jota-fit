@@ -1,6 +1,7 @@
 import { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { rebuildStats, sameDoc } from '../reports/rebuild.js'
 import { localDateKey } from './dates.js'
+import { readProgramV2, readSessionV2 } from '@/lib/jf07-firestore'
 
 // O servidor é a fonte para os dois resumos de treino. A transação só grava se os resumos lidos
 // durante a varredura ainda forem os atuais; uma conclusão concorrente pede nova tentativa depois.
@@ -13,8 +14,16 @@ export async function reconcileServerStats(db, uid) {
     getDocFromServer(trainingRef),
     getDocFromServer(reportsRef),
   ])
-  const sessions = sessionsSnap.docs.map((snap) => ({ ...snap.data(), id: snap.id, startedAt: snap.data().startedAt?.toMillis?.() ?? 0 }))
-  const programs = programsSnap.docs.map((snap) => ({ ...snap.data(), id: snap.id }))
+  const sessions = await Promise.all(sessionsSnap.docs.map(async (snap) => {
+    const source = snap.data()
+    const data = source.schemaVersion === 2 ? await readSessionV2(snap.ref.path, source, { serverOnly: true }) : source
+    return { ...data, id: snap.id, startedAt: data.startedAt?.toMillis?.() ?? 0 }
+  }))
+  const programs = await Promise.all(programsSnap.docs.map(async (snap) => {
+    const source = snap.data()
+    const data = source.schemaVersion === 2 ? await readProgramV2(snap.ref.path, source, { serverOnly: true }) : source
+    return { ...data, id: snap.id }
+  }))
   const next = rebuildStats({ sessions, programs, today: localDateKey() })
   const before = [trainingSnap.data() ?? null, reportsSnap.data() ?? null]
   const desired = [next.training, next.reports]

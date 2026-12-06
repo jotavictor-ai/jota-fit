@@ -31,6 +31,7 @@ import { db } from '@/lib/firebase'
 import { readCacheFirst, serverOrCache, unavailableError } from '@/lib/reads'
 import { sanitizeItem } from './day'
 import { sumTotals } from './totals'
+import { readFoodDayV2 } from '@/lib/jf07-firestore'
 
 const daysOf = (uid) => collection(db, 'users', uid, 'foodDays')
 const dayRef = (uid, date) => doc(db, 'users', uid, 'foodDays', date)
@@ -53,10 +54,11 @@ function plain(snap) {
   return { id: snap.id, ...data }
 }
 
-function toDay(snap) {
+async function toDay(snap) {
   const data = plain(snap)
   if (!data) return null
-  return { date: snap.id, items: data.items ?? [], waterMl: data.waterMl ?? 0, totals: data.totals ?? sumTotals(data.items), goalSnapshot: data.goalSnapshot ?? null }
+  const full = data.schemaVersion === 2 ? await readFoodDayV2(snap.ref.path, data) : data
+  return { date: snap.id, items: full.items ?? [], waterMl: full.waterMl ?? 0, totals: full.totals ?? sumTotals(full.items), goalSnapshot: full.goalSnapshot ?? null, schemaVersion: full.schemaVersion }
 }
 
 const queryServerOrCache = (target) =>
@@ -80,20 +82,26 @@ async function listDocuments(target) {
 // ---------- dia ----------
 
 export async function getFoodDay(uid, date, onServer) {
-  return toDay(await readCacheFirst(dayRef(uid, date), onServer && ((fresh) => onServer(toDay(fresh)))))
+  return toDay(await readCacheFirst(dayRef(uid, date), onServer && ((fresh) => { toDay(fresh).then(onServer).catch(() => {}) })))
 }
 
 // Dias com registro numa faixa (faixa de dias do topo): consulta simples por `date`, sem índice composto.
 // `complete`: veio do servidor (dia ausente = sem registro). Só do cache, dia ausente = não se sabe.
 export async function getFoodRange(uid, from, to) {
   const snap = await queryServerOrCache(query(daysOf(uid), where('date', '>=', from), where('date', '<=', to)))
-  return { days: Object.fromEntries(snap.docs.map((item) => [item.id, toDay(item)])), complete: !snap.metadata.fromCache }
+  return { days: Object.fromEntries(await Promise.all(snap.docs.map(async (item) => [item.id, await toDay(item)]))), complete: !snap.metadata.fromCache }
 }
 
 // Últimos dias com registro (recentes): `orderBy date desc`, índice simples.
 export async function getRecentDays(uid, count = 7) {
   const docs = await listDocuments(query(daysOf(uid), orderBy('date', 'desc'), limit(count)))
-  return docs.map(toDay)
+  return Promise.all(docs.map(toDay))
+}
+
+async function ensureDayV2(uid, date) {
+  let cached
+  try { cached = await getDocFromCache(dayRef(uid, date)) } catch { return }
+  if (cached.exists() && cached.data().schemaVersion !== 2) throw new Error('O dia antigo precisa ser migrado antes de editar.')
 }
 
 function totalsDelta(items, sign = 1) {
@@ -116,28 +124,37 @@ function writeNutrition(batch, uid, change) {
 }
 
 // Lançar itens e/ou água. `nutrition`: a mudança no resumo do dia (água não muda nada lá).
-export function addToDayDoc(uid, date, items, { waterMl = 0, goal = null, nutrition = null } = {}) {
+export async function addToDayDoc(uid, date, items, { waterMl = 0, goal = null, nutrition = null } = {}) {
+  await ensureDayV2(uid, date)
   const clean = items.map(sanitizeItem)
   const batch = writeBatch(db)
-  batch.set(dayRef(uid, date), dayDelta(date, arrayUnion(...clean), totalsDelta(clean), { waterMl, goal }), { merge: true })
+  batch.set(dayRef(uid, date), { ...dayDelta(date, [], totalsDelta(clean), { waterMl, goal }), schemaVersion: 2, ...(clean.length && { itemOrder: arrayUnion(...clean.map((item) => item.id)) }) }, { merge: true })
+  for (const item of clean) batch.set(doc(dayRef(uid, date), 'items', item.id), item)
   writeNutrition(batch, uid, nutrition)
   return batch.commit()
 }
 
 // Remover: o item exatamente como está gravado (arrayRemove compara o objeto inteiro) e os totais menos ele.
-export function removeFromDayDoc(uid, date, item, { goal = null, nutrition = null } = {}) {
+export async function removeFromDayDoc(uid, date, item, { goal = null, nutrition = null } = {}) {
+  await ensureDayV2(uid, date)
   const batch = writeBatch(db)
-  batch.set(dayRef(uid, date), dayDelta(date, arrayRemove(item), totalsDelta([item], -1), { goal }), { merge: true })
+  batch.set(dayRef(uid, date), { ...dayDelta(date, [], totalsDelta([item], -1), { goal }), schemaVersion: 2, itemOrder: arrayRemove(item.id) }, { merge: true })
+  batch.delete(doc(dayRef(uid, date), 'items', item.id))
   writeNutrition(batch, uid, nutrition)
   return batch.commit()
 }
 
 // Editar (quantidade ou refeição): tira o antigo e põe o novo no mesmo batch.
-export function replaceInDayDoc(uid, date, before, after, { goal = null, nutrition = null } = {}) {
+export async function replaceInDayDoc(uid, date, before, after, { goal = null, nutrition = null } = {}) {
+  await ensureDayV2(uid, date)
   const clean = sanitizeItem(after)
   const batch = writeBatch(db)
-  batch.set(dayRef(uid, date), dayDelta(date, arrayRemove(before), totalsDelta([before], -1)), { merge: true })
-  batch.set(dayRef(uid, date), dayDelta(date, arrayUnion(clean), totalsDelta([clean]), { goal }), { merge: true })
+  batch.set(dayRef(uid, date), { ...dayDelta(date, [], totalsDelta([before], -1)), schemaVersion: 2,
+    ...(before.id !== clean.id && { itemOrder: arrayRemove(before.id) }) }, { merge: true })
+  batch.set(dayRef(uid, date), { ...dayDelta(date, [], totalsDelta([clean]), { goal }), schemaVersion: 2,
+    ...(before.id !== clean.id && { itemOrder: arrayUnion(clean.id) }) }, { merge: true })
+  if (before.id !== clean.id) batch.delete(doc(dayRef(uid, date), 'items', before.id))
+  batch.set(doc(dayRef(uid, date), 'items', clean.id), clean)
   writeNutrition(batch, uid, nutrition)
   return batch.commit()
 }

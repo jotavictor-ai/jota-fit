@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { ANA, BETO, JOAO, PAULA, aluno, createEnv, foodDayData, foodItem, newProgram, newSession, personal, seed, sessionExercise } from './setup.js'
+import { splitProgram, splitSession, splitFoodDay } from '../../src/lib/jf07-v2.js'
 
 let env
 beforeAll(async () => { env = await createEnv() })
@@ -9,6 +10,19 @@ beforeEach(async () => { await env.clearFirestore(); await seed(env) })
 afterAll(async () => { await env?.cleanup() })
 
 const path = (db, ...parts) => doc(db, 'users', ANA, ...parts)
+
+test('escritas v2 do app com contagens são aceitas em lote', async () => {
+  const db = aluno(env, ANA)
+  const program = splitProgram('users/ANA/programs/v2p', newProgram(ANA))
+  const session = splitSession('users/ANA/sessions/v2s', newSession({ activeLock: true }))
+  const food = splitFoodDay('users/ANA/foodDays/2026-10-16', foodDayData('2026-10-16'))
+  for (const writes of [program, session, food]) {
+    const batch = writeBatch(db)
+    for (const write of writes) batch.set(doc(db, write.path.replace('users/ANA/', `users/${ANA}/`)), write.data)
+    if (writes === session) batch.set(path(db, 'sessionLocks', 'active'), { sessionId: 'v2s' })
+    await assertSucceeds(batch.commit())
+  }
+})
 
 test('JF-07 reproduz que v1 aceita item de alimentação sem forma válida', async () => {
   const db = aluno(env, ANA)
@@ -46,6 +60,13 @@ test('v2 aceita dia alimentar e item no mesmo lote', async () => {
   batch.set(path(db, 'foodDays', '2026-10-16'), foodDayData('2026-10-16', { items: [], schemaVersion: 2 }))
   batch.set(path(db, 'foodDays', '2026-10-16', 'items', '000'), foodItem())
   await assertSucceeds(batch.commit())
+})
+
+test('v2 não apaga itens v1 ao criar dia sem cópia local', async () => {
+  const db = aluno(env, ANA)
+  const ref = path(db, 'foodDays', '2026-10-16')
+  await assertSucceeds(setDoc(ref, foodDayData('2026-10-16')))
+  await assertFails(setDoc(ref, { date: '2026-10-16', items: [], itemOrder: ['it2'], schemaVersion: 2, updatedAt: serverTimestamp() }, { merge: true }))
 })
 
 test('v2 grava programa no limite de 14 dias e 30 itens por dia em lotes de até 400', async () => {

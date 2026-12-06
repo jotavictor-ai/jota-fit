@@ -35,7 +35,7 @@ import {
   updateDay,
   updateItem,
 } from '@/lib/program/model'
-import { otherActiveIds, saveProgram } from '@/lib/program/programs'
+import { saveProgram } from '@/lib/program/programs'
 import { settleWrite } from '@/lib/writes'
 import { cn } from '@/lib/utils'
 import { GroupBadge, Scheme } from './display'
@@ -324,8 +324,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate =
     setSaving(snapshot)
     setError(null)
     try {
-      const deactivate = creating && !alternate ? await otherActiveIds(ownerUid, programId) : []
-      const { clean, commit } = saveProgram({ ownerUid, programId, program: snapshot, isNew: creating, author, deactivate })
+      const { clean, commit } = saveProgram({ ownerUid, programId, program: snapshot, isNew: creating, author })
       createRef.current = false
       const result = await settleWrite(commit, {
         // Recusado depois de já estar "salvo neste aparelho": volta a ser alteração não salva, com o motivo.
@@ -341,7 +340,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate =
       // O programa salvo vai direto para o cache (a tela de edição abre sem reler); o ativo relê.
       const key = trainingKeys.program(ownerUid, programId)
       if (creating) {
-        queryClient.setQueryData(key, { id: programId, ...clean, active: !alternate, createdBy: author.uid, createdByName: author.name })
+        queryClient.setQueryData(key, { id: programId, ...clean, createdBy: author.uid, createdByName: author.name })
       } else {
         queryClient.setQueryData(key, (old) => (old ? { ...old, ...clean } : old))
       }
