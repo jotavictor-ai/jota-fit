@@ -13,11 +13,11 @@ const TONE_STROKE = { done: 'hsl(var(--primary))', next: 'hsl(var(--primary) / 0
 const BRANCH_HEIGHT = 78
 
 function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, nextLabel, coachName }) {
-  const state = view.states.get(skill.id)
-  const entry = view.progress.skills[skill.id]
+  const state = view.states?.get(skill.id)
+  const entry = view.progress?.skills[skill.id]
   const isNext = nextId === skill.id
   const badges = [skill.boss && 'Chefão', skill.entry && 'Comece aqui', skill.foundation && 'Fundamento'].filter(Boolean)
-  const text = stateText({ skill, state, entry, view, coachName })
+  const text = state && stateText({ skill, state, entry, view, coachName })
   const settle = highlight?.conquered === skill.id
   const unlockIndex = highlight?.unlocked?.indexOf(skill.id) ?? -1
   const delay = { '--jf-delay': `${360 + unlockIndex * 120}ms` }
@@ -56,7 +56,7 @@ function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, n
             <span className={cn('jf-num text-[16px] leading-none', state === 'bloqueada' ? 'text-muted-foreground' : 'text-secondary-foreground')}>{formatTarget(skill)}</span>
             {isNext && !badges.includes(nextLabel) && <span className="inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-[12px] font-bold leading-none text-primary-foreground">{nextLabel}</span>}
           </span>
-          {!(isNext && state === 'disponivel') && (
+          {text && !(isNext && state === 'disponivel') && (
             <span
               className={cn(
                 'mt-1.5 flex min-w-0 items-center gap-1.5 text-[13px] leading-tight',
@@ -79,11 +79,11 @@ function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, n
             <li id={`skill-${variant.id}`} key={variant.id} className="flex items-center pl-8" style={{ height: BRANCH_HEIGHT }}>
               <CornerDownRight aria-hidden="true" className="mr-2 size-5 shrink-0 text-muted-foreground" />
               <Link to={linkFor(variant)} className="jf-press flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl bg-card px-3 py-2">
-                <SkillNode skill={variant} state={view.states.get(variant.id)} score={entryScore(variant, view.progress.skills[variant.id])} size={36} />
+                <SkillNode skill={variant} state={view.states?.get(variant.id)} score={entryScore(variant, view.progress?.skills[variant.id])} size={36} />
                 <span className="min-w-0">
                   <span className="block text-[13px] text-muted-foreground">Variante opcional</span>
                   <span className="block font-semibold leading-tight">{variant.name}</span>
-                  <span className="sr-only">{STATE_LABEL[view.states.get(variant.id)]}</span>
+                  <span className="sr-only">{STATE_LABEL[view.states?.get(variant.id)]}</span>
                 </span>
               </Link>
             </li>
@@ -114,7 +114,7 @@ export function Trail({ view, track, linkFor, highlight = null, coachName = null
           <path key={`road-${index}`} d={segmentPath(points[index], point)} fill="none" stroke="hsl(var(--secondary))" strokeWidth="7" strokeLinecap="round" />
         ))}
         {points.slice(1).map((point, index) => {
-          const tone = segmentTone(view.states.get(skills[index].id), view.states.get(skills[index + 1].id))
+          const tone = segmentTone(view.states?.get(skills[index].id), view.states?.get(skills[index + 1].id))
           if (tone === 'idle') return null
           const fresh = highlight && (highlight.conquered === skills[index].id || highlight.conquered === skills[index + 1].id)
           return (
@@ -158,8 +158,8 @@ export function MiniTrail({ skills, states, nextId, className }) {
   return (
     <div aria-hidden="true" className={cn('flex min-w-0 items-center', className)}>
       {skills.filter((skill) => !skill.variantOf).map((skill, index, main) => {
-        const state = states.get(skill.id)
-        const previous = index > 0 ? states.get(main[index - 1].id) : null
+        const state = states?.get(skill.id)
+        const previous = index > 0 ? states?.get(main[index - 1].id) : null
         const tone = previous ? segmentTone(previous, state) : null
         return (
           <Fragment key={skill.id}>
@@ -173,7 +173,7 @@ export function MiniTrail({ skills, states, nextId, className }) {
 }
 
 function MiniDot({ state, next }) {
-  if (state === 'bloqueada') return <span className="aspect-square w-2 max-w-[2.2%] shrink-0 rounded-full bg-muted-foreground/40" />
+  if (!state || state === 'bloqueada') return <span className="aspect-square w-2 max-w-[2.2%] shrink-0 rounded-full bg-muted-foreground/40" />
   return (
     <span
       className={cn(

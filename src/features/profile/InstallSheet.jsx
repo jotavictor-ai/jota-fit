@@ -1,9 +1,7 @@
 import { EllipsisVertical, Share } from 'lucide-react'
 import { Sheet } from '@/components/Sheet'
-
-function isInstalled() {
-  return globalThis.matchMedia?.('(display-mode: standalone)').matches === true || globalThis.navigator?.standalone === true
-}
+import { Button } from '@/components/ui/button'
+import { requestNativeInstall, useAppInstalled, useInstallMethod } from './install'
 
 function Steps({ title, steps }) {
   return (
@@ -26,12 +24,21 @@ function Steps({ title, steps }) {
 const inline = 'mx-0.5 inline size-[18px] align-[-3px] text-foreground'
 
 // Como pôr o Jota Fit na tela de início (PWA): Android pelo Chrome, iPhone pelo Safari.
-export function InstallSheet({ open, onClose }) {
+export function InstallSheet({ open, onClose, iphoneOnly = false }) {
+  const installed = useAppInstalled()
+  const method = useInstallMethod()
+  if (!open || installed) return null
+  if (method === 'native') {
+    return (
+      <Sheet open onClose={onClose} title="Instalar Jota Fit">
+        <Button className="w-full" onClick={() => { onClose(); requestNativeInstall() }}>Instalar Jota Fit</Button>
+      </Sheet>
+    )
+  }
   const host = globalThis.location?.host ?? 'jota-fit.web.app'
   return (
     <Sheet open={open} onClose={onClose} title="Instalar no celular" subtitle="Abre em tela cheia, como um app, e funciona sem internet na academia.">
-      {isInstalled() && <p className="mb-2 rounded-2xl bg-primary/[0.08] px-4 py-3 text-[15px]">Você já está usando o app instalado neste aparelho.</p>}
-      <Steps
+      {!iphoneOnly && method !== 'ios' && <Steps
         title="Android (Chrome)"
         steps={[
           `Abra ${host} no Chrome.`,
@@ -40,7 +47,7 @@ export function InstallSheet({ open, onClose }) {
           </>,
           'Toque em “Instalar app” (ou “Adicionar à tela inicial”) e confirme.',
         ]}
-      />
+      />}
       <Steps
         title="iPhone (Safari)"
         steps={[

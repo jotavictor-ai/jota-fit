@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
+import { recordInstallAction } from '@/features/profile/install'
 import { addAttempt, confirmTechnique, conquer, criterionMet, isAchieved, meetsCriterion, removeAttempt, sameAttempt, sanitizeEntry, storedSummary, unconquer } from '@/lib/skills/model'
 import { commitSkill, commitValidation } from '@/lib/skills/store'
 import { settleWrite } from '@/lib/writes'
@@ -52,7 +53,7 @@ export function useSkillActions(uid, { catalog, context, onConquest }) {
     }
 
     return {
-      addAttempt: (skill, attempt, options) => change(skill, (entry) => addAttempt(skill, entry, attempt, options)),
+      addAttempt: (skill, attempt, options) => change(skill, (entry) => addAttempt(skill, entry, attempt, options)).then(recordInstallAction),
       confirmTechnique: (skill, candidate, checked, today) => change(skill, (entry) => {
         const next = confirmTechnique(skill, entry, candidate, checked, today)
         if (next === entry) throw new Error('A tentativa mudou. Confira a marca atual e tente de novo.')

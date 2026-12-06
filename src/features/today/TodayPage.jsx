@@ -1,19 +1,17 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { PageHeader } from '@/components/PageHeader'
 import { Notice } from '@/components/Notice'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { IntakeCard } from '@/features/intake/IntakeCard'
 import { useMyCoaches } from '@/features/students/queries'
 import { firstName, greeting, todayLabel } from '@/lib/utils'
-import { TodayFood } from '@/features/food/TodayFood'
+import { LoadingLine } from '@/components/Feedback'
 import { useToday } from '@/features/food/shared'
 import { useOwnSkills } from '@/features/skills/queries'
-import { TodaySkills } from '@/features/skills/TodaySkills'
-import { TodaySupplements } from '@/features/supplements/TodaySupplements'
-import { DayProgress } from './DayProgress'
 import { FirstArrival } from './FirstArrival'
 import { TodayTraining } from './TodayTraining'
+
+const TodayDetails = lazy(() => import('./TodayDetails'))
 
 export function TodayPage() {
   const { user, profile } = useAuth()
@@ -41,13 +39,9 @@ export function TodayPage() {
           today={today}
           nextSkill={skills.view?.next}
           between={
-            <>
-              <IntakeCard uid={user.uid} coachName={firstName(coach?.personalName)} />
-              <DayProgress uid={user.uid} />
-              <TodaySkills own={skills} />
-              <TodayFood />
-              <TodaySupplements />
-            </>
+            <Suspense fallback={<LoadingLine>Carregando o restante do dia</LoadingLine>}>
+              <TodayDetails uid={user.uid} coachName={firstName(coach?.personalName)} skills={skills} />
+            </Suspense>
           }
         />
       </div>

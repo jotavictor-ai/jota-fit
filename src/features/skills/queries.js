@@ -3,12 +3,14 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useMyCoaches } from '@/features/students/queries'
 import { getStudentLink } from '@/lib/coach'
+import { catalogQueryOptions } from '@/lib/catalog/query-options'
 import { toMillis } from '@/lib/invite-model'
 import { STORAGE_PREFIX } from '@/lib/session'
 import { loadSkills } from '@/lib/skills/catalog'
 import { deriveStates, pendingValidations, progressSummary, progressionTargets, recommendNext } from '@/lib/skills/model'
 import { getSkillProgress } from '@/lib/skills/store'
 import { localDateKey } from '@/lib/training/dates'
+import { useOnline } from '@/lib/use-online'
 import { firstName } from '@/lib/utils'
 
 export const skillKeys = {
@@ -28,7 +30,7 @@ function orderByTrail(catalog) {
 }
 
 export function useSkillsCatalog({ enabled = true } = {}) {
-  return useQuery({ queryKey: skillKeys.catalog, queryFn: () => loadSkills(), select: orderByTrail, staleTime: Infinity, gcTime: Infinity, retry: 1, enabled })
+  return useQuery({ ...catalogQueryOptions, queryKey: skillKeys.catalog, queryFn: () => loadSkills(), select: orderByTrail, enabled })
 }
 
 // O mapa de uma pessoa (o dono ou o personal com vínculo ativo): o cache do aparelho na hora.
@@ -97,6 +99,7 @@ function readStoredContext(uid) {
 // volta, do que ficou guardado no aparelho.
 export function useOwnSkills({ enabled = true } = {}) {
   const { user } = useAuth()
+  const online = useOnline()
   const uid = user?.uid
   const catalog = useSkillsCatalog({ enabled })
   const progress = useSkillProgress(uid, { enabled })
@@ -121,6 +124,8 @@ export function useOwnSkills({ enabled = true } = {}) {
   const failed = catalog.error ?? progress.error ?? (context ? null : coaches.error)
   return {
     view,
+    // A parte pública da trilha pode abrir mesmo sem uma cópia do progresso ou dos vínculos.
+    offlineCatalog: !view && (!online || failed?.code === 'unavailable') ? catalog.data : null,
     uid,
     isPending: !view && !failed,
     error: failed,

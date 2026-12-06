@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstac
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useMyCoaches } from '@/features/students/queries'
 import { loadCatalog } from '@/lib/catalog/catalog'
+import { catalogQueryOptions } from '@/lib/catalog/query-options'
 import { buildIndex } from '@/lib/catalog/search'
 import { listOwnExercises } from '@/lib/exercises'
 import { getActiveProgram, getProgram, listAlternatePrograms } from '@/lib/program/programs'
@@ -34,11 +35,9 @@ const PROGRAM_STALE = 60_000
 
 export function useCatalog() {
   return useQuery({
+    ...catalogQueryOptions,
     queryKey: trainingKeys.catalog,
     queryFn: () => loadCatalog(),
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: 1,
   })
 }
 

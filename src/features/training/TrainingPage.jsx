@@ -83,12 +83,22 @@ function RunningWorkout({ session }) {
   </Link>
 }
 
-export function TrainingPage() {
-  const { user } = useAuth()
-  const uid = user.uid
+function useTrainingProgram(uid) {
   const [params] = useSearchParams()
   const alternate = params.get('aba') === 'alternativos'
   const active = useActiveProgram(uid, { enabled: !alternate })
+  return { alternate, active }
+}
+
+export function OpeningQueries({ uid }) {
+  useTrainingProgram(uid)
+  return null
+}
+
+export function TrainingPage() {
+  const { user } = useAuth()
+  const uid = user.uid
+  const { alternate, active } = useTrainingProgram(uid)
   const coaches = useHasCoach()
   const running = useActiveSession(uid)
 

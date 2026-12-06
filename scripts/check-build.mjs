@@ -8,9 +8,11 @@
 // redirect, arquivo ou rewrite (https://firebase.google.com/docs/hosting/full-config#hosting_priority_order).
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 import { SW_NAVIGATE_DENYLIST, swServesAppAt } from '../src/lib/pwa-routes.js'
 
 const swPath = fileURLToPath(new URL('../dist/sw.js', import.meta.url))
+const dist = new URL('../dist/', import.meta.url)
 const problems = []
 
 if (!existsSync(swPath)) {
@@ -37,6 +39,50 @@ for (const path of ['/', '/entrar', '/convite/abc']) {
 const precached = [...sw.matchAll(/\burl:"([^"]+)"/g)].map((match) => match[1])
 if (!precached.includes('index.html')) problems.push('index.html fora do precache (as telas não abririam offline)')
 for (const url of precached.filter((item) => item.replace(/^\//, '').startsWith('__/'))) problems.push(`${url} no precache`)
+for (const nome of ['exercises', 'skills', 'foods']) {
+  if (!precached.includes(`catalog/${nome}.v1.json`)) problems.push(`catálogo ${nome} fora do precache`)
+}
+if (precached.some(url => /^\/?media\//.test(url) || /\.mp4$/i.test(url))) problems.push('mídia no precache')
+
+// Conta cada arquivo uma vez por tela. Os imports dinâmicos das demais rotas ficam fora da soma.
+try {
+  const orcamento = JSON.parse(readFileSync(new URL('./orcamento-js.json', import.meta.url), 'utf8'))
+  const manifesto = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'))
+  const tamanhos = new Map()
+  function medir(modulos) {
+    const arquivos = new Set()
+    function incluir(chave) {
+      const parte = manifesto[chave]
+      if (!parte) throw new Error(`módulo ausente do manifesto: ${chave}`)
+      if (arquivos.has(parte.file)) return
+      arquivos.add(parte.file)
+      for (const dependencia of parte.imports ?? []) incluir(dependencia)
+    }
+    incluir('index.html')
+    for (const nome of modulos) {
+      const partes = Object.entries(manifesto).filter(([, parte]) => parte.name === nome)
+      if (partes.length !== 1) throw new Error(`esperava um módulo ${nome} no manifesto, encontrei ${partes.length}`)
+      incluir(partes[0][0])
+    }
+    let total = 0
+    for (const arquivo of arquivos) {
+      if (!tamanhos.has(arquivo)) tamanhos.set(arquivo, gzipSync(readFileSync(new URL(arquivo, dist))).length)
+      total += tamanhos.get(arquivo)
+    }
+    return total
+  }
+  function conferir(nome, modulos, limite) {
+    if (!Number.isSafeInteger(limite) || limite <= 0) throw new Error(`limite inválido para ${nome}`)
+    const bytes = medir(modulos)
+    const linha = `${nome} usa ${bytes} B gzip (limite de ${limite} B)`
+    if (bytes > limite) problems.push(linha)
+    else console.log(linha)
+  }
+  conferir('Entrada', [], orcamento.limiteEntradaBytes)
+  for (const tela of orcamento.telas) conferir(tela.nome, [...orcamento.comuns, ...tela.modulos], tela.limiteBytes)
+} catch (erro) {
+  problems.push(`não foi possível conferir o orçamento de JS: ${erro.message}`)
+}
 
 if (problems.length) {
   console.error(`Build não pode ser publicado:\n- ${problems.join('\n- ')}`)

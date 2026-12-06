@@ -41,6 +41,20 @@ function VisibleLoop({ loop, poster, name, onError }) {
   )
 }
 
+// Verifica o cache antes de criar a imagem. Uma skill inédita abre direto com o mapa muscular.
+function CachedPoster({ src, name }) {
+  const [available, setAvailable] = useState(false)
+  useEffect(() => {
+    let active = true
+    window.caches?.match(src).then((response) => {
+      if (active && response) setAvailable(true)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [src])
+  if (!available) return null
+  return <img src={src} alt={`Demonstração de ${name}`} width="720" height="540" onError={() => setAvailable(false)} className="w-full rounded-2xl object-contain" />
+}
+
 function SkillLoop({ loop, poster, name }) {
   const reduced = useSyncExternalStore(subscribeMotion, prefersStill, () => true)
   const [failed, setFailed] = useState(false)
@@ -60,9 +74,10 @@ function SkillLoop({ loop, poster, name }) {
   )
 }
 
-export function MediaSlot({ skill }) {
+export function MediaSlot({ skill, offline = false }) {
   const loop = mediaPath(skill.media?.loop)
   if (!loop) return null
   const poster = mediaPath(skill.media.poster)
+  if (offline) return poster ? <CachedPoster key={poster} src={poster} name={skill.name} /> : null
   return <SkillLoop key={`${skill.id}:${loop}:${poster}`} loop={loop} poster={poster} name={skill.name} />
 }

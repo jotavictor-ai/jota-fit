@@ -4,6 +4,7 @@ import { CalendarCheck2, Dumbbell, Route, UserRound, Users, UtensilsCrossed } fr
 import { Avatar } from '@/components/Avatar'
 import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { InstallOffer } from '@/features/profile/InstallOffer'
 import { usePendingRepair } from '@/features/training/usePendingRepair'
 import { cn } from '@/lib/utils'
 import { markStartup } from '@/lib/startup-performance'
@@ -103,6 +104,7 @@ export function AppShell() {
       </main>
 
       {!focused && <BottomNav isPersonal={role === 'personal'} />}
+      <InstallOffer />
       {/* Ir para outra tela começa do topo; voltar devolve onde estava (lista do dia, biblioteca). */}
       <ScrollRestoration />
     </div>

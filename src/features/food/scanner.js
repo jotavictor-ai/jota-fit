@@ -52,9 +52,8 @@ export async function startScanner(video, onCode) {
     tick()
     return stop
   }
-  const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')])
-  const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E]]])
-  const reader = new BrowserMultiFormatReader(hints)
+  const { createBarcodeReader } = await import('./barcode-reader')
+  const reader = createBarcodeReader()
   let done = false
   const controls = await reader.decodeFromConstraints(CONSTRAINTS, video, (result) => {
     if (result && !done) {

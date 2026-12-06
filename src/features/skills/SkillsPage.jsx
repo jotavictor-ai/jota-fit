@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { nextLabelFor, trackColor } from './labels'
 import { MapBosses } from './MapBosses'
 import { Pictogram } from './Pictogram'
-import { useOwnSkills } from './queries'
+import { useOwnSkills, useSkillProgress, useSkillsCatalog } from './queries'
 import { SkillNode } from './SkillNode'
 import { MiniTrail, Trail } from './Trail'
 
@@ -123,7 +123,7 @@ function TrackTile({ track, size = 48 }) {
 
 function trackCount(view, track) {
   const skills = view.catalog.byTrack.get(track.id) ?? []
-  const done = skills.filter((skill) => ['conquistada', 'aguardando'].includes(view.states.get(skill.id))).length
+  const done = view.states ? skills.filter((skill) => ['conquistada', 'aguardando'].includes(view.states.get(skill.id))).length : null
   return { done, total: skills.length }
 }
 
@@ -137,9 +137,8 @@ export function TrackHeader({ view, track }) {
         <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{track.description}</p>
       </div>
       <p className="shrink-0 self-start pt-1 text-right">
-        <span className="jf-num text-[1.375rem] leading-none text-foreground">{done}</span>
-        <span className="jf-num text-[1rem] text-muted-foreground">/{total}</span>
-        <span className="sr-only"> skills conquistadas</span>
+        <span className="jf-num text-[1.375rem] leading-none text-foreground">{done ?? total}</span>
+        {done == null ? ' skills' : <><span className="jf-num text-[1rem] text-muted-foreground">/{total}</span><span className="sr-only"> skills conquistadas</span></>}
       </p>
     </header>
   )
@@ -157,7 +156,7 @@ export function Overview({ view, onSelect, tracks = view.catalog.tracks, label =
             <button
               type="button"
               onClick={() => onSelect(track.id)}
-              aria-label={`${track.name}: ${done} de ${total} skills conquistadas. Abrir a trilha`}
+              aria-label={`${track.name}: ${done == null ? `${total} skills` : `${done} de ${total} skills conquistadas`}. Abrir a trilha`}
               className="jf-surface jf-press block w-full rounded-3xl p-4 text-left hover:bg-card-raised focus-visible:outline-offset-2"
             >
               <span className="flex items-center gap-3">
@@ -167,8 +166,8 @@ export function Overview({ view, onSelect, tracks = view.catalog.tracks, label =
                   <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{track.description}</span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="jf-num text-[1.25rem] leading-none text-foreground">{done}</span>
-                  <span className="jf-num text-[0.9375rem] text-muted-foreground">/{total}</span>
+                  <span className="jf-num text-[1.25rem] leading-none text-foreground">{done ?? total}</span>
+                  <span className="jf-num text-[0.9375rem] text-muted-foreground">{done == null ? ' skills' : `/${total}`}</span>
                 </span>
                 <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               </span>
@@ -182,6 +181,12 @@ export function Overview({ view, onSelect, tracks = view.catalog.tracks, label =
 }
 
 // Grupo e trilha ficam no endereço, inclusive nos links antigos que trazem só ?trilha=.
+export function OpeningQueries({ uid }) {
+  useSkillsCatalog()
+  useSkillProgress(uid)
+  return null
+}
+
 export function SkillsPage() {
   const own = useOwnSkills()
   const location = useLocation()
@@ -202,9 +207,9 @@ export function SkillsPage() {
     node?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
   }, [highlight, own.view])
 
-  const { view } = own
+  const view = own.view ?? (own.offlineCatalog && { catalog: own.offlineCatalog })
   let body
-  if (own.error) body = <ErrorBlock message={errorMessage(own.error)} onRetry={own.refetch} />
+  if (own.error && !view) body = <ErrorBlock message={errorMessage(own.error)} onRetry={own.refetch} />
   else if (!view) body = <LoadingLine>Abrindo o mapa</LoadingLine>
   else {
     const asked = params.get('trilha')
@@ -213,10 +218,10 @@ export function SkillsPage() {
     const group = allowedGroups.find(({ id }) => id === params.get('grupo')) ?? allowedGroups[0]
     const all = asked === ALL
     const tracks = all ? view.catalog.tracks : tracksForGroup(view.catalog.tracks, group.id)
-    const next = recommendNext({ ...view.catalog, tracks }, view.states)
+    const next = view.states && recommendNext({ ...view.catalog, tracks }, view.states)
     const groupView = { ...view, next }
     const nextLabel = 'Treine agora'
-    const coachName = view.context.coachName
+    const coachName = view.context?.coachName
     const select = (groupId, trailId) => {
       setHighlight(null)
       setParams({ grupo: groupId, ...(trailId && { trilha: trailId }) }, { replace: true, preventScrollReset: true })
@@ -237,8 +242,8 @@ export function SkillsPage() {
             </>
           ) : (
             <>
-              <LevelCard view={groupView} nextLabel={nextLabel} coachName={coachName} />
-              <MapBosses view={view} tracks={tracks} />
+              {own.view && <LevelCard view={groupView} nextLabel={nextLabel} coachName={coachName} />}
+              {own.view && <MapBosses view={view} tracks={tracks} />}
               <h2 className="jf-display mt-5 text-[1.75rem]">{all ? 'Todas as trilhas' : `Trilhas de ${group.label}`}</h2>
               <Overview view={groupView} tracks={tracks} label={all ? 'Todas as trilhas' : `Trilhas de ${group.label}`} onSelect={(id) => select(group.id, id)} />
             </>
@@ -249,10 +254,11 @@ export function SkillsPage() {
   }
 
   // Quem ainda não começou lê como funciona; depois, o mapa sobe.
-  const fresh = view && Object.keys(view.progress.skills).length === 0
+  const fresh = own.view && Object.keys(own.view.progress.skills).length === 0
   return (
     <>
       <PageHeader title="Skills" subtitle={fresh ? 'Escolha um grupo para ver o que treinar primeiro.' : null} />
+      {own.offlineCatalog && <p className="mb-3 text-sm text-muted-foreground">Seu progresso aparece quando a internet voltar.</p>}
       {body}
     </>
   )
