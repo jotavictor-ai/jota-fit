@@ -359,6 +359,7 @@ export function SessionView({ uid, initial, program, mode }) {
                   status={statsMany.statusById[exercise.exerciseId]}
                   tracking={exercise.ex.tracking}
                   today={today}
+                  exercise={exercise}
                 />
               </div>
             )}

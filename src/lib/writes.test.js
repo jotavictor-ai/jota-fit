@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { settleWrite } from './writes.js'
+import { getQueuedWriteCount, settleWrite, subscribeQueuedWrites } from './writes.js'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -15,6 +15,23 @@ function deferred() {
 }
 
 describe('settleWrite', () => {
+  test('fila visível cresce após o prazo e zera depois da confirmação', async () => {
+    const write = deferred()
+    const changes = []
+    const unsubscribe = subscribeQueuedWrites(() => changes.push(getQueuedWriteCount()))
+    try {
+      const result = settleWrite(write.promise, { ms: 1000 })
+      expect(getQueuedWriteCount()).toBe(0)
+      vi.advanceTimersByTime(1000)
+      await expect(result).resolves.toBe('queued')
+      expect(getQueuedWriteCount()).toBe(1)
+      write.resolve()
+      await Promise.resolve()
+      expect(getQueuedWriteCount()).toBe(0)
+      expect(changes).toEqual([1, 0])
+    } finally { unsubscribe() }
+  })
+
   test('servidor confirmou a tempo: saved', async () => {
     const write = deferred()
     const result = settleWrite(write.promise, { ms: 1000 })

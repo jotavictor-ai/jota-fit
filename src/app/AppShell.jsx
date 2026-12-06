@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches } fro
 import { CalendarCheck2, Dumbbell, Route, UserRound, Users, UtensilsCrossed } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { BrandMark } from '@/components/BrandMark'
+import { ConnectionStatus } from '@/components/ConnectionStatus'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { InstallOffer } from '@/features/profile/InstallOffer'
 import { usePendingRepair } from '@/features/training/usePendingRepair'
@@ -101,6 +102,7 @@ export function AppShell() {
             : 'pb-[calc(var(--nav-height)+env(safe-area-inset-bottom,0px)+2.5rem)]',
         )}
       >
+        <ConnectionStatus />
         <LateWriteNotice uid={user.uid} />
         <Outlet />
       </main>

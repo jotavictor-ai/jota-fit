@@ -10,29 +10,28 @@ export PATH=/usr/bin:$PATH
 
 Use o projeto fictício `demo-jotafit`, com as variáveis `VITE_FIREBASE_*` de produção ausentes. O app tem configuração de demonstração própria. Ele conecta aos emuladores quando o Vite está em desenvolvimento e `VITE_USE_EMULATORS=1` está definido. [Inicialização do cliente](../src/lib/firebase.js)
 
-**Nesta worktree**, o pacote de QA fornece `.agent-context/firebase.q.json` e `.agent-context/vite.qa.config.js`. A CLI resolve os caminhos de regras e índices a partir da pasta da configuração. Nela, `firestore.rules` e `firestore.indexes.json` apontam para os arquivos da raiz. Com a interface do emulador desativada, o `websocketPort` do Firestore usa 5120, reservada ao logging quando ativo. O hub usa 5110. A configuração do Vite libera as fontes do `node_modules` compartilhado e direciona o cliente a Auth 9399 e Firestore 8380.
+Para o roteiro E2E, `firebase.e2e.json` reserva Auth 9199, Firestore 8180, hub 4410 e websocket 4420. `tests/e2e/vite.config.js` libera as fontes do `node_modules` compartilhado e troca somente no servidor de QA as portas do cliente. A configuração do app fora desse roteiro continua com 9099 e 8080.
 
 No primeiro terminal, inicie os emuladores e aguarde a indicação de que estão prontos.
 
 ```bash
-firebase emulators:start --config .agent-context/firebase.q.json --only firestore,auth --project demo-jotafit
+START_LOGGING_EMULATOR=false firebase emulators:start --config firebase.e2e.json --only firestore,auth --project demo-jotafit
 ```
 
-No segundo terminal, inicie o app e abra `http://127.0.0.1:5779`.
+No segundo terminal, inicie o app em `http://127.0.0.1:5879`.
 
 ```bash
-VITE_USE_EMULATORS=1 npx vite --config .agent-context/vite.qa.config.js --host 127.0.0.1 --port 5779 --strictPort
+VITE_USE_EMULATORS=1 npx vite --config tests/e2e/vite.config.js --host 127.0.0.1 --port 5879 --strictPort
 ```
 
 **Num checkout comum**, Auth e Firestore usam as portas fixas **9099 e 8080** em `src/lib/firebase.js`. A configuração versionada `firebase.json` corresponde a essas portas e habilita a interface local em 4000. Para usar os padrões num checkout com dependências locais, omita as duas opções `--config` dos comandos acima e mantenha o projeto de demonstração e a variável do Vite. Os arquivos em `.agent-context/` pertencem ao pacote da worktree. [Portas do emulador](../firebase.json) · [Portas do cliente](../src/lib/firebase.js)
 
 ### E2E no navegador
 
-Com Auth, Firestore e Vite ativos, rode o seed e o roteiro na ordem abaixo. O seed limpa **o emulador desta worktree** e cria Ana, João, Rui e Lia. O roteiro Playwright entra pelo link de e-mail do emulador e visita as skills em Chromium. A largura de 390 cobre as 26 com loop e os sete movimentos de barra sem vídeo. A de 1440 repete dois loops e um degrau da barra. Os prints desta execução estão em `.agent-context/scratch/shots/`. O Playwright e o Chromium já estão disponíveis na VPS.
+Com Auth, Firestore e Vite ativos, rode o roteiro abaixo. Ele limpa **somente os emuladores nas portas desta worktree**, cria contas fictícias, entra pelo link de e-mail do Auth emulado e testa a 390 px: login, treino com série concluída, comida do dia, histórico, progresso, gravação offline e sincronização, logout com duas abas (JF-03) e a paginação da lista do personal (JF-08). Os 14 prints vão para `.agent-context/prints/`, pasta ignorada pelo Git. O teste de JF-03 injeta uma recusa `failed-precondition` apenas no módulo servido ao navegador para exercitar o aviso e a nova tentativa; o app do repositório não é alterado. O Playwright vem do `node_modules` da Praxis, por caminho absoluto, e o Chrome do sistema está em `/usr/bin/google-chrome`.
 
 ```bash
-node .agent-context/scratch/seed.mjs
-node .agent-context/scratch/loops.mjs
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome node --test tests/e2e/jota-fit.spec.mjs
 ```
 
 Encerre o Vite e os emuladores com Ctrl+C nos respectivos terminais antes de rodar os testes de regras e migração. Os testes sobem seus próprios processos nas mesmas portas.
@@ -44,7 +43,7 @@ Rode os gates com `FIRESTORE_EMULATOR_HOST` ausente do terminal da suíte do app
 ```bash
 npm run lint
 npm test
-firebase emulators:exec --config .agent-context/firebase.q.json --only firestore,auth --project demo-jotafit "npx vitest run tests/rules tests/migration"
+firebase emulators:exec --config firebase.e2e.json --only firestore,auth --project demo-jotafit "npx vitest run tests/rules tests/migration"
 npm run build
 node scripts/check-build.mjs
 ```

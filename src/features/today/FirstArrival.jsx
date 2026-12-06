@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Dumbbell, UtensilsCrossed } from 'lucide-react'
 import { readArrival, updateArrival } from '@/features/intake/firstArrival'
 
 export function FirstArrival({ uid }) {
@@ -12,11 +12,20 @@ export function FirstArrival({ uid }) {
   if (!visible) return null
   return (
     <section aria-label="Primeira chegada" className="jf-onboard-panel mb-6 rounded-3xl p-5">
-      <h2 className="jf-display text-[2rem]">Sua ficha está pronta.</h2>
-      <p className="mt-2 text-[15px] text-secondary-foreground">Quer conhecer os exercícios para o seu treino?</p>
-      <Link to="/treino/biblioteca" className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-primary">
-        Explorar a biblioteca <ArrowRight aria-hidden="true" className="size-4" />
-      </Link>
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">Ficha concluída</p>
+      <h2 className="jf-display mt-2 text-[2rem]">Seu começo no Jota Fit</h2>
+      <div className="mt-4 grid gap-2">
+        <Link to="/treino/novo" className="jf-press flex min-h-14 items-center gap-3 rounded-2xl bg-primary px-4 font-semibold text-primary-foreground">
+          <Dumbbell aria-hidden="true" className="size-5 shrink-0" />
+          <span className="flex-1">Comece seu primeiro treino</span>
+          <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+        <Link to="/comida" className="jf-press flex min-h-14 items-center gap-3 rounded-2xl bg-secondary px-4 font-semibold text-secondary-foreground">
+          <UtensilsCrossed aria-hidden="true" className="size-5 shrink-0" />
+          <span className="flex-1">Registre o que comeu</span>
+          <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+      </div>
     </section>
   )
 }
