@@ -1,8 +1,9 @@
 # Árvore de skills v2: a escadinha do João (Push, Pull, Pernas)
 
-Versão final para construção, fechada pela A.N.A. em 2026-12-05.
+> **Histórico do desenho da fase 12**, entregue em 05/12/2026. Na conferência de 06/12/2026, base `42c6d0e`, o catálogo tem 130 skills em dez trilhas e 26 pares de loop e pôster. Os YAMLs dão a ordem e os critérios em uso. [Como editar](../content/skills/LEIA-ME.md) · [Catálogo efetivo](../public/catalog/skills.v1.json) · [Mídia e offline](ARQUITETURA.md#catálogo-e-mídia-sem-conexão)
+
 Base: rascunho da Íris com o relato do João (`brains/iris-brain-core/entregas/escadinha-skills-jotafit-2026-12-05.md`, seções 1 a 13) cruzado com pesquisa pública de progressões.
-Substitui o catálogo da fase 11 (75 skills, 9 trilhas por família). Em 2026-12-05 havia 0 documentos de progresso em produção: troca sem migração (reconferir antes de publicar).
+Substitui o catálogo da fase 11, que tinha 75 skills em nove trilhas por família. Os identificadores publicados são as chaves do progresso individual. [Persistência do progresso](../src/lib/skills/store.js)
 
 ## 1. Regras de desenho (decididas pelo João)
 
@@ -267,7 +268,7 @@ Empurrar para cima 24 · Empurrar para frente 27 · Puxar na vertical 21 · Puxa
 5. **Dia de treino começa pelo degrau:** dia do programa ganha `split` (`push`, `pull`, `legs`). Botão "Começar pelo degrau" põe no topo do dia um bloco ligado à trilha de foco (empurrar-cima no Push, puxar-vertical no Pull, escolha livre em Pernas), resolvido na hora da sessão para o degrau atual: conquistou, o próximo dia já começa pelo exercício seguinte. Core entra no fim do Push e do Pull. No Pull, a série de barra fixa fica sempre.
 6. **Exercícios novos no catálogo de exercícios** para os degraus que não existem lá (pike com mãos no alto, pike com elástico, pike com pés elevados, descida de HSPU, HSPU aberto com elástico, balanço na barra, balanço com impulso, transição em pêndulo, descida do muscle up, inclinação maltesa, remadas inclinada/pés elevados/arqueira/um braço, bandeira agarrada e descida, nórdica inversa e variações, flexão deslizante, alongamentos de mobilidade). O elástico de cada série já existe (`57e5df8`) e cobre os degraus com elástico.
 7. **Mídia:** `media.loop` aponta para `public/media/skills/<id>.mp4` (loop curto, mudo, leve) servido pelo Hosting; sem loop, cai no mapa muscular atual.
-8. **Progresso:** reconferir que `users/*/skills/progress` está vazio antes de publicar; se houver dado, mapear ids antigos para novos antes do deploy.
+8. **Progresso.** Antes de substituir identificadores já publicados, verifique o impacto nos registros por pessoa em `users/{uid}/skills/progress` e planeje o mapeamento dos IDs atingidos.
 9. **Testes obrigatórios com dados fictícios** (seed do emulador, `demo-jotafit`), além dos atuais:
    - mesmo exercício de Pull com uma série com elástico e uma sem: aparecem distintas no registro da sessão, no histórico e no detalhe da skill; a série com elástico não conquista `barra-explosiva` nem `muscle-up`;
    - 3 reps de muscle up sem elástico e sem checklist técnico: `muscle-up-limpo` continua não conquistada (estado "aguardando confirmação técnica"); com o checklist confirmado, conquista;
@@ -277,6 +278,8 @@ Empurrar para cima 24 · Empurrar para frente 27 · Puxar na vertical 21 · Puxa
 Pronto quando: uma pessoa leiga abre o mapa, entende por onde começar em Push, Pull e Pernas, vê os chefões, testa uma skill que destravou por consequência, e o dia de Push dela começa pelo degrau atual do handstand e muda sozinho quando ela passa de fase.
 
 ## 5. Mídia (Athena, aprovado com gasto de crédito)
+
+Na versão publicada do catálogo, o componente usa o loop e o pôster de cada skill que tem mídia. Os sete movimentos de barra reservados à gravação do João seguem com o mapa muscular. A ordem de produção abaixo registra o plano original. [Arquivos de mídia](../public/media/skills/) · [Exibição e fallback](../src/features/skills/MediaSlot.jsx)
 
 Loop curto por movimento (cerca de 110 movimentos únicos, porque vários degraus compartilham o mesmo gesto), a partir dos ids desta árvore. Ordem: primeiro as duas escadinhas do João (HSPU e muscle up, cerca de 30 loops) como piloto que o João valida; depois o resto por grupo.
 
