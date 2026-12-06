@@ -20,6 +20,7 @@ import { settleWrite } from '@/lib/writes'
 import { DayStatsLine } from './display'
 import { canStartWorkout, startDaySession } from './session-start'
 import { trainingKeys, useActiveProgram, useActiveSession, useProgram, useSession } from './queries'
+import { reconcileLateSessionWrite } from './late-write'
 import { SessionView } from './session/SessionView'
 
 // Sem o cabeçalho do app (tela imersiva): a área segura do topo fica por conta daqui.
@@ -162,7 +163,10 @@ export function SessionPage() {
 function OtherSessionRunning({ uid, session, day, back, onDiscarded }) {
   const queryClient = useQueryClient()
   const discard = useMutation({
-    mutationFn: () => settleWrite(discardSession(uid, session.id), { ms: 1200 }),
+    mutationFn: () => settleWrite(discardSession(uid, session.id), {
+      ms: 1200,
+      onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: session.id, operation: 'discard', before: session, error }),
+    }),
     onSuccess: () => {
       onDiscarded()
       queryClient.setQueryData(trainingKeys.activeSession(uid), null)

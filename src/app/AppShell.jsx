@@ -6,6 +6,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { InstallOffer } from '@/features/profile/InstallOffer'
 import { usePendingRepair } from '@/features/training/usePendingRepair'
+import { LateWriteNotice } from '@/features/training/LateWriteNotice'
 import { cn } from '@/lib/utils'
 import { markStartup } from '@/lib/startup-performance'
 
@@ -100,6 +101,7 @@ export function AppShell() {
             : 'pb-[calc(var(--nav-height)+env(safe-area-inset-bottom,0px)+2.5rem)]',
         )}
       >
+        <LateWriteNotice uid={user.uid} />
         <Outlet />
       </main>
 

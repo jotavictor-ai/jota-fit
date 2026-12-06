@@ -46,4 +46,15 @@ describe('settleWrite', () => {
     await vi.runAllTimersAsync()
     expect(onLateError).toHaveBeenCalledWith(expect.objectContaining({ message: 'tarde' }))
   })
+
+  test('confirmação depois do prazo atualiza o estado enfileirado', async () => {
+    const write = deferred()
+    const onLateSuccess = vi.fn()
+    const result = settleWrite(write.promise, { ms: 1000, onLateSuccess })
+    vi.advanceTimersByTime(1000)
+    await expect(result).resolves.toBe('queued')
+    write.resolve()
+    await Promise.resolve()
+    expect(onLateSuccess).toHaveBeenCalledOnce()
+  })
 })

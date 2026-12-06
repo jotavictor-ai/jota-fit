@@ -2,7 +2,7 @@
 // mas o cache local já tem o dado. Esperamos um pouco; se não confirmou, está na fila do aparelho.
 // 'saved' = confirmado; 'queued' = guardado no aparelho, sobe quando voltar a internet.
 // Erro que chega antes do prazo rejeita (ex.: sem permissão); depois do prazo vai para `onLateError`.
-export function settleWrite(commit, { ms = 2500, onLateError } = {}) {
+export function settleWrite(commit, { ms = 2500, onLateError, onLateSuccess } = {}) {
   let timedOut = false
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -12,7 +12,8 @@ export function settleWrite(commit, { ms = 2500, onLateError } = {}) {
     commit.then(
       () => {
         clearTimeout(timer)
-        if (!timedOut) resolve('saved')
+        if (timedOut) onLateSuccess?.()
+        else resolve('saved')
       },
       (error) => {
         clearTimeout(timer)

@@ -12,6 +12,7 @@ import { createSession } from '@/lib/training/session'
 import { createSessionDoc, getExerciseStatsMany, newSessionId } from '@/lib/training/store'
 import { settleWrite } from '@/lib/writes'
 import { trainingKeys } from './queries'
+import { reconcileLateSessionWrite } from './late-write'
 
 // Null confirma que não há sessão em andamento, inclusive quando a consulta usou o cache.
 export function canStartWorkout(active, program, day) {
@@ -58,7 +59,10 @@ export async function startDaySession({ uid, program, savedDay, queryClient, ret
   const now = Date.now()
   const id = newSessionId(uid)
   const session = { ...createSession({ program, day, statsById, date: retroDate ?? localDateKey(now), retro: Boolean(retroDate), now }), id }
-  await settleWrite(createSessionDoc(uid, id, session), { ms: 600 })
+  await settleWrite(createSessionDoc(uid, id, session), {
+    ms: 600,
+    onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: id, operation: 'start', error }),
+  })
   queryClient.setQueryData(key, session)
   return session
 }

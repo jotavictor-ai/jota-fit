@@ -22,6 +22,8 @@ export const trainingKeys = {
   reports: (uid) => ['trainingReports', uid],
   exerciseStats: (uid, exerciseId) => ['exerciseStats', uid, exerciseId],
   history: (uid) => ['sessionHistory', uid],
+  writeIssue: (uid) => ['trainingWriteIssue', uid],
+  writeStatus: (uid, id) => ['trainingWriteStatus', uid, id],
 }
 
 // Resumos do treino: o cache do aparelho responde na hora e o servidor corrige em segundo plano.

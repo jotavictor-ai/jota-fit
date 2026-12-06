@@ -20,6 +20,7 @@ import { settleWrite } from '@/lib/writes'
 import { plural } from '@/lib/utils'
 import { useOwnSkills } from '@/features/skills/queries'
 import { trainingKeys, useExerciseStatsMany } from '../queries'
+import { reconcileLateSessionWrite } from '../late-write'
 import { loadCatalog } from '@/lib/catalog/catalog'
 import { ExerciseHeader, LastTime } from './ExercisePanel'
 import { ExercisesSheet } from './ExercisesSheet'
@@ -186,7 +187,10 @@ export function SessionView({ uid, initial, program, mode }) {
   async function handleDiscard() {
     try {
       controller.flush()
-      await settleWrite(discardSession(uid, session.id), { ms: 1200 })
+      await settleWrite(discardSession(uid, session.id), {
+        ms: 1200,
+        onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: session.id, operation: 'discard', before: session, error }),
+      })
       controller.stopWriting()
       queryClient.setQueryData(trainingKeys.activeSession(uid), null)
       navigate(workoutPath('dia', session), { replace: true })
@@ -206,7 +210,19 @@ export function SessionView({ uid, initial, program, mode }) {
       const result = editing
         ? await saveEditedWorkout(uid, initial, current, { durationSec, note })
         : await finishWorkout(uid, current, { durationSec, note, programDays })
-      await settleWrite(result.commit, { ms: 1200 })
+      const previous = {
+        training: queryClient.getQueryData(trainingKeys.stats(uid)),
+        reports: queryClient.getQueryData(trainingKeys.reports(uid)),
+        exercises: Object.fromEntries(Object.keys(result.exerciseStats).map((id) => [id, queryClient.getQueryData(trainingKeys.exerciseStats(uid, id))])),
+      }
+      const optimistic = { training: result.trainingStats ?? undefined, reports: result.reportsStats ?? undefined, exercises: result.exerciseStats }
+      const writeStatusKey = trainingKeys.writeStatus(uid, session.id)
+      const writeStatus = await settleWrite(result.commit, {
+        ms: 1200,
+        onLateSuccess: () => queryClient.setQueryData(writeStatusKey, 'saved'),
+        onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: session.id, operation: editing ? 'edit' : 'finish', before: editing ? initial : current, previous, optimistic, error }),
+      })
+      queryClient.setQueryData(writeStatusKey, writeStatus)
       controller.stopWriting()
       queryClient.setQueryData(trainingKeys.session(uid, session.id), result.session)
       if (!editing) queryClient.setQueryData(trainingKeys.activeSession(uid), null)
@@ -219,7 +235,7 @@ export function SessionView({ uid, initial, program, mode }) {
         queryClient.setQueryData(trainingKeys.exerciseStats(uid, exerciseId), stats)
       }
       queryClient.invalidateQueries({ queryKey: trainingKeys.history(uid) })
-      navigate(`/treino/resumo/${session.id}`, { replace: true, state: { fresh: !editing, pending: Boolean(result.pending) } })
+      navigate(`/treino/resumo/${session.id}`, { replace: true, state: { fresh: !editing, pending: Boolean(result.pending), queued: writeStatus === 'queued' } })
     } catch (err) {
       setFinishError(errorMessage(err))
       setFinishing(false)

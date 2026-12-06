@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDownRight, ArrowUpRight, Check, CircleCheck, Minus, PencilLine, Trash2, Trophy } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { BodyPair } from '@/components/BodyMap'
@@ -12,6 +12,7 @@ import { ProgressStoryButton } from '@/features/progress/ProgressStoryButton'
 import { workoutStory } from '@/features/progress/storyData'
 import { MUSCLE_LABELS } from '@/lib/catalog/muscles'
 import { errorMessage } from '@/lib/errors'
+import { workoutPath } from '@/lib/program/alternates'
 import { formatDayMonth, formatLongDate } from '@/lib/training/dates'
 import { formatDuration, formatPercent, formatRecordBefore, formatRecordValue, formatSet, formatVolume } from '@/lib/training/format'
 import { PR_LABELS } from '@/lib/training/records'
@@ -20,6 +21,7 @@ import { deleteWorkout } from '@/lib/training/service'
 import { settleWrite } from '@/lib/writes'
 import { cn, plural } from '@/lib/utils'
 import { trainingKeys, useSession } from './queries'
+import { reconcileLateSessionWrite } from './late-write'
 import { PrBadge } from './session/SetList'
 
 function Stat({ value, unit, label }) {
@@ -105,11 +107,22 @@ export function SummaryPage() {
   const uid = user.uid
   const fresh = Boolean(location.state?.fresh)
   const query = useSession(uid, sessionId)
+  const { data: writeStatus } = useQuery({ queryKey: trainingKeys.writeStatus(uid, sessionId), queryFn: () => null, enabled: false })
+  const queued = Boolean(location.state?.queued) && writeStatus !== 'saved' && writeStatus !== 'rejected'
 
   const remove = useMutation({
     mutationFn: async (session) => {
       const result = await deleteWorkout(uid, session)
-      await settleWrite(result.commit, { ms: 1500 })
+      const previous = {
+        training: queryClient.getQueryData(trainingKeys.stats(uid)),
+        reports: queryClient.getQueryData(trainingKeys.reports(uid)),
+        exercises: Object.fromEntries(Object.keys(result.exerciseStats).map((id) => [id, queryClient.getQueryData(trainingKeys.exerciseStats(uid, id))])),
+      }
+      const optimistic = { training: result.trainingStats ?? undefined, reports: result.reportsStats ?? undefined, exercises: result.exerciseStats }
+      await settleWrite(result.commit, {
+        ms: 1500,
+        onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: session.id, operation: 'delete', before: session, previous, optimistic, error }),
+      })
       return result
     },
     onSuccess: (result) => {
@@ -143,6 +156,16 @@ export function SummaryPage() {
     )
   }
   const session = query.data
+  if (session?.status === 'active') {
+    return (
+      <>
+        <BackLink to="/treino">Treino</BackLink>
+        <h1 className="jf-display mt-4 text-[2.5rem]">Treino continua em andamento</h1>
+        <p className="mt-2 text-muted-foreground">A conclusão não foi confirmada. Continue a sessão e tente concluir de novo.</p>
+        <Button asChild className="mt-4"><Link to={workoutPath('sessao', session)}>Continuar treino</Link></Button>
+      </>
+    )
+  }
   if (!session || session.status !== 'done') {
     return (
       <>
@@ -172,7 +195,7 @@ export function SummaryPage() {
             {prs.length ? <Trophy className="size-6" strokeWidth={2} aria-hidden="true" /> : <CircleCheck className="size-6" strokeWidth={2} aria-hidden="true" />}
           </span>
           <p className="text-[15px] font-semibold text-primary">
-            {prs.length ? plural(prs.length, 'recorde batido', 'recordes batidos') : 'Treino concluído'}
+            {queued ? 'Aguardando confirmação do servidor' : prs.length ? plural(prs.length, 'recorde batido', 'recordes batidos') : 'Treino concluído'}
           </p>
         </div>
         <h1 className="jf-display mt-4 text-[2.75rem] leading-[0.95]">{session.dayName}</h1>
@@ -182,9 +205,11 @@ export function SummaryPage() {
         </p>
       </header>
 
-      {location.state?.pending && (
+      {(queued || location.state?.pending) && (
         <p role="status" className="mb-4 rounded-2xl bg-secondary px-4 py-3 text-[15px] text-secondary-foreground">
-          Treino salvo. Sem internet, alguns recordes e o histórico de exercício entram quando a rede voltar.
+          {queued
+            ? 'Treino guardado neste aparelho. Aguardando confirmação do servidor.'
+            : 'Treino concluído. Alguns recordes e o histórico de exercício entram quando a rede voltar.'}
         </p>
       )}
 
