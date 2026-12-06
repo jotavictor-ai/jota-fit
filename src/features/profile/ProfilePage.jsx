@@ -22,6 +22,7 @@ import { toMillis } from '@/lib/invite-model'
 import { ROLES } from '@/lib/profile-model'
 import { formatDayMonth } from '@/lib/training/dates'
 import { cn, dayMonth, firstName } from '@/lib/utils'
+import { DataExportCard } from './DataExportCard'
 import { InstallSheet } from './InstallSheet'
 
 const VERSION = import.meta.env.VITE_APP_VERSION ?? ''
@@ -260,6 +261,7 @@ export function ProfilePage() {
       <MoreSection uid={user.uid} />
 
       <MyCoachSection uid={user.uid} isPersonal={isPersonal} />
+      <DataExportCard key={user.uid} uid={user.uid} />
 
       <Button variant="danger" className="mt-10 w-full" onClick={handleSignOut} disabled={leaving}>
         {leaving ? <Spinner className="size-[18px] text-destructive" /> : <LogOut />}
