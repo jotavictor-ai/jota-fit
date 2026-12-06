@@ -2,7 +2,7 @@ import { ArrowRightLeft, ExternalLink, PlayCircle, Route, SkipForward } from 'lu
 import { MuscleThumb } from '@/components/BodyMap'
 import { Sparkline } from '@/components/Sparkline'
 import { Button } from '@/components/ui/button'
-import { formatSeconds, groupLabel } from '@/lib/program/model'
+import { formatScheme, formatSeconds, groupLabel } from '@/lib/program/model'
 import { shortDay } from '@/lib/training/dates'
 import { formatDelta, formatSet, headline } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
@@ -27,7 +27,7 @@ export function EvolutionBadge({ progress, className }) {
 
 // Padrão Fitfolio: o número gigante da última vez, o selo de evolução e as últimas 8 em mini-gráfico.
 // `stats`: resumo do exercício; null = nunca fez; undefined = carregando ou sem como saber agora.
-export function LastTime({ stats, status, tracking, today }) {
+export function LastTime({ stats, status, tracking, today, exercise }) {
   const last = stats?.last
   if (stats === undefined) {
     return (
@@ -71,6 +71,20 @@ export function LastTime({ stats, status, tracking, today }) {
         </p>
         <EvolutionBadge progress={progress} className="shrink-0" />
       </div>
+      {exercise?.target && top && (
+        <div aria-label="Escadinha do treino" className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-border/70 pt-4">
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Última vez</p>
+            <p className="mt-1 text-sm font-semibold">{last.sets.filter((set) => set.type !== 'warmup').length} séries</p>
+            <p className="text-sm text-secondary-foreground">{formatSet(top, tracking)}</p>
+          </div>
+          <span aria-hidden="true" className="text-lg text-primary">→</span>
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Meta de hoje</p>
+            <p className="mt-1 text-sm font-semibold text-primary">{formatScheme({ ...exercise.target, ex: exercise.ex })}</p>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
