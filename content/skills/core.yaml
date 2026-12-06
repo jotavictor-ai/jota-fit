@@ -132,6 +132,7 @@ skills:
       secondary: [front-deltoids, quadriceps]
 
   - id: l-sit
+    media: { loop: media/skills/l-sit.mp4, poster: media/skills/l-sit.jpg }
     name: L-sit
     namePt: Esquadro
     tier: 3

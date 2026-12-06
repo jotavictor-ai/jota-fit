@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { OUTPUT, readExerciseIds, readSkillSources, serialize } from '../../../scripts/skills-sources.mjs'
 import { buildSkillsCatalog as buildV2 } from '../catalog/skills.js'
@@ -180,9 +180,25 @@ describe('catálogo publicado (content/skills → public/catalog/skills.v1.json)
     expect(byId.get('maltesa-argolas').variantOf).toBe('maltesa')
     expect(byId.get('muscle-up-limpo').techCheck).toEqual(['Sem chute de perna.', 'Os cotovelos passam juntos.'])
     for (const s of catalog.skills) {
-      expect(s.media).toEqual({ loop: null, poster: null })
       expect(s.progressions.some((step) => step.exercise), s.id).toBe(true)
     }
+  })
+
+  test('loops da Athena: 26 skills com vídeo e pôster que existem, barra no mapa muscular até a gravação do João', () => {
+    const comLoop = catalog.skills.filter((s) => s.media.loop)
+    expect(comLoop).toHaveLength(26)
+    for (const s of catalog.skills) {
+      if (!s.media.loop) {
+        expect(s.media, s.id).toEqual({ loop: null, poster: null })
+        continue
+      }
+      expect(s.media, s.id).toEqual({ loop: `media/skills/${s.id}.mp4`, poster: `media/skills/${s.id}.jpg` })
+      for (const file of [s.media.loop, s.media.poster]) expect(existsSync(`public/${file}`), file).toBe(true)
+    }
+    // Reprovados por física no QA da Athena; o João grava de verdade. Até lá, sem mídia.
+    const barra = ['barra-explosiva-elastico', 'barra-explosiva', 'peito-acima-barra', 'transicao-pendulo', 'muscle-up-limpo', 'muscle-up', 'barra-peso']
+    const { byId } = indexCatalog(catalog)
+    for (const id of barra) expect(byId.get(id).media, id).toEqual({ loop: null, poster: null })
   })
 
   test('a montagem dos quatro HSPUs abertos acompanha a espessura do elástico e o déficit', () => {

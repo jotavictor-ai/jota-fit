@@ -158,6 +158,7 @@ skills:
       secondary: [biceps, forearm, back-deltoids]
 
   - id: balanco-barra
+    media: { loop: media/skills/balanco-barra.mp4, poster: media/skills/balanco-barra.jpg }
     name: Balanço na barra
     tier: 3
     prereqs: [dead-hang, barra]
@@ -180,6 +181,7 @@ skills:
       secondary: [forearm, front-deltoids, gluteal]
 
   - id: balanco-impulso
+    media: { loop: media/skills/balanco-impulso.mp4, poster: media/skills/balanco-impulso.jpg }
     name: Balanço com impulso das pernas
     tier: 4
     prereqs: [balanco-barra, elevacao-joelhos]
@@ -270,6 +272,7 @@ skills:
       secondary: [biceps, back-deltoids, abs]
 
   - id: dip-barra-reta
+    media: { loop: media/skills/dip-barra-reta.mp4, poster: media/skills/dip-barra-reta.jpg }
     name: Straight bar dip
     namePt: Paralela na barra reta
     tier: 4

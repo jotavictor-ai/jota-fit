@@ -36,6 +36,7 @@ skills:
       secondary: [triceps, front-deltoids]
 
   - id: flexao
+    media: { loop: media/skills/flexao.mp4, poster: media/skills/flexao.jpg }
     name: Push-up
     namePt: Flexão
     tier: 2
@@ -63,6 +64,7 @@ skills:
       secondary: [triceps, front-deltoids, abs]
 
   - id: frog-stand
+    media: { loop: media/skills/frog-stand.mp4, poster: media/skills/frog-stand.jpg }
     name: Frog stand
     namePt: Sapinho
     tier: 2
@@ -90,6 +92,7 @@ skills:
       secondary: [triceps, abs, chest]
 
   - id: elbow-lever
+    media: { loop: media/skills/elbow-lever.mp4, poster: media/skills/elbow-lever.jpg }
     name: Elbow lever
     namePt: Alavanca no cotovelo
     tier: 3
@@ -166,6 +169,7 @@ skills:
       secondary: [front-deltoids]
 
   - id: paralela-peso
+    media: { loop: media/skills/paralela-peso.mp4, poster: media/skills/paralela-peso.jpg }
     name: Weighted dip
     namePt: Paralela com peso
     tier: 5
