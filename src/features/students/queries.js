@@ -12,17 +12,6 @@ export const keys = {
 
 const retryUnlessOffline = (count, error) => error?.code !== 'unavailable' && count < 3
 
-export function useStudents({ enabled = true } = {}) {
-  const { user } = useAuth()
-  const uid = user?.uid
-  return useQuery({
-    queryKey: keys.students(uid),
-    queryFn: () => listStudents(uid),
-    enabled: Boolean(uid) && enabled,
-    retry: retryUnlessOffline,
-  })
-}
-
 export function useActiveStudentCount() {
   const { user } = useAuth()
   const uid = user?.uid
