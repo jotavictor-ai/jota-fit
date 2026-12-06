@@ -5,6 +5,7 @@ import { waitForPendingWrites } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { applyToReports, editReports, removeFromReports } from '@/lib/reports/training'
 import { localDateKey } from './dates'
+import { reconcileServerStats } from './server-reconcile'
 import { addPending, readPending, removePending } from './pending'
 import { exercisesById, finishSession, withRecords } from './session'
 import {
@@ -79,7 +80,7 @@ async function settlePending(uid, sessionId) {
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve([]), REPAIR_WAIT_MS)
   })
-  const repaired = await Promise.race([repairPendingStats(uid), timeout])
+  const { repaired } = await Promise.race([repairPendingStats(uid), timeout.then(() => ({ repaired: [] }))])
   clearTimeout(timer)
   if (!repaired.includes(sessionId)) throw unavailable('Resumo pendente')
 }
@@ -102,7 +103,7 @@ export async function finishWorkout(uid, session, { durationSec, note, programDa
   }
   const nextTraining = trainingUnknown ? null : applyToTrainingStats(trainingStats, finished, today, { programDays })
   const nextReports = reportsUnknown ? null : applyToReports(reportsStats, finished)
-  const commit = commitFinishedSession(uid, finished, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports })
+  const commit = commitFinishedSession(uid, finished, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports }, { releaseLock: true })
   const pendingIds = unknown.filter((id) => hasDone(exercisesById(finished).get(id)?.sets ?? []))
   addPending(uid, { sessionId: finished.id, exerciseIds: pendingIds, training: trainingUnknown, reports: reportsUnknown })
   return {
@@ -170,10 +171,9 @@ export async function deleteWorkout(uid, session, { now = Date.now() } = {}) {
 // Com rede de novo: aplica nos resumos o que ficou de fora e recalcula os recordes desses exercícios
 // (sem o resumo não dava para saber a marca de antes). Espera a fila do aparelho subir antes.
 // Devolve os ids das sessões consertadas (as que não deram ficam para a próxima vez).
-export async function repairPendingStats(uid) {
+export async function repairPendingStats(uid, { db: targetDb = db } = {}) {
   const pending = readPending(uid)
-  if (!pending.length) return []
-  await waitForPendingWrites(db)
+  await waitForPendingWrites(targetDb)
   const repaired = []
   for (const entry of pending) {
     try {
@@ -218,5 +218,6 @@ export async function repairPendingStats(uid) {
       // segue pendente
     }
   }
-  return repaired
+  const statsChanged = await reconcileServerStats(targetDb, uid)
+  return { repaired, statsChanged }
 }

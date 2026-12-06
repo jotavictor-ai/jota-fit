@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { readPending } from '@/lib/training/pending'
 import { warmReportsCache } from '@/lib/training/store'
 import { trainingKeys } from './queries'
 
@@ -15,12 +14,12 @@ export function usePendingRepair(uid) {
     if (!uid) return undefined
     let running = false
     async function run() {
-      if (running || globalThis.navigator?.onLine === false || !readPending(uid).length) return
+      if (running || globalThis.navigator?.onLine === false) return
       running = true
       try {
         const { repairPendingStats } = await import('@/lib/training/service')
-        const repaired = await repairPendingStats(uid)
-        if (repaired.length) {
+        const { repaired, statsChanged } = await repairPendingStats(uid)
+        if (repaired.length || statsChanged) {
           queryClient.invalidateQueries({ queryKey: trainingKeys.stats(uid) })
           queryClient.invalidateQueries({ queryKey: trainingKeys.reports(uid) })
           queryClient.invalidateQueries({ queryKey: ['exerciseStats', uid] })

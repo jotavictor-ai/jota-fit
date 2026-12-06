@@ -920,7 +920,7 @@ export function planMigration(data, options) {
   }
 
   const prs = training.sessions.reduce((sum, session) => sum + (session.prs?.length ?? 0), 0)
-  const otherActive = (existing.programs ?? []).filter((item) => item.active && item.id !== program?.id)
+  const otherActive = (existing.programs ?? []).filter((item) => item.id === existing.activeProgramId && item.id !== program?.id)
   const report = {
     today,
     catalogMatches: resolver.catalogMatches,

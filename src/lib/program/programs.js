@@ -6,19 +6,20 @@ import {
   getDocFromCache,
   getDocs,
   getDocsFromCache,
-  limit,
   query,
   serverTimestamp,
+  updateDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { collectionDocuments, serverOrCache } from '@/lib/reads'
 import { ALTERNATE_PREFIX, isAlternateProgram } from './alternates'
-import { pickActive, sanitizeProgram } from './model'
+import { sanitizeProgram } from './model'
+import { readProgramV2, commitV2Writes } from '@/lib/jf07-firestore'
+import { splitProgram } from '@/lib/jf07-v2'
 
-// Programas em users/{dono}/programs: um documento por programa (dias e itens dentro).
-// Leitura do treino = os ativos, que normalmente são 1 documento (ativar um desativa os outros).
+// Programas em users/{dono}/programs: v1 aninhado, v2 com dias e itens em subcoleções.
+// O programa principal é escolhido apenas por users/{dono}.activeProgramId.
 
 function programsOf(ownerUid) {
   return collection(db, 'users', ownerUid, 'programs')
@@ -28,24 +29,28 @@ function programRef(ownerUid, programId) {
   return doc(db, 'users', ownerUid, 'programs', programId)
 }
 
-const withId = (snap) => ({ id: snap.id, ...snap.data() })
+const withId = (snap) => {
+  const { active: _active, ...data } = snap.data()
+  void _active
+  return { id: snap.id, ...data }
+}
 
-// Teto de leitura do programa ativo: normalmente vem 1 documento.
-const ACTIVE_READ_LIMIT = 5
+async function programFromSnap(snap) {
+  if (!snap.exists()) return null
+  const data = withId(snap)
+  return data.schemaVersion === 2 ? readProgramV2(snap.ref.path, data) : data
+}
 
 export function newProgramId(ownerUid) {
   return doc(programsOf(ownerUid)).id
 }
 
-// Sem ordenação no servidor (dispensa índice composto): se sobrar mais de um ativo, fica o mais recente.
-// Sinal ruim na academia: em 2,5 s sem resposta, vale o que o aparelho já tem.
+// Sinal ruim na academia: em 2,5 s sem resposta, vale o ponteiro que o aparelho já tem.
 export async function getActiveProgram(ownerUid) {
-  const active = query(programsOf(ownerUid), where('active', '==', true), limit(ACTIVE_READ_LIMIT))
-  const snap = await serverOrCache(
-    () => getDocs(active),
-    () => getDocsFromCache(active),
-  )
-  return pickActive(collectionDocuments(snap, ownerUid, 'program').map(withId))
+  const ref = doc(db, 'users', ownerUid)
+  const snap = await serverOrCache(() => getDoc(ref), () => getDocFromCache(ref))
+  const id = snap.exists() ? snap.data().activeProgramId : null
+  return id ? getProgram(ownerUid, id) : null
 }
 
 export async function listAlternatePrograms(ownerUid) {
@@ -53,7 +58,8 @@ export async function listAlternatePrograms(ownerUid) {
     where(documentId(), '>=', ALTERNATE_PREFIX),
     where(documentId(), '<', 'alt`'))
   const snap = await serverOrCache(() => getDocs(alternate), () => getDocsFromCache(alternate))
-  return collectionDocuments(snap, ownerUid, 'alternates').map(withId).filter((program) => isAlternateProgram(program.id) && !program.active)
+  const programs = collectionDocuments(snap, ownerUid, 'alternates').filter((item) => isAlternateProgram(item.id))
+  return (await Promise.all(programs.map(programFromSnap)))
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 }
 
@@ -63,35 +69,23 @@ export async function getProgram(ownerUid, programId) {
     () => getDoc(ref),
     () => getDocFromCache(ref),
   )
-  return snap.exists() ? withId(snap) : null
+  return programFromSnap(snap)
 }
 
-const SERVER_WAIT_MS = 3000
-
-// Ids dos outros programas ativos (para desativar junto ao ativar este). Sem resposta do servidor em
-// 3 s (academia sem sinal), vale o que o aparelho já tem em cache: a tela de treino já leu o ativo.
-export async function otherActiveIds(ownerUid, programId) {
-  const active = query(programsOf(ownerUid), where('active', '==', true))
-  const snap = await serverOrCache(() => getDocs(active), () => getDocsFromCache(active), SERVER_WAIT_MS)
-  return collectionDocuments(snap, ownerUid, 'program').map((item) => item.id).filter((id) => id !== programId)
-}
-
-// Criar: documento inteiro, nasce ativo e desativa o anterior no mesmo batch (as regras validam o formato).
-// Editar: só o conteúdo (createdBy e createdAt ficam como estão, mesmo com a criação ainda na fila offline).
-// Offline, o Firestore guarda na fila e o cache local já mostra o programa salvo.
-export function saveProgram({ ownerUid, programId, program, isNew, author, deactivate = [] }) {
+// Criar: gravar v2 em lotes confirmados, depois apontar para o novo programa numa escrita única.
+// Editar: createdBy e createdAt permanecem no pai.
+export function saveProgram({ ownerUid, programId, program, isNew, author }) {
   const alternate = isAlternateProgram(programId)
   const clean = sanitizeProgram(program)
-  const ref = programRef(ownerUid, programId)
-  const content = { name: clean.name, goal: clean.goal, days: clean.days, videoUrls: clean.videoUrls, updatedAt: serverTimestamp() }
-  const batch = writeBatch(db)
-  if (isNew) {
-    batch.set(ref, { ...content, active: !alternate, createdBy: author.uid, createdByName: author.name, createdAt: serverTimestamp() })
-    for (const id of alternate ? [] : deactivate) {
-      batch.update(programRef(ownerUid, id), { active: false, updatedAt: serverTimestamp() })
-    }
-  } else {
-    batch.update(ref, content)
-  }
-  return { clean, commit: batch.commit() }
+  const path = programRef(ownerUid, programId).path
+  const content = { ...clean, updatedAt: serverTimestamp(), ...(isNew && {
+    active: false, createdBy: author.uid, createdByName: author.name, createdAt: serverTimestamp(),
+  }) }
+  const writes = splitProgram(path, content)
+  const commit = commitV2Writes(writes, { updateParent: !isNew }).then(() => (
+    isNew && !alternate
+      ? updateDoc(doc(db, 'users', ownerUid), { activeProgramId: programId, updatedAt: serverTimestamp() })
+      : null
+  ))
+  return { clean, commit }
 }

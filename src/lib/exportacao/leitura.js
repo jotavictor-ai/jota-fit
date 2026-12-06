@@ -4,8 +4,10 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from '@/lib/firebase'
 import { serverOrCache, unavailableError } from '@/lib/reads'
+import { readFoodDayV2, readProgramV2, readSessionV2 } from '@/lib/jf07-firestore'
 
 const POR_PAGINA = 100
+const V2_READERS = { programs: readProgramV2, sessions: readSessionV2, foodDays: readFoodDayV2 }
 // Subcoleções conhecidas do app, inclusive as duas antigas cobertas pela regra genérica.
 // A regra de skills permite só o documento progress, lido pelo caminho exato abaixo.
 const SUBCOLECOES = [
@@ -63,7 +65,13 @@ export async function lerDadosDaConta({ aoAvancar, sinal } = {}) {
       do {
         const pagina = query(alvo, orderBy(documentId()), ...(cursor ? [startAfter(cursor)] : []), limit(POR_PAGINA))
         const snap = await doServidor(() => getDocsFromServer(pagina))
-        for (const item of snap.docs) registros.push({ id: item.id, dados: item.data() })
+        for (const item of snap.docs) {
+          const data = item.data()
+          const dados = data.schemaVersion === 2 && V2_READERS[nome]
+            ? await V2_READERS[nome](item.ref.path, data, { serverOnly: true }) : data
+          conferirConta(uid, sinal)
+          registros.push({ id: item.id, dados })
+        }
         documentos += snap.size
         cursor = snap.size === POR_PAGINA ? snap.docs.at(-1) : null
         if (cursor) informar()

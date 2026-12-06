@@ -45,6 +45,11 @@ const NAME = 'João Victor'
 const NOW = Date.parse('2026-10-15T12:00:00Z')
 const resolver = () => createExerciseResolver(data.workout_exercises, catalog, CURATED)
 const plan = (existing, options = {}) => planMigration(data, { uid: UID, userName: NAME, catalog, curated: CURATED, foodCatalog, existing, now: NOW, ...options })
+
+test('relatório da migração usa o ponteiro do programa e ignora flags active legadas', () => {
+  const programs = [{ id: 'p1', name: 'Plano atual', active: false }, { id: 'p2', name: 'Flag antiga', active: true }]
+  expect(plan({ programs, activeProgramId: 'p1' }).report.otherActive).toEqual(['Plano atual'])
+})
 const write = (result, path) => result.writes.find((item) => item.path === path)
 
 // Chaves que firestore.rules aceita em cada documento (sem updatedAt, que o script põe na hora).

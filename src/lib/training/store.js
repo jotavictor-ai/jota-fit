@@ -11,10 +11,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   startAfter,
   Timestamp,
-  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore'
@@ -23,8 +21,11 @@ import { toMillis } from '@/lib/invite-model'
 import { confirmQueryEmpty, serverOrCache as raceServer, readCacheFirst, unavailableError as unavailable } from '@/lib/reads'
 import { sanitizeExercises } from './session'
 import { knownEmptyState, readActiveState } from './active-state'
+import { readSessionV2, commitV2Writes } from '@/lib/jf07-firestore'
+import { splitSession } from '@/lib/jf07-v2'
 
-// Treino registrado no Firestore: users/{uid}/sessions, exerciseStats, stats/training e stats/reports.
+// Treino registrado no Firestore: sessions v1 aninhadas ou v2 com exercícios e séries em filhos,
+// exerciseStats, stats/training e stats/reports.
 // Mostrar: o que o aparelho já tem, na hora (a academia nem sempre tem sinal); em paralelo, o servidor
 // confere e a tela se atualiza se mudou. Consulta: servidor, com o cache como reserva em 2,5 s.
 // Gravar (concluir, editar, excluir): servidor primeiro (outro aparelho pode ter gravado), cache sem rede.
@@ -33,6 +34,7 @@ import { knownEmptyState, readActiveState } from './active-state'
 
 const sessionsOf = (uid) => collection(db, 'users', uid, 'sessions')
 const sessionRef = (uid, id) => doc(db, 'users', uid, 'sessions', id)
+const activeLockRef = (uid) => doc(db, 'users', uid, 'sessionLocks', 'active')
 const statsRef = (uid) => doc(db, 'users', uid, 'stats', 'training')
 const reportsRef = (uid) => doc(db, 'users', uid, 'stats', 'reports')
 const exerciseStatsRef = (uid, exerciseId) => doc(db, 'users', uid, 'exerciseStats', exerciseId)
@@ -44,11 +46,20 @@ export function newSessionId(uid) {
 // ---------- conversão ----------
 
 // Em memória os horários são ms; createdAt/updatedAt ficam só no servidor.
-export function fromSessionSnap(snap) {
-  const data = { ...snap.data() }
+function fromSessionData(snap, source) {
+  const data = { ...source }
   delete data.createdAt
   delete data.updatedAt
   return { ...data, id: snap.id, startedAt: toMillis(data.startedAt) ?? Date.now(), finishedAt: toMillis(data.finishedAt) }
+}
+
+export function fromSessionSnap(snap) {
+  return fromSessionData(snap, snap.data())
+}
+
+async function hydrateSession(snap) {
+  const data = snap.data()
+  return fromSessionData(snap, data.schemaVersion === 2 ? await readSessionV2(snap.ref.path, data) : data)
 }
 
 function sessionContent(session) {
@@ -71,6 +82,7 @@ function sessionDoc(session) {
     retro: Boolean(session.retro),
     ...sessionContent(session),
     muscles: session.muscles ?? [],
+    activeLock: true,
   }
 }
 
@@ -155,19 +167,22 @@ export async function getFromServer(uid, kind, id) {
   const refs = { session: () => sessionRef(uid, id), stats: () => statsRef(uid), reports: () => reportsRef(uid) }
   const ref = refs[kind]?.() ?? exerciseStatsRef(uid, id)
   const snap = await getDocFromServer(ref)
-  if (kind === 'session') return snap.exists() ? fromSessionSnap(snap) : null
+  if (kind === 'session') return snap.exists() ? hydrateSession(snap) : null
   return statsData(snap)
 }
 
 export async function getSession(uid, id, onServer) {
-  const snap = await readDoc(sessionRef(uid, id), onServer && ((fresh) => onServer(fresh.exists() ? fromSessionSnap(fresh) : null)))
-  return snap.exists() ? fromSessionSnap(snap) : null
+  const snap = await readDoc(sessionRef(uid, id), onServer && ((fresh) => {
+    if (!fresh.exists()) onServer(null)
+    else hydrateSession(fresh).then(onServer).catch(() => {})
+  }))
+  return snap.exists() ? hydrateSession(snap) : null
 }
 
 // Sessão em andamento (no máximo uma): `where status == active limit 1`, índice simples.
 export async function getActiveSession(uid, onServer) {
   const active = query(sessionsOf(uid), where('status', '==', 'active'), limit(1))
-  const pick = (snap) => (snap.empty ? null : fromSessionSnap(snap.docs[0]))
+  const pick = (snap) => (snap.empty ? null : hydrateSession(snap.docs[0]))
   const knownEmpty = knownEmptyState(uid)
   return readActiveState({
     fromCache: async () => pick(await getDocsFromCache(active)),
@@ -190,8 +205,7 @@ export async function getHistoryPage(uid, { cursor = null, size = 30 } = {}) {
     () => getDocs(page),
     () => getDocsFromCache(page),
   )
-  const sessions = snap.docs
-    .map(fromSessionSnap)
+  const sessions = (await Promise.all(snap.docs.map(hydrateSession)))
     .filter((session) => session.status === 'done')
     .sort(byNewest)
   const next = snap.docs.length === size ? snap.docs.at(-1) : null
@@ -212,24 +226,36 @@ export async function getRecalcContext(uid, removed) {
       8000,
     )
   const [recentSnap, sameSnap] = await Promise.all([fromServer(recent), fromServer(sameDate)])
-  const done = (snap) => snap.docs.map(fromSessionSnap).filter((session) => session.status === 'done' && session.id !== removed.id)
-  return { remaining: done(recentSnap).sort(byNewest), sameDayLeft: done(sameSnap).length > 0 }
+  const done = async (snap) => (await Promise.all(snap.docs.map(hydrateSession))).filter((session) => session.status === 'done' && session.id !== removed.id)
+  return { remaining: (await done(recentSnap)).sort(byNewest), sameDayLeft: (await done(sameSnap)).length > 0 }
 }
 
 // ---------- gravação ----------
 
 export function createSessionDoc(uid, id, session) {
   if (session.status === 'active') knownEmptyState(uid).write(false)
-  return setDoc(sessionRef(uid, id), { ...sessionDoc(session), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+  const writes = splitSession(sessionRef(uid, id).path, { ...sessionDoc(session), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+  const childrenCommit = commitV2Writes(writes.slice(1))
+  const batch = writeBatch(db)
+  batch.set(sessionRef(uid, id), writes[0].data)
+  batch.set(activeLockRef(uid), { sessionId: id })
+  return Promise.all([childrenCommit, batch.commit()])
 }
 
 // Progresso da sessão em andamento (cada série marcada).
 export function saveSessionProgress(uid, id, session) {
-  return updateDoc(sessionRef(uid, id), { ...sessionContent(session), updatedAt: serverTimestamp() })
+  const writes = splitSession(sessionRef(uid, id).path, { ...sessionContent(session), updatedAt: serverTimestamp() })
+  return commitV2Writes(writes, { updateParent: true })
 }
 
-export function discardSession(uid, id) {
-  return updateDoc(sessionRef(uid, id), { status: 'discarded', updatedAt: serverTimestamp() })
+export function discardSession(uid, session) {
+  const ready = session.schemaVersion === 2 ? Promise.resolve() : saveSessionProgress(uid, session.id, session)
+  return ready.then(() => {
+  const batch = writeBatch(db)
+  batch.update(sessionRef(uid, session.id), { status: 'discarded', updatedAt: serverTimestamp() })
+  if (session.activeLock) batch.delete(activeLockRef(uid))
+  return batch.commit()
+  })
 }
 
 function writeStats(batch, uid, { exerciseStats, trainingStats, reportsStats }) {
@@ -243,17 +269,21 @@ function writeStats(batch, uid, { exerciseStats, trainingStats, reportsStats }) 
 
 // Conserto de pendentes: os resumos e, se os recordes mudaram, as séries e os recordes da sessão.
 export function commitRepair(uid, { session, exerciseStats, trainingStats, reportsStats }) {
+  if (session) return saveSessionProgress(uid, session.id, session).then(() => commitRepair(uid, { exerciseStats, trainingStats, reportsStats }))
   const batch = writeBatch(db)
-  if (session) batch.update(sessionRef(uid, session.id), { ...sessionContent(session), updatedAt: serverTimestamp() })
   writeStats(batch, uid, { exerciseStats, trainingStats, reportsStats })
   return batch.commit()
 }
 
 // Concluir (ou salvar a edição de uma concluída): sessão, exerciseStats, stats/training e stats/reports
 // num batch só.
-export function commitFinishedSession(uid, session, stats) {
+export async function commitFinishedSession(uid, session, stats, { releaseLock = false } = {}) {
+  const writes = splitSession(sessionRef(uid, session.id).path, sessionContent(session))
+  if (session.schemaVersion === 2) await commitV2Writes(writes.slice(1))
+  else await saveSessionProgress(uid, session.id, session)
   const batch = writeBatch(db)
-  batch.update(sessionRef(uid, session.id), finishedFields(session))
+  batch.update(sessionRef(uid, session.id), { ...finishedFields(session), exercises: [], exerciseCount: session.exercises.length, schemaVersion: 2 })
+  if (releaseLock && session.activeLock) batch.delete(activeLockRef(uid))
   writeStats(batch, uid, stats)
   return batch.commit()
 }

@@ -187,7 +187,7 @@ export function SessionView({ uid, initial, program, mode }) {
   async function handleDiscard() {
     try {
       controller.flush()
-      await settleWrite(discardSession(uid, session.id), {
+      await settleWrite(discardSession(uid, session), {
         ms: 1200,
         onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: session.id, operation: 'discard', before: session, error }),
       })
