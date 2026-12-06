@@ -14,7 +14,11 @@ function run(mode) {
   return execFileSync(process.execPath, ['scripts/jf07-backfill.mjs', mode, '--input', input], { cwd: process.cwd(), encoding: 'utf8', env: process.env })
 }
 
-beforeAll(() => {
+beforeAll(async () => {
+  // Os outros testes de migração limpam antes de cada caso, não depois; o seed exige emulador vazio.
+  const host = process.env.FIRESTORE_EMULATOR_HOST
+  const response = await fetch(`http://${host}/emulator/v1/projects/demo-jotafit/databases/(default)/documents`, { method: 'DELETE' })
+  if (!response.ok) throw new Error(`Falha ao limpar o emulador: ${response.status}`)
   app = initializeApp({ projectId: 'demo-jotafit' }, 'jf07-backfill-test')
   db = getFirestore(app)
 })

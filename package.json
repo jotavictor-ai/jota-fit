@@ -14,7 +14,7 @@
     "pretest": "vitest run --dir docs docs/tests/docs-gen.test.js",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore,auth --project demo-jotafit \"vitest run tests/rules\"",
-    "test:migration": "firebase emulators:exec --only firestore,auth --project demo-jotafit \"vitest run tests/migration\"",
+    "test:migration": "firebase emulators:exec --only firestore,auth --project demo-jotafit \"vitest run tests/migration --no-file-parallelism\"",
     "skills": "node scripts/build-skills.mjs",
     "icons": "node scripts/gen-icons.mjs"
   },
