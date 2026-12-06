@@ -102,7 +102,7 @@ export async function finishWorkout(uid, session, { durationSec, note, programDa
   }
   const nextTraining = trainingUnknown ? null : applyToTrainingStats(trainingStats, finished, today, { programDays })
   const nextReports = reportsUnknown ? null : applyToReports(reportsStats, finished)
-  const commit = commitFinishedSession(uid, finished, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports })
+  const commit = commitFinishedSession(uid, finished, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports }, { releaseLock: true })
   const pendingIds = unknown.filter((id) => hasDone(exercisesById(finished).get(id)?.sets ?? []))
   addPending(uid, { sessionId: finished.id, exerciseIds: pendingIds, training: trainingUnknown, reports: reportsUnknown })
   return {

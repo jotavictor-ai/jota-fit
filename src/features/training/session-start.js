@@ -58,7 +58,7 @@ export async function startDaySession({ uid, program, savedDay, queryClient, ret
   if (active !== null) throw new Error('Abra o dia de novo para confirmar se há um treino em andamento.')
   const now = Date.now()
   const id = newSessionId(uid)
-  const session = { ...createSession({ program, day, statsById, date: retroDate ?? localDateKey(now), retro: Boolean(retroDate), now }), id }
+  const session = { ...createSession({ program, day, statsById, date: retroDate ?? localDateKey(now), retro: Boolean(retroDate), now }), id, activeLock: true }
   await settleWrite(createSessionDoc(uid, id, session), {
     ms: 600,
     onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: id, operation: 'start', error }),

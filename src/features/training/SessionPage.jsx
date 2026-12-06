@@ -163,7 +163,7 @@ export function SessionPage() {
 function OtherSessionRunning({ uid, session, day, back, onDiscarded }) {
   const queryClient = useQueryClient()
   const discard = useMutation({
-    mutationFn: () => settleWrite(discardSession(uid, session.id), {
+    mutationFn: () => settleWrite(discardSession(uid, session), {
       ms: 1200,
       onLateError: (error) => reconcileLateSessionWrite({ queryClient, uid, sessionId: session.id, operation: 'discard', before: session, error }),
     }),

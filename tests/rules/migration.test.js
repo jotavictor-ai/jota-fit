@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
+import { deleteDoc, doc, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import {
   ANA,
   JOAO,
@@ -71,7 +71,10 @@ describe('prefixo praxis_ (migração da Praxis)', () => {
   test('os mesmos documentos com id do app são aceitos', async () => {
     const db = aluno(env, ANA)
     await assertSucceeds(setDoc(ref(db, 'programs', 'p9'), newProgram(ANA)))
-    await assertSucceeds(setDoc(ref(db, 'sessions', 's9'), newSession()))
+    const session = writeBatch(db)
+    session.set(ref(db, 'sessions', 's9'), newSession({ activeLock: true }))
+    session.set(doc(db, 'users', ANA, 'sessionLocks', 'active'), { sessionId: 's9' })
+    await assertSucceeds(session.commit())
     await assertSucceeds(setDoc(ref(db, 'exercises', 'e9'), exerciseData()))
     await assertSucceeds(setDoc(ref(db, 'foods', 'bc-7891000100103'), foodData({ barcode: '7891000100103', source: 'off' })))
     await assertSucceeds(setDoc(ref(db, 'meals', 'm9'), mealData()))

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import {
   collection,
@@ -55,6 +55,24 @@ function sessionRef(db, owner, id) {
   return doc(db, 'users', owner, 'sessions', id)
 }
 
+function lockRef(db, owner) {
+  return doc(db, 'users', owner, 'sessionLocks', 'active')
+}
+
+function startSession(db, owner, id, overrides = {}) {
+  const batch = writeBatch(db)
+  batch.set(sessionRef(db, owner, id), newSession({ ...overrides, activeLock: true }))
+  batch.set(lockRef(db, owner), { sessionId: id })
+  return batch.commit()
+}
+
+function discardLockedSession(db, owner, id) {
+  const batch = writeBatch(db)
+  batch.update(sessionRef(db, owner, id), { status: 'discarded', updatedAt: serverTimestamp() })
+  batch.delete(lockRef(db, owner))
+  return batch.commit()
+}
+
 function statsRef(db, owner, id = 'training') {
   return doc(db, 'users', owner, 'stats', id)
 }
@@ -76,11 +94,39 @@ const progress = () => ({
 })
 
 describe('sessions: dono', () => {
+  test('dois aparelhos não conseguem manter duas sessões ativas', async () => {
+    await assertSucceeds(startSession(aluno(env, BETO), BETO, 'phone'))
+    await assertFails(startSession(aluno(env, BETO), BETO, 'tablet'))
+    await assertFails(setDoc(sessionRef(aluno(env, BETO), BETO, 'direct'), newSession()))
+  })
+
+  test('corrida entre aparelhos concede a trava a uma única sessão', async () => {
+    const results = await Promise.allSettled([
+      startSession(aluno(env, BETO), BETO, 'phone'),
+      startSession(aluno(env, BETO), BETO, 'tablet'),
+    ])
+    expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected'])
+    const lock = await getDoc(lockRef(aluno(env, BETO), BETO))
+    expect(['phone', 'tablet']).toContain(lock.data().sessionId)
+  })
+
+  test('concluir libera a trava e permite o próximo início', async () => {
+    const db = aluno(env, BETO)
+    await assertSucceeds(startSession(db, BETO, 'phone'))
+    await assertFails(deleteDoc(lockRef(db, BETO)))
+    const batch = writeBatch(db)
+    batch.update(sessionRef(db, BETO, 'phone'), finishPatch())
+    batch.delete(lockRef(db, BETO))
+    await assertSucceeds(batch.commit())
+    await assertSucceeds(startSession(db, BETO, 'tablet'))
+  })
+
   test('aluno começa a sessão ativa e grava o progresso das séries', async () => {
     const db = aluno(env, ANA)
-    await assertSucceeds(setDoc(sessionRef(db, ANA, 's2'), newSession({ dayId: 'd2', dayName: 'Treino B' })))
+    await assertSucceeds(startSession(db, ANA, 's2', { dayId: 'd2', dayName: 'Treino B' }))
     await assertSucceeds(updateDoc(sessionRef(db, ANA, 's2'), progress()))
-    await assertSucceeds(setDoc(sessionRef(db, ANA, 's3'), newSession({ retro: true, date: '2026-10-14', note: 'Sem o cronômetro' })))
+    await assertSucceeds(discardLockedSession(db, ANA, 's2'))
+    await assertSucceeds(startSession(db, ANA, 's3', { retro: true, date: '2026-10-14', note: 'Sem o cronômetro' }))
   })
 
   test('sessão nasce ativa: criar já concluída ou descartada falha', async () => {
@@ -94,8 +140,8 @@ describe('sessions: dono', () => {
     await assertSucceeds(updateDoc(sessionRef(db, ANA, 's1'), finishPatch()))
     await assertFails(updateDoc(sessionRef(db, ANA, 's1'), { status: 'active', updatedAt: serverTimestamp() }))
     await assertFails(updateDoc(sessionRef(db, ANA, 's1'), { status: 'discarded', updatedAt: serverTimestamp() }))
-    await assertSucceeds(setDoc(sessionRef(db, ANA, 's2'), newSession()))
-    await assertSucceeds(updateDoc(sessionRef(db, ANA, 's2'), { status: 'discarded', updatedAt: serverTimestamp() }))
+    await assertSucceeds(startSession(db, ANA, 's2'))
+    await assertSucceeds(discardLockedSession(db, ANA, 's2'))
     await assertFails(updateDoc(sessionRef(db, ANA, 's2'), { status: 'active', updatedAt: serverTimestamp() }))
     await assertFails(updateDoc(sessionRef(db, ANA, 's2'), { status: 'done', ...finishPatch({ status: 'done' }) }))
   })
@@ -127,7 +173,7 @@ describe('sessions: dono', () => {
   test('no máximo 40 exercícios, em lista', async () => {
     const db = aluno(env, ANA)
     const many = (n) => Array.from({ length: n }, (_, i) => sessionExercise({ itemId: `i${i}`, sets: [] }))
-    await assertSucceeds(setDoc(sessionRef(db, ANA, 's2'), newSession({ exercises: many(40) })))
+    await assertSucceeds(startSession(db, ANA, 's2', { exercises: many(40) }))
     await assertFails(setDoc(sessionRef(db, ANA, 's3'), newSession({ exercises: many(41) })))
     await assertFails(setDoc(sessionRef(db, ANA, 's3'), newSession({ exercises: { a: sessionExercise() } })))
   })

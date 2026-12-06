@@ -11,7 +11,6 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   startAfter,
   Timestamp,
   updateDoc,
@@ -33,6 +32,7 @@ import { knownEmptyState, readActiveState } from './active-state'
 
 const sessionsOf = (uid) => collection(db, 'users', uid, 'sessions')
 const sessionRef = (uid, id) => doc(db, 'users', uid, 'sessions', id)
+const activeLockRef = (uid) => doc(db, 'users', uid, 'sessionLocks', 'active')
 const statsRef = (uid) => doc(db, 'users', uid, 'stats', 'training')
 const reportsRef = (uid) => doc(db, 'users', uid, 'stats', 'reports')
 const exerciseStatsRef = (uid, exerciseId) => doc(db, 'users', uid, 'exerciseStats', exerciseId)
@@ -71,6 +71,7 @@ function sessionDoc(session) {
     retro: Boolean(session.retro),
     ...sessionContent(session),
     muscles: session.muscles ?? [],
+    activeLock: true,
   }
 }
 
@@ -220,7 +221,10 @@ export async function getRecalcContext(uid, removed) {
 
 export function createSessionDoc(uid, id, session) {
   if (session.status === 'active') knownEmptyState(uid).write(false)
-  return setDoc(sessionRef(uid, id), { ...sessionDoc(session), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+  const batch = writeBatch(db)
+  batch.set(sessionRef(uid, id), { ...sessionDoc(session), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+  batch.set(activeLockRef(uid), { sessionId: id })
+  return batch.commit()
 }
 
 // Progresso da sessão em andamento (cada série marcada).
@@ -228,8 +232,11 @@ export function saveSessionProgress(uid, id, session) {
   return updateDoc(sessionRef(uid, id), { ...sessionContent(session), updatedAt: serverTimestamp() })
 }
 
-export function discardSession(uid, id) {
-  return updateDoc(sessionRef(uid, id), { status: 'discarded', updatedAt: serverTimestamp() })
+export function discardSession(uid, session) {
+  const batch = writeBatch(db)
+  batch.update(sessionRef(uid, session.id), { status: 'discarded', updatedAt: serverTimestamp() })
+  if (session.activeLock) batch.delete(activeLockRef(uid))
+  return batch.commit()
 }
 
 function writeStats(batch, uid, { exerciseStats, trainingStats, reportsStats }) {
@@ -251,9 +258,10 @@ export function commitRepair(uid, { session, exerciseStats, trainingStats, repor
 
 // Concluir (ou salvar a edição de uma concluída): sessão, exerciseStats, stats/training e stats/reports
 // num batch só.
-export function commitFinishedSession(uid, session, stats) {
+export function commitFinishedSession(uid, session, stats, { releaseLock = false } = {}) {
   const batch = writeBatch(db)
   batch.update(sessionRef(uid, session.id), finishedFields(session))
+  if (releaseLock && session.activeLock) batch.delete(activeLockRef(uid))
   writeStats(batch, uid, stats)
   return batch.commit()
 }

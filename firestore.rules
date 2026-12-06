@@ -223,6 +223,28 @@ service cloud.firestore {
       // Uma sessão de treino por documento (exercícios e séries dentro). Só o dono escreve; o personal
       // com vínculo ativo lê. Nasce `active` e só vai para `done` ou `discarded` (não volta).
       // A regra não percorre a lista de exercícios: o app limpa cada série antes de gravar.
+      function activeLockPath() {
+        return /databases/$(database)/documents/users/$(uid)/sessionLocks/active;
+      }
+
+      function sessionPath(id) {
+        return /databases/$(database)/documents/users/$(uid)/sessions/$(id);
+      }
+
+      match /sessionLocks/{lockId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && lockId == 'active'
+          && request.resource.data.keys().hasOnly(['sessionId'])
+          && request.resource.data.sessionId is string
+          && existsAfter(sessionPath(request.resource.data.sessionId))
+          && getAfter(sessionPath(request.resource.data.sessionId)).data.status == 'active'
+          && getAfter(sessionPath(request.resource.data.sessionId)).data.activeLock == true;
+        allow update: if false;
+        allow delete: if isOwner(uid) && lockId == 'active'
+          && (!existsAfter(sessionPath(resource.data.sessionId))
+            || getAfter(sessionPath(resource.data.sessionId)).data.status != 'active');
+      }
+
       match /sessions/{sessionId} {
         function isValidSession(data) {
           let finishedAt = data.get('finishedAt', null);
@@ -230,12 +252,13 @@ service cloud.firestore {
           let note = data.get('note', null);
           let previous = data.get('previous', null);
           return data.keys().hasAll(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'date', 'retro', 'exercises', 'totals', 'prs', 'muscles', 'createdAt', 'updatedAt'])
-            && data.keys().hasOnly(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'finishedAt', 'durationSec', 'date', 'retro', 'note', 'exercises', 'totals', 'prs', 'muscles', 'previous', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['programId', 'programName', 'dayId', 'dayName', 'status', 'startedAt', 'finishedAt', 'durationSec', 'date', 'retro', 'note', 'exercises', 'totals', 'prs', 'muscles', 'previous', 'activeLock', 'createdAt', 'updatedAt'])
             && data.programId is string && data.programId.size() > 0 && data.programId.size() <= 64
             && isValidName(data.programName, 1)
             && data.dayId is string && data.dayId.size() > 0 && data.dayId.size() <= 64
             && isValidName(data.dayName, 1)
             && data.status in ['active', 'done', 'discarded']
+            && (!('activeLock' in data) || data.activeLock == true)
             && data.startedAt is timestamp
             && (finishedAt == null || finishedAt is timestamp)
             && (data.status != 'done' || finishedAt is timestamp)
@@ -260,7 +283,8 @@ service cloud.firestore {
             && after.dayId == before.dayId
             && after.date == before.date
             && after.retro == before.retro
-            && after.startedAt == before.startedAt;
+            && after.startedAt == before.startedAt
+            && after.get('activeLock', false) == before.get('activeLock', false);
         }
 
         // active -> done | discarded. Mesmo status = continuar ou editar.
@@ -275,12 +299,21 @@ service cloud.firestore {
           && !isMigrationId(sessionId)
           && isValidSession(request.resource.data)
           && request.resource.data.status == 'active'
+          && request.resource.data.get('activeLock', false) == true
+          && !exists(activeLockPath())
+          && getAfter(activeLockPath()).data.sessionId == sessionId
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid)
           && isValidSession(request.resource.data)
           && keepsOrigin()
-          && isValidTransition();
-        allow delete: if isOwner(uid);
+          && isValidTransition()
+          && (!resource.data.get('activeLock', false) || resource.data.status != 'active'
+            || (request.resource.data.status == 'active'
+              ? getAfter(activeLockPath()).data.sessionId == sessionId
+              : !existsAfter(activeLockPath())));
+        allow delete: if isOwner(uid)
+          && (resource.data.status != 'active' || !resource.data.get('activeLock', false)
+            || !existsAfter(activeLockPath()));
       }
 
       // ---------- users/{uid}/exerciseStats/{exerciseId} ----------
