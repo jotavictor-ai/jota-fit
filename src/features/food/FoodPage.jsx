@@ -128,7 +128,8 @@ export function FoodPage() {
   // Sem rede e sem cópia deste dia no aparelho (ex.: primeiro acesso do dia já na academia): mostra o
   // dia vazio e deixa lançar; o lançamento soma no servidor (arrayUnion), sem apagar o que já está lá.
   const day = dayQuery.data ?? emptyDay(date)
-  const unknownOffline = todayFoodReadState(dayQuery) === 'unavailable'
+  const dayState = todayFoodReadState(dayQuery)
+  const unknownOffline = dayState === 'unavailable'
   const goalState = todayFoodReadState(profile)
   const items = itemsOf(day)
   const slots = bySlot(items)
@@ -172,10 +173,16 @@ export function FoodPage() {
 
   let body
   if (dayQuery.isPending && !unknownOffline) body = <div className="jf-surface mt-4 flex min-h-48 items-center rounded-3xl px-5"><LoadingLine>Abrindo o dia</LoadingLine></div>
-  else if (dayQuery.isError) body = <ErrorBlock message={errorMessage(dayQuery.error)} onRetry={() => dayQuery.refetch()} />
+  else if (dayQuery.isError && dayState !== 'cached') body = <ErrorBlock message={errorMessage(dayQuery.error)} onRetry={() => dayQuery.refetch()} />
   else {
     body = (
       <>
+        {dayState === 'cached' && (
+          <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary/60 px-4 py-2 text-sm text-secondary-foreground">
+            <span>Não consegui atualizar o dia. Exibindo os dados guardados neste aparelho.</span>
+            <Button variant="ghost" size="sm" onClick={() => dayQuery.refetch()}>Tentar de novo</Button>
+          </div>
+        )}
         {unknownOffline && (
           <p role="status" className="mt-4 rounded-2xl bg-secondary/60 px-4 py-3 text-[14px] text-secondary-foreground">
             Sem internet e sem cópia deste dia no aparelho. O que você lançar agora fica guardado e sobe quando a internet voltar.

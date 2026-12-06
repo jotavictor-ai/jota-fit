@@ -10,9 +10,10 @@ import { foodKeys } from './queries'
 
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ user: { uid: 'aluna' } }) }))
 
-function renderDay(day) {
+function renderDay(day, error = null) {
   const client = new QueryClient()
   client.setQueryData(foodKeys.day('aluna', localDateKey()), day)
+  if (error) client.getQueryCache().find({ queryKey: foodKeys.day('aluna', localDateKey()) }).setState({ status: 'error', error })
   client.setQueryData(foodKeys.profile('aluna'), null)
   try {
     return renderToStaticMarkup(createElement(QueryClientProvider, { client },
@@ -28,6 +29,15 @@ test('dia incompleto mantém o lançamento disponível e não apresenta totais d
   expect(html).toContain('Total de água indisponível')
   expect(html).not.toContain('aria-label="Resumo do dia"')
   expect(html).toContain('Registrar alimento')
+})
+
+test('falha de atualização mantém refeições em cache e ações de edição com aviso e nova tentativa', () => {
+  const day = { ...emptyDay(localDateKey()), items: [{ id: 'item-1', name: 'Banana', slot: 'breakfast', qty: 1, per: { kcal: 90, protein: 1, carbs: 23, fat: 0 } }] }
+  const html = renderDay(day, new Error('Falha de atualização'))
+  expect(html).toContain('Banana')
+  expect(html).toContain('Registrar alimento')
+  expect(html).toContain('Tentar de novo')
+  expect(html).toContain('Não consegui atualizar o dia')
 })
 
 test('dia vazio confirmado apresenta o resumo e o volume de água conhecido', () => {
