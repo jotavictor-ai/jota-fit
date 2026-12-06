@@ -1,5 +1,7 @@
 # Benchmark: Fitfolio e Fitness Online
 
+> **Histórico do benchmark de outubro.** A tabela de entregas e as decisões pendentes do passe Fitfolio estão no PRD conferido em 06/12/2026, base `42c6d0e`. [Entregas](PRD-JOTA-FIT-APP.md#7-fases-só-construção-e-validação) · [Ideias em espera](PRD-JOTA-FIT-APP.md#ideias-em-espera-decisão-do-joão)
+
 Data: 2026-10-15. Pedido do João: tratar os dois como referência de onboarding, visual dos exercícios, séries e organização em cards e abas. Este documento é a auditoria; o que entra no produto está no PRD (seção 2.2 e fases).
 
 Fontes: páginas das duas lojas (App Store BR e Google Play), 30 prints do Fitness Online e 21 do Fitfolio lidos tela a tela, sites oficiais, teste do TechTudo (jun/2026) e **358 avaliações recentes da App Store BR** (108 do Fitfolio, 250 do Fitness Online). Prints de referência guardados fora do git em `.agent-context/refs/` (são de terceiros).

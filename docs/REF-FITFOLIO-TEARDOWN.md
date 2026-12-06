@@ -1,6 +1,6 @@
 # Teardown do Fitfolio: o que faz o app ser referência e o que o JotaFit pode aprender
 
-> Referência salva em 2026-12-05 a partir da entrega da Íris (`brains/iris-brain-core/entregas/fitfolio-teardown.md`). Fora do PRD: o §11 é lista de ideias, não fase aprovada. Complementa `docs/BENCHMARK-FITFOLIO-FITNESS-ONLINE.md` (auditoria visual de 2026-10-15).
+> **Histórico da pesquisa da Íris**, salva em 05/12/2026 a partir de `brains/iris-brain-core/entregas/fitfolio-teardown.md`. Em 06/12/2026, base `42c6d0e`, o PRD identifica o que o passe Fitfolio entregou e as propostas que ainda dependem do João. [Entregas do sprint](PRD-JOTA-FIT-APP.md#7-fases-só-construção-e-validação) · [Ideias em espera](PRD-JOTA-FIT-APP.md#ideias-em-espera-decisão-do-joão) · [Auditoria visual de outubro](BENCHMARK-FITFOLIO-FITNESS-ONLINE.md)
 
 Pesquisa feita em 2026-12-05, só com fontes públicas (lojas de aplicativo, site oficial, posts e vídeos do criador e de usuários, análises de terceiros). Nenhum acesso com login ou pagamento foi usado.
 

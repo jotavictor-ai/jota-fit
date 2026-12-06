@@ -11,6 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
+    "pretest": "vitest run --dir docs docs/tests/docs-gen.test.js",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore,auth --project demo-jotafit \"vitest run tests/rules\"",
     "test:migration": "firebase emulators:exec --only firestore,auth --project demo-jotafit \"vitest run tests/migration\"",

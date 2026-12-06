@@ -1,5 +1,7 @@
 # Jota Fit: abertura fase 1
 
+> **Histórico.** Este roteiro registra o trabalho de 23/11. A documentação de 06/12/2026, base `42c6d0e`, descreve como a abertura e as leituras por rota funcionam hoje. [Arquitetura atual](../../ARQUITETURA.md#do-navegador-aos-dados)
+
 Base publicada: f4fc388. Não publicar durante o teste.
 
 1. Escrever testes de precedência do card Hoje: continuável no cache mesmo com programa/stat carregando, estado desconhecido/erro não oferece começar, ausência confirmada continua permitindo rotação.
