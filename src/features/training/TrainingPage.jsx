@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ChartColumnIncreasing, History, Library, PencilLine, Play, Plus } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
-import { ErrorBlock, LoadingLine } from '@/components/Feedback'
+import { ErrorBlock } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ALTERNATES_PATH, workoutPath } from '@/lib/program/alternates'
@@ -74,6 +74,23 @@ function TrainingTabs({ alternate = false }) {
   </nav>
 }
 
+function TrainingSkeleton() {
+  return <div role="status" aria-label="Carregando seu treino" className="space-y-4">
+    <span className="sr-only">Carregando seu treino</span>
+    <div aria-hidden="true" className="motion-safe:animate-pulse">
+      <div className="mb-3 h-9 w-2/3 rounded-xl bg-secondary" />
+      <div className="mb-6 h-4 w-1/2 rounded-lg bg-secondary" />
+      {[0, 1].map((item) => <div key={item} className="jf-surface mb-3 flex h-28 items-center gap-4 rounded-3xl p-4">
+        <div className="h-16 w-12 shrink-0 rounded-xl bg-secondary" />
+        <div className="flex-1 space-y-3">
+          <div className="h-6 w-2/3 rounded-lg bg-secondary" />
+          <div className="h-4 w-4/5 rounded-lg bg-secondary" />
+        </div>
+      </div>)}
+    </div>
+  </div>
+}
+
 function RunningWorkout({ session }) {
   if (!session) return null
   return <Link to={workoutPath('sessao', session)} className="jf-press mb-4 flex min-h-14 items-center gap-3 rounded-2xl bg-primary px-4 py-3 font-semibold text-primary-foreground">
@@ -121,7 +138,7 @@ export function TrainingPage() {
       <>
         <PageHeader title="Treino" />
         <TrainingTabs />
-        <LoadingLine>Carregando seu treino</LoadingLine>
+        <TrainingSkeleton />
       </>
     )
   }
@@ -181,7 +198,11 @@ export function TrainingPage() {
       <RunningWorkout session={running.data} />
 
       {days.length === 0 ? (
-        <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">Esse programa ainda não tem dias.</p>
+        <EmptyState art="programa" title="Adicione o primeiro dia" action={mine ? (
+          <Button asChild><Link to={`/treino/editar/${program.id}`}><Plus />Adicionar dia</Link></Button>
+        ) : null}>
+          Esse programa ainda não tem dias de treino.
+        </EmptyState>
       ) : (
         <ul className="grid gap-3">
           {days.map((day) => (
