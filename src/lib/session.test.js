@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { clearAppStorage, signOutAndClear } from './session.js'
+import { clearAppStorage, retryLogoutCleanup, signOutAndClear } from './session.js'
 
 function memoryStorage(initial) {
   const map = new Map(Object.entries(initial))
@@ -42,13 +42,22 @@ describe('signOutAndClear', () => {
     expect(result).toEqual({ cacheCleared: true })
   })
 
-  test('se outra aba segura o banco, ainda limpa o resto e recarrega', async () => {
-    const { calls, deps, storage } = setup({ clearFails: true })
+  test('duas conexões: failed-precondition informa limpeza pendente e permite nova tentativa após fechar a outra aba', async () => {
+    const { calls, deps, storage } = setup()
+    let connections = 2
+    deps.clearPersistence = vi.fn(async () => {
+      calls.push('clearPersistence')
+      if (connections > 1) throw Object.assign(new Error('Outra aba aberta'), { code: 'failed-precondition' })
+    })
     const result = await signOutAndClear(deps)
-    expect(calls.at(-1)).toBe('goTo /entrar')
+    expect(calls.at(-1)).toBe('goTo /entrar?limpeza=pendente')
     expect(deps.queryClient.clear).toHaveBeenCalled()
     expect(storage.keys()).toEqual(['outro-app'])
     expect(result).toEqual({ cacheCleared: false })
+    connections = 1
+    await expect(retryLogoutCleanup(deps)).resolves.toBeUndefined()
+    expect(deps.clearPersistence).toHaveBeenCalledTimes(2)
+    expect(calls.at(-1)).toBe('goTo /entrar')
   })
 
   test('se o signOut falha, não apaga nada e não sai da tela', async () => {

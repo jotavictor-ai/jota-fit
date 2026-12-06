@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/errors'
 import { safeNext } from '@/lib/invite-model'
 import { useAuth } from './AuthProvider'
-import { sendEmailLink } from './actions'
+import { retryCacheClear, sendEmailLink } from './actions'
 import { useGoogleSignIn } from './useGoogleSignIn'
 
 function GoogleGlyph() {
@@ -34,6 +34,7 @@ export function LoginPage({ next: nextProp }) {
   const { status } = useAuth()
   const location = useLocation()
   const [searchParams] = useSearchParams()
+  const cleanupPending = searchParams.get('limpeza') === 'pendente'
   // ?next= sobrevive ao redirect do Google (ele volta para esta mesma URL); state.from vem do RequireAuth.
   const next = safeNext(nextProp) ?? safeNext(searchParams.get('next')) ?? safeNext(location.state?.from)
   const fromInvite = next?.startsWith('/convite/') ?? false
@@ -42,6 +43,8 @@ export function LoginPage({ next: nextProp }) {
   const [sentTo, setSentTo] = useState(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
+  const [clearing, setClearing] = useState(false)
+  const [clearError, setClearError] = useState(null)
 
   if (status === 'signedIn') {
     return <Navigate to={next ?? '/'} replace />
@@ -63,6 +66,18 @@ export function LoginPage({ next: nextProp }) {
       setError(errorMessage(err))
     } finally {
       setSending(false)
+    }
+  }
+
+  async function handleCacheClear() {
+    setClearing(true)
+    setClearError(null)
+    try {
+      await retryCacheClear()
+    } catch (err) {
+      setClearError(err?.code === 'failed-precondition' ? 'Outra aba ainda está usando os dados. Feche as outras abas do Jota Fit e tente de novo.' : errorMessage(err))
+    } finally {
+      setClearing(false)
     }
   }
 
@@ -91,6 +106,17 @@ export function LoginPage({ next: nextProp }) {
       </section>
 
       <div className="jf-onboard-in mx-auto w-full max-w-[400px] space-y-4 pt-6 md:py-0">
+        {cleanupPending && (
+          <div role="alert" className="jf-surface rounded-2xl p-4">
+            <p className="font-semibold">Os dados deste aparelho ainda não foram apagados.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Feche outras abas do Jota Fit neste aparelho e tente apagar de novo.</p>
+            <Button variant="secondary" className="mt-3" onClick={handleCacheClear} disabled={clearing}>
+              {clearing && <Spinner className="size-4" />}
+              Tentar apagar de novo
+            </Button>
+            {clearError && <div className="mt-2"><ErrorLine>{clearError}</ErrorLine></div>}
+          </div>
+        )}
         <div className="space-y-3">
           <Button size="lg" className="w-full" onClick={google.start} disabled={google.busy || sending}>
             {google.busy ? <Spinner className="size-5 text-primary-foreground" /> : <GoogleGlyph />}

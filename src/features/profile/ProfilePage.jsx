@@ -268,7 +268,7 @@ export function ProfilePage() {
         {leaving ? <Spinner className="size-[18px] text-destructive" /> : <LogOut />}
         Sair
       </Button>
-      <p className="mt-2 text-center text-sm text-muted-foreground">Sair apaga os dados guardados neste aparelho.</p>
+      <p className="mt-2 text-center text-sm text-muted-foreground">Ao sair, tentamos apagar os dados guardados neste aparelho. Se não conseguirmos, você verá um aviso na entrada.</p>
       {leaveError && (
         <div className="mt-3">
           <ErrorLine>{leaveError}</ErrorLine>

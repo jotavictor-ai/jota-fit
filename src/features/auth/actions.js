@@ -12,7 +12,7 @@ import { clearIndexedDbPersistence, terminate } from 'firebase/firestore'
 import { canFallBackToRedirect, clearGoogleRedirect, consumeGoogleRedirect, markGoogleRedirect } from '@/lib/auth-flow'
 import { auth, db } from '@/lib/firebase'
 import { safeNext } from '@/lib/invite-model'
-import { signOutAndClear } from '@/lib/session'
+import { retryLogoutCleanup, signOutAndClear } from '@/lib/session'
 
 const EMAIL_KEY = 'jotafit:emailForSignIn'
 
@@ -80,7 +80,7 @@ export async function completeEmailLink(email, href = window.location.href) {
   return result
 }
 
-// Sair limpa tudo do aparelho (pode ser compartilhado) e recarrega em /entrar.
+// Sair tenta limpar os dados locais e recarrega em /entrar com aviso se o IndexedDB resistir.
 export function signOut(queryClient) {
   return signOutAndClear({
     signOut: () => firebaseSignOut(auth),
@@ -88,6 +88,14 @@ export function signOut(queryClient) {
     clearPersistence: () => clearIndexedDbPersistence(db),
     queryClient,
     storage: window.localStorage,
+    goTo: (path) => window.location.replace(path),
+  })
+}
+
+export function retryCacheClear() {
+  return retryLogoutCleanup({
+    terminate: () => terminate(db),
+    clearPersistence: () => clearIndexedDbPersistence(db),
     goTo: (path) => window.location.replace(path),
   })
 }

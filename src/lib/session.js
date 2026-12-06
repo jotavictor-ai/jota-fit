@@ -10,19 +10,29 @@ export function clearAppStorage(storage) {
   for (const key of keys) storage.removeItem(key)
 }
 
+// O cache offline só limpa com o Firestore encerrado. Outra aba pode impedir a limpeza.
+export async function retryPersistenceClear({ terminate, clearPersistence }) {
+  await terminate()
+  await clearPersistence()
+}
+
+// Depois de terminar o Firestore, recarregar cria uma instância utilizável para o próximo login.
+export async function retryLogoutCleanup({ terminate, clearPersistence, goTo }) {
+  await retryPersistenceClear({ terminate, clearPersistence })
+  goTo('/entrar')
+}
+
 // Ordem: signOut, terminate, clearIndexedDbPersistence, react-query, localStorage, recarregar em /entrar.
-// O cache offline só limpa com o Firestore encerrado; se outra aba segurar o banco, segue e recarrega mesmo assim.
 export async function signOutAndClear({ signOut, terminate, clearPersistence, queryClient, storage, goTo }) {
   await signOut()
   let cacheCleared = true
   try {
-    await terminate()
-    await clearPersistence()
+    await retryPersistenceClear({ terminate, clearPersistence })
   } catch {
     cacheCleared = false
   }
   queryClient.clear()
   clearAppStorage(storage)
-  goTo('/entrar')
+  goTo(cacheCleared ? '/entrar' : '/entrar?limpeza=pendente')
   return { cacheCleared }
 }
