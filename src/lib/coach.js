@@ -4,10 +4,12 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   updateDoc,
   where,
@@ -68,11 +70,21 @@ export function deleteInvite(token) {
   return deleteDoc(inviteRef(token))
 }
 
-export async function listStudents(personalUid) {
+export async function listStudents(personalUid, { cursor = null, size } = {}) {
+  const paged = Number.isInteger(size) && size > 0
   const snap = await getDocs(
-    query(collection(db, 'coachLinks'), where('personalUid', '==', personalUid), orderBy('createdAt', 'desc')),
+    query(
+      collection(db, 'coachLinks'),
+      where('personalUid', '==', personalUid),
+      orderBy('createdAt', 'desc'),
+      ...(cursor ? [startAfter(cursor)] : []),
+      ...(paged ? [limit(size + 1)] : []),
+    ),
   )
-  return collectionDocuments(snap, personalUid, 'students').map(withId)
+  if (!paged) return collectionDocuments(snap, personalUid, 'students').map(withId)
+  if (cursor && snap.empty && snap.metadata.fromCache) throw unavailableError()
+  const docs = cursor ? snap.docs : collectionDocuments(snap, personalUid, 'students')
+  return { links: docs.slice(0, size).map(withId), cursor: docs.length > size ? docs[size - 1] : null }
 }
 
 export async function getStudentLink(personalUid, alunoId) {

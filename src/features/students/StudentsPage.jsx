@@ -19,7 +19,7 @@ import { NOTE_MAX, inviteLink, isExpired, toMillis, validateNote } from '@/lib/i
 import { periodLabel, periodOf } from '@/lib/reports/training'
 import { dayMonth, plural } from '@/lib/utils'
 import { useStudentPanel } from './panel'
-import { keys, useOpenInvites, useStudents } from './queries'
+import { keys, useOpenInvites, usePagedStudents } from './queries'
 import { StudentCard } from './StudentCard'
 import { useShareFeedback } from './useShareFeedback'
 
@@ -200,7 +200,7 @@ function PanelSection({ query, panel, today, intakes, skills }) {
   let body
   // Até os resumos chegarem (do cache, quase sempre na hora): sem cards trocando de lugar na tela.
   if (query.isPending || panel.loading) body = <LoadingLine>Carregando a semana dos alunos</LoadingLine>
-  else if (query.isError) body = <ErrorBlock message={errorMessage(query.error)} onRetry={() => query.refetch()} />
+  else if (query.isError && !links.length) body = <ErrorBlock message={errorMessage(query.error)} onRetry={() => query.refetch()} />
   else if (links.length === 0) {
     body = (
       <div className="jf-surface rounded-3xl p-6">
@@ -247,6 +247,15 @@ function PanelSection({ query, panel, today, intakes, skills }) {
             ))}
           </ul>
         </section>
+      )}
+      {(query.hasNextPage || query.isFetchNextPageError) && (
+        <div className="mt-5">
+          <Button variant="secondary" size="lg" className="w-full" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+            {query.isFetchingNextPage ? <Spinner className="size-4" /> : null}
+            {query.isFetchingNextPage ? 'Carregando alunos' : 'Carregar mais alunos'}
+          </Button>
+          {query.isFetchNextPageError && <ErrorLine>{errorMessage(query.error)}</ErrorLine>}
+        </div>
       )}
     </>
   )
@@ -336,7 +345,7 @@ function InvitesSection({ query, uid }) {
 
 export function StudentsPage() {
   const { user, profile } = useAuth()
-  const students = useStudents()
+  const students = usePagedStudents()
   const invites = useOpenInvites()
   const today = useToday()
   const panel = useStudentPanel(students.data ?? [], today)
@@ -351,7 +360,7 @@ export function StudentsPage() {
     const active = students.data.filter((link) => link.status === 'active').length
     const paused = students.data.length - active
     const missing = panel.cards.filter((card) => card.missing).length
-    subtitle = [plural(active, 'aluno ativo', 'alunos ativos'), missing ? `${missing} ${missing === 1 ? 'sumiu' : 'sumiram'}` : null, paused ? plural(paused, 'pausado', 'pausados') : null]
+    subtitle = [students.hasNextPage ? plural(students.data.length, 'aluno exibido', 'alunos exibidos') : plural(active, 'aluno ativo', 'alunos ativos'), missing ? `${missing} ${missing === 1 ? 'sumiu' : 'sumiram'}` : null, paused ? plural(paused, 'pausado', 'pausados') : null]
       .filter(Boolean)
       .join(' · ')
   }

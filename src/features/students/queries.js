@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { listMyCoaches, listOpenInvites, listStudents } from '@/lib/coach'
 
@@ -19,6 +20,21 @@ export function useStudents({ enabled = true } = {}) {
     enabled: Boolean(uid) && enabled,
     retry: retryUnlessOffline,
   })
+}
+
+export function usePagedStudents() {
+  const { user } = useAuth()
+  const uid = user?.uid
+  const query = useInfiniteQuery({
+    queryKey: [...keys.students(uid), 'pages'],
+    queryFn: ({ pageParam }) => listStudents(uid, { cursor: pageParam, size: 20 }),
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => lastPage.cursor,
+    enabled: Boolean(uid),
+    retry: retryUnlessOffline,
+  })
+  const links = useMemo(() => query.data?.pages.flatMap((page) => page.links), [query.data])
+  return { ...query, data: links }
 }
 
 export function useOpenInvites() {
