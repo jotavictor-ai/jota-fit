@@ -1,6 +1,6 @@
 # Jota Fit
 
-Documentação conferida em 06/12/2026 na base `42c6d0e`.
+Documentação de manutenção atualizada em 06/12/2026.
 
 O Jota Fit é um app de calistenia para qualquer pessoa que treina, com ou sem personal. No **Hoje**, a pessoa vê o treino do dia. Em **Treino**, monta o programa, registra séries e consulta o histórico. Em **Skills**, acompanha a própria progressão em 130 degraus de dez trilhas. Em **Nutrição**, registra alimentação, água, suplementos e remédios. O personal também tem a aba **Alunos** para convidar, montar programas e acompanhar quem aceitou o vínculo. [Navegação](src/app/AppShell.jsx) · [Mapa de skills](src/features/skills/SkillsPage.jsx) · [Painel de alunos](src/features/students/StudentsPage.jsx)
 
@@ -11,14 +11,14 @@ O app abre em `jota-fit.web.app` e pode ser instalado. Depois do primeiro carreg
 Nesta worktree, `node_modules` já aponta para as dependências da árvore principal. Abra dois terminais na raiz, com `export PATH=/usr/bin:$PATH` em ambos. Suba primeiro os emuladores de teste e depois o Vite. A configuração de QA e as instruções para um checkout comum estão no [guia de execução](docs/COMO-RODAR.md).
 
 ```bash
-firebase emulators:start --config .agent-context/firebase.q.json --only firestore,auth --project demo-jotafit
+npx firebase emulators:start --config firebase.e2e.json --only firestore,auth --project demo-jotafit
 ```
 
 ```bash
-VITE_USE_EMULATORS=1 npx vite --config .agent-context/vite.qa.config.js --host 127.0.0.1 --port 5779 --strictPort
+VITE_USE_EMULATORS=1 npx vite --config tests/e2e/vite.config.js --host 127.0.0.1 --port 5879 --strictPort
 ```
 
-Abra `http://127.0.0.1:5779`. O login por link de e-mail pode ser exercitado inteiramente no emulador. Encerre os dois processos com Ctrl+C ao terminar.
+Abra `http://127.0.0.1:5879`. O login por link de e-mail pode ser exercitado inteiramente no emulador. Encerre os dois processos com Ctrl+C ao terminar.
 
 ## Documentação de manutenção
 

@@ -19,7 +19,6 @@ vi.mock('@/features/intake/queries', () => ({ useIntakeStatus: () => ({}) }))
 vi.mock('@/features/skills/queries', () => ({ usePendingSkillCounts: () => ({}) }))
 vi.mock('./queries', () => ({
   keys: { invites: (uid) => ['invites', uid] },
-  useStudents: () => ({ data: turma, isPending: false, isError: false }),
   usePagedStudents: () => ({ data: turma.slice(0, 20), isPending: false, isError: false, hasNextPage: true, ...pagedQuery.overrides }),
   useOpenInvites: () => ({ data: [], isPending: false, isError: false }),
 }))
