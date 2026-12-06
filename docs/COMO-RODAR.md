@@ -1,6 +1,6 @@
 # Como rodar o Jota Fit
 
-Guia conferido em 06/12/2026 na base `42c6d0e`. Os comandos locais abaixo foram exercitados na worktree `sprint/f-docs`, com Node 22, Java 21, Firebase CLI 15 e o `node_modules` da árvore principal em symlink. Use a raiz do repositório e ajuste o PATH em cada terminal.
+Guia atualizado em 06/12/2026. Os comandos de emulador, Vite e E2E abaixo foram exercitados nesta worktree com o `node_modules` da árvore principal em symlink. Use a raiz do repositório e ajuste o PATH em cada terminal.
 
 ```bash
 export PATH=/usr/bin:$PATH
@@ -28,7 +28,7 @@ VITE_USE_EMULATORS=1 npx vite --config tests/e2e/vite.config.js --host 127.0.0.1
 
 ### E2E no navegador
 
-Com Auth, Firestore e Vite ativos, rode o roteiro abaixo. Ele limpa **somente os emuladores nas portas desta worktree**, cria contas fictícias, entra pelo link de e-mail do Auth emulado e testa a 390 px: login, treino com série concluída, comida do dia, histórico, progresso, gravação offline e sincronização, logout com duas abas (JF-03) e a paginação da lista do personal (JF-08). Os 14 prints vão para `.agent-context/prints/`, pasta ignorada pelo Git. O teste de JF-03 injeta uma recusa `failed-precondition` apenas no módulo servido ao navegador para exercitar o aviso e a nova tentativa; o app do repositório não é alterado. O Playwright vem do `node_modules` da Praxis, por caminho absoluto, e o Chrome do sistema está em `/usr/bin/google-chrome`.
+Com Auth, Firestore e Vite ativos, rode o roteiro abaixo. Ele limpa **somente os emuladores nas portas desta worktree**, cria contas fictícias, entra pelo link de e-mail do Auth emulado e testa a 390 px: login, treino com série concluída, comida do dia, histórico, progresso, gravação offline e sincronização, logout com duas abas (JF-03), contagem de ativos no Perfil e paginação da lista do personal (JF-08). Os 14 prints vão para `.agent-context/prints/`, pasta ignorada pelo Git. O teste de JF-03 injeta uma recusa `failed-precondition` apenas no módulo servido ao navegador para exercitar o aviso e a nova tentativa; o app do repositório não é alterado. O Playwright vem do `node_modules` da Praxis, por caminho absoluto, e o Chrome do sistema está em `/usr/bin/google-chrome`.
 
 ```bash
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome node --test tests/e2e/jota-fit.spec.mjs

@@ -8,6 +8,14 @@ import { expect, test } from 'vitest'
 
 const raiz = fileURLToPath(new URL('../../', import.meta.url))
 
+test('README indica as configurações de QA versionadas para emulador e Vite', () => {
+  const readme = readFileSync(join(raiz, 'README.md'), 'utf8')
+  expect(readme).toContain('firebase.e2e.json')
+  expect(readme).toContain('tests/e2e/vite.config.js')
+  expect(readme).not.toContain('.agent-context/firebase.q.json')
+  expect(readme).not.toContain('.agent-context/vite.qa.config.js')
+})
+
 function executar(argumento, pasta = raiz) {
   const args = [join(pasta, 'scripts/docs-gen.mjs')]
   if (argumento) args.push(argumento)
