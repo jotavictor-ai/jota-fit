@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import {
   collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   query,
   serverTimestamp,
@@ -53,10 +54,13 @@ const DAY = 24 * 60 * 60 * 1000
 const NEW = token('novoConvite')
 
 // Aceite como o app faz: cria o vínculo e marca o convite usado no mesmo batch.
-function accept(db, { personalUid, alunoId, inviteToken, link = {}, invite = {}, withLink = true, withInvite = true }) {
+function accept(db, {
+  personalUid, alunoId, inviteToken, linkId = `${personalUid}_${alunoId}`,
+  link = {}, invite = {}, withLink = true, withInvite = true,
+}) {
   const batch = writeBatch(db)
   if (withLink) {
-    batch.set(doc(db, 'coachLinks', `${personalUid}_${alunoId}`), newLink(personalUid, alunoId, inviteToken, link))
+    batch.set(doc(db, 'coachLinks', linkId), newLink(personalUid, alunoId, inviteToken, link))
   }
   if (withInvite) {
     batch.update(doc(db, 'invites', inviteToken), { status: 'used', usedBy: alunoId, ...invite })
@@ -101,6 +105,21 @@ describe('personal e aluno', () => {
 
   test('vínculo ativo do João não abre o Beto', async () => {
     await assertFails(getDoc(doc(personal(env, JOAO), 'users', BETO)))
+  })
+
+  test('um vínculo restaurado só vale quando identifica as duas partes', async () => {
+    const alunoId = 'perfil-ainda-a-criar'
+    const perfil = doc(personal(env, JOAO), 'users', alunoId)
+    const vinculo = { status: 'active', personalUid: JOAO, alunoId }
+    const restaurar = (dados) => env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'coachLinks', `${JOAO}_${alunoId}`), dados),
+    )
+    await restaurar(vinculo)
+    expect((await assertSucceeds(getDocFromServer(perfil))).exists()).toBe(false)
+    for (const campo of ['personalUid', 'alunoId']) {
+      await restaurar({ ...vinculo, [campo]: 'cadastro-desatualizado' })
+      await assertFails(getDocFromServer(perfil))
+    }
   })
 })
 
@@ -216,6 +235,8 @@ describe('invites: aceitar', () => {
     const base = { personalUid: PAULA, alunoId: BETO, inviteToken: OPEN }
     await assertFails(accept(db, { ...base, link: { status: 'paused' } }))
     await assertFails(accept(db, { ...base, link: { alunoName: 'Outro nome' } }))
+    await assertFails(accept(db, { ...base, link: { alunoName: 'a'.repeat(81) } }))
+    await assertFails(accept(db, { ...base, linkId: 'praxis_teste' }))
     await assertFails(accept(db, { ...base, link: { personalName: 'Fulano' } }))
     await assertFails(accept(db, { ...base, link: { xp: 10 } }))
     await assertFails(accept(db, { ...base, link: { createdAt: Timestamp.now() } }))

@@ -11,12 +11,14 @@ import {
   aluno,
   conqueredEntry,
   createEnv,
+  newLink,
   personal,
   seed,
   seedSkills,
   skillAttempt,
   skillEntry,
   skillProgressData,
+  token,
 } from './setup.js'
 
 // Fase 11: árvore de skills. Um documento por pessoa (users/{uid}/skills/progress): o dono grava uma skill por vez
@@ -124,7 +126,7 @@ describe('skills/progress: o dono', () => {
       delete missing[key]
       await assertFails(setDoc(ref, missing))
     }
-    for (const bad of [{ xp: -1 }, { xp: 2.5 }, { xp: 100001 }, { level: 0 }, { level: 101 }, { level: '2' }, { skills: [] }]) {
+    for (const bad of [{ xp: -1 }, { xp: '0' }, { xp: 2.5 }, { xp: 100001 }, { level: 0 }, { level: 1.5 }, { level: 101 }, { level: '2' }, { skills: [] }]) {
       await assertFails(setDoc(ref, skillProgressData(bad)))
     }
     for (const lastSkill of ['Frog Stand', 'x'.repeat(49), 'frog_stand', '-frog']) {
@@ -132,10 +134,56 @@ describe('skills/progress: o dono', () => {
     }
     await assertFails(setDoc(ref, skillProgressData({ lastSkill: '', skills: {} })))
     await assertFails(setDoc(ref, skillProgressData({ lastSkill: 7, skills: {} })))
-    await assertSucceeds(setDoc(ref, skillProgressData({ xp: 100000, level: 100 })))
+    await assertSucceeds(setDoc(ref, skillProgressData()))
     // Atualizar sem updatedAt do servidor também falha.
     await assertFails(setDoc(ref, { skills: { 'l-sit': skillEntry({ attempts: [] }) }, lastSkill: 'l-sit', updatedAt: Timestamp.now() }, { merge: true }))
   })
+
+  test('o primeiro registro sem conquista começa com zero XP', async () => {
+    const ref = progressRef(aluno(env, BETO), BETO)
+    await assertFails(setDoc(ref, skillProgressData({ xp: 10 })))
+    await assertSucceeds(setDoc(ref, skillProgressData()))
+  })
+
+  test('uma entrada removida fica ausente do mapa, inclusive em um documento vazio', async () => {
+    const ref = progressRef(aluno(env, BETO), BETO)
+    const lastSkill = 'registro-de-teste'
+    await assertSucceeds(setDoc(ref, skillProgressData({ lastSkill, skills: {} })))
+    await assertFails(setDoc(ref, skillProgressData({ lastSkill, skills: { [lastSkill]: null } })))
+  })
+
+  test('desfazer a única conquista remove seus pontos, inclusive ao apagar a entrada', async () => {
+    const db = aluno(env, BETO)
+    const ref = progressRef(db, BETO)
+    await assertSucceeds(setDoc(ref, skillProgressData({ skills: { 'l-sit': conqueredEntry() }, xp: 35 })))
+    for (const skills of [{ 'l-sit': skillEntry() }, {}]) {
+      await assertFails(setDoc(ref, skillProgressData({ skills, xp: 35 })))
+    }
+    await assertSucceeds(setDoc(ref, skillProgressData({ skills: {} })))
+  })
+
+  test('o nível gravado pelo dono acompanha os limites de XP do modelo', async () => {
+    const db = aluno(env, ANA)
+    const registrar = (xp, level) => writeSkill(db, { id: 'l-sit', entry: skillEntry(), xp, level })
+    await assertFails(registrar(70, 1))
+    await assertFails(registrar(49, 2))
+    await assertSucceeds(registrar(70, 2))
+  })
+
+  test('repetir a mesma tentativa preserva o resumo já salvo', async () => {
+    const db = aluno(env, ANA)
+    const entry = (await stored()).skills['l-sit']
+    await assertSucceeds(writeSkill(db, { id: 'l-sit', entry }))
+    await assertFails(writeSkill(db, { id: 'l-sit', entry, xp: 35, level: 1 }))
+  })
+
+  test.each([['shoulder-stand', 10, 50, 2], ['parada-livre-30', 30, 150, 3]])(
+    'a primeira conquista de %s pode atingir o início de um nível', async (id, value, xp, level) => {
+      const marca = { value, sets: 1, date: TODAY }
+      const entry = conqueredEntry({ achievedAt: TODAY, best: { ...marca, unit: 's' }, attempts: [marca] })
+      await assertSucceeds(writeSkill(aluno(env, BETO), { owner: BETO, id, entry, xp, level }))
+    },
+  )
 
   test('uma skill por gravação: duas de uma vez ou lastSkill apontando outra falham', async () => {
     const db = aluno(env, ANA)
@@ -185,6 +233,29 @@ describe('skills/progress: o dono', () => {
 })
 
 describe('skills/progress: o personal', () => {
+  test('um registro com validação nula recebe a primeira assinatura do personal', async () => {
+    const id = 'frog-stand'
+    await assertSucceeds(writeSkill(aluno(env, ANA), { id, entry: { validatedBy: null } }))
+    await assertSucceeds(validateLikeApp(personal(env, JOAO), { id, value: joaoValidation() }))
+    expect((await stored()).skills[id].validatedBy.uid).toBe(JOAO)
+  })
+
+  test('duas confirmações pendentes de personais ativos conservam a primeira assinatura', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'coachLinks', `${PAULA}_${ANA}`), newLink(PAULA, ANA, token('convitePaulaAna'))),
+    )
+    const id = 'frog-stand'
+    const primeiro = personal(env, JOAO)
+    const segundo = personal(env, PAULA)
+    for (const db of [primeiro, segundo]) {
+      const snap = await getDocFromServer(progressRef(db))
+      expect(snap.data().skills[id]).not.toHaveProperty('validatedBy')
+    }
+    await assertSucceeds(validateLikeApp(primeiro, { id, value: joaoValidation() }))
+    await assertFails(validateLikeApp(segundo, { id, value: { uid: PAULA, name: PAULA, at: serverTimestamp() } }))
+    expect((await stored()).skills[id].validatedBy.uid).toBe(JOAO)
+  })
+
   test('com vínculo ativo, lê e valida uma skill conquistada (uid, nome do perfil, hora do servidor)', async () => {
     const db = personal(env, JOAO)
     await assertSucceeds(getDoc(progressRef(db)))

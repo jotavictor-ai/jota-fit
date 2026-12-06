@@ -24,10 +24,14 @@ service cloud.firestore {
     }
 
     // Personal (pela claim) com vínculo ativo com o aluno.
+    function hasActiveLink(personalUid, alunoId) {
+      let link = get(linkPath(personalUid, alunoId));
+      return link != null && link.data.status == 'active'
+        && link.data.personalUid == personalUid && link.data.alunoId == alunoId;
+    }
+
     function isActiveCoachOf(alunoId) {
-      return isPersonal()
-        && exists(linkPath(request.auth.uid, alunoId))
-        && get(linkPath(request.auth.uid, alunoId)).data.status == 'active';
+      return isPersonal() && hasActiveLink(request.auth.uid, alunoId);
     }
 
     function invitePath(token) {
@@ -112,17 +116,14 @@ service cloud.firestore {
       allow update: if isOwner(uid) && isValidUserUpdate();
       allow delete: if false;
 
-      // Coleções com regra própria abaixo (e nada abaixo delas): a regra genérica não vale para elas.
-      function hasOwnRules(collection) {
-        return collection in ['programs', 'exercises', 'sessions', 'exerciseStats', 'stats', 'foodDays', 'foods', 'meals', 'weights', 'nutrition', 'intake', 'supplements', 'supplementDays', 'skills'];
+      // Coleções antigas que a exportação ainda lê, com as permissões originais.
+      match /foodLogs/{rest=**} {
+        allow read: if isOwner(uid) || isActiveCoachOf(uid);
+        allow write: if isOwner(uid);
       }
 
-      // Dados do aluno (comida, metas...). Qualquer profundidade abaixo da subcoleção.
-      match /{collection}/{rest=**} {
-        allow read: if !hasOwnRules(collection)
-          && (isOwner(uid) || isActiveCoachOf(uid));
-        allow write: if !hasOwnRules(collection)
-          && (isOwner(uid) || (collection == 'goals' && isActiveCoachOf(uid)));
+      match /goals/{rest=**} {
+        allow read, write: if isOwner(uid) || isActiveCoachOf(uid);
       }
 
       // ---------- users/{uid}/programs/{programId} ----------
@@ -760,6 +761,23 @@ service cloud.firestore {
             && data.updatedAt == request.time;
         }
 
+        function isSingleSkillAward(entry, xp) {
+          return entry is map && (entry.status == 'conquistada'
+              || (entry.status == 'aguardando_tecnica' && entry.get('validatedBy', null) is map))
+            && xp in [10, 20, 35, 50, 75, 100, 150, 200, 300, 400];
+        }
+
+        // Limites de levelInfo e das recompensas por dificuldade em lib/skills/model.js.
+        // Uma validação ou mudança de vínculo pode alterar o resumo entre duas gravações do dono.
+        function isValidOwnerSummary(data) {
+          let level = data.level;
+          let count = data.skills.size();
+          return data.xp >= 25 * level * (level - 1)
+            && data.xp < 25 * level * (level + 1)
+            && data.xp <= 400 * count
+            && (data.xp == 0 || count > 1 || isSingleSkillAward(data.skills.values()[0], data.xp));
+        }
+
         // Dono: só a skill de `lastSkill` muda, a entrada (se ficou) é válida e a validação fica como estava, ou
         // sai junto quando a conquista é desfeita (ou a entrada inteira é apagada).
         function isOwnerSkillWrite() {
@@ -771,8 +789,11 @@ service cloud.firestore {
           let validation = entry == null ? null : entry.get('validatedBy', null);
           let validationBefore = entryBefore == null ? null : entryBefore.get('validatedBy', null);
           return isOwner(uid)
+            && isValidOwnerSummary(after)
             && after.skills.diff(before).affectedKeys().hasOnly([id])
-            && (entry == null || isValidSkillEntry(entry, entryBefore == null ? {} : entryBefore, id))
+            && (resource == null || entry != entryBefore
+              || (after.xp == resource.data.xp && after.level == resource.data.level))
+            && (!(id in after.skills) || isValidSkillEntry(entry, entryBefore == null ? {} : entryBefore, id))
             && (validation == validationBefore || (validation == null && (entry == null || entry.status == 'em_progresso')));
         }
 
@@ -792,6 +813,7 @@ service cloud.firestore {
           let id = after.lastSkill;
           let entry = after.skills.get(id, null);
           let entryBefore = resource.data.skills.get(id, null);
+          let previousValidation = entryBefore == null ? null : entryBefore.get('validatedBy', null);
           return isActiveCoachOf(uid)
             && after.diff(resource.data).affectedKeys().hasOnly(['skills', 'lastSkill', 'updatedAt'])
             && after.skills.diff(resource.data.skills).affectedKeys().hasOnly([id])
@@ -799,8 +821,9 @@ service cloud.firestore {
             && entry != null
             && (entryBefore.status == 'conquistada' || (entryBefore.status == 'aguardando_tecnica' && hasTechMark(entryBefore, id)))
             && entry.diff(entryBefore).affectedKeys().hasOnly(['validatedBy'])
+            && (previousValidation == null || previousValidation.uid == request.auth.uid)
             && (isNewValidation(entry.get('validatedBy', null), entry)
-              || (!('validatedBy' in entry) && entryBefore.get('validatedBy', {}).get('uid', null) == request.auth.uid));
+              || (!('validatedBy' in entry) && previousValidation != null));
         }
 
         allow read: if docId == 'progress' && (isOwner(uid) || isActiveCoachOf(uid));
