@@ -71,6 +71,12 @@ const docServerOrCache = (ref) =>
     () => getDocFromCache(ref),
   )
 
+async function listDocuments(target) {
+  const snap = await queryServerOrCache(target)
+  if (snap.empty && snap.metadata.fromCache) throw unavailableError()
+  return snap.docs
+}
+
 // ---------- dia ----------
 
 export async function getFoodDay(uid, date, onServer) {
@@ -86,8 +92,8 @@ export async function getFoodRange(uid, from, to) {
 
 // Últimos dias com registro (recentes): `orderBy date desc`, índice simples.
 export async function getRecentDays(uid, count = 7) {
-  const snap = await queryServerOrCache(query(daysOf(uid), orderBy('date', 'desc'), limit(count)))
-  return snap.docs.map(toDay)
+  const docs = await listDocuments(query(daysOf(uid), orderBy('date', 'desc'), limit(count)))
+  return docs.map(toDay)
 }
 
 function totalsDelta(items, sign = 1) {
@@ -155,8 +161,8 @@ function toFood(snap) {
 }
 
 export async function listFoods(uid) {
-  const snap = await queryServerOrCache(foodsOf(uid))
-  return snap.docs.map(toFood)
+  const docs = await listDocuments(foodsOf(uid))
+  return docs.map(toFood)
 }
 
 // Um alimento pelo id (cache do código de barras): com cópia no aparelho, nem vai à rede.
@@ -195,8 +201,8 @@ export function newFoodId(uid) {
 // ---------- refeições salvas ----------
 
 export async function listMeals(uid) {
-  const snap = await queryServerOrCache(mealsOf(uid))
-  return snap.docs.map(plain)
+  const docs = await listDocuments(mealsOf(uid))
+  return docs.map(plain)
 }
 
 export function newMealId(uid) {

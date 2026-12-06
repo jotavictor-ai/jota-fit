@@ -77,23 +77,26 @@ export function ProgramEditorPage() {
     return <Notice back={{ to: '/treino', label: 'Treino' }} title="Só o personal edita" text="O programa de um aluno é montado pelo personal dele." />
   }
 
-  const loading =
-    (alunoId && link.isPending) || (!isNew && existing.isPending) || (isNew && !alunoId && !alternate && (active.isPending || coaches.isPending)) || ((include || wantsPreset) && library.isPending) || (wantsPreset && registeredPreset.isPending)
-  if (loading) {
-    return (
-      <>
-        <BackLink to={back.to}>{back.label}</BackLink>
-        <LoadingLine>Abrindo o editor</LoadingLine>
-      </>
-    )
-  }
-
-  const failed = link.error ?? existing.error ?? active.error ?? (wantsPreset ? registeredPreset.error : null)
+  const newOwnProgram = isNew && !alunoId && !alternate
+  const required = [
+    alunoId && link, !isNew && existing, newOwnProgram && active, newOwnProgram && coaches,
+    (include || wantsPreset) && library, wantsPreset && registeredPreset,
+  ].filter(Boolean)
+  const failed = required.find((source) => source.isError)
   if (failed) {
     return (
       <>
         <BackLink to={back.to}>{back.label}</BackLink>
-        <ErrorBlock message={errorMessage(failed)} onRetry={() => (existing.isError ? existing.refetch() : active.isError ? active.refetch() : registeredPreset.isError ? registeredPreset.refetch() : link.refetch())} />
+        <ErrorBlock message={errorMessage(failed.error)} onRetry={() => failed.refetch()} />
+      </>
+    )
+  }
+
+  if (required.some((source) => source.isPending)) {
+    return (
+      <>
+        <BackLink to={back.to}>{back.label}</BackLink>
+        <LoadingLine>Abrindo o editor</LoadingLine>
       </>
     )
   }

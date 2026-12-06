@@ -20,7 +20,7 @@ import { MealCard } from './MealCard'
 import { SaveMealSheet } from './MealSheets'
 import { PortionSheet } from './PortionSheet'
 import { foodKeys, useFoodDay, useFoodRange, useNutritionProfile } from './queries'
-import { DISCLAIMER, briefly, foodErrorMessage, useFlash, useToday } from './shared'
+import { DISCLAIMER, foodErrorMessage, useFlash, useToday } from './shared'
 import { todayFoodReadState } from './today-food-state'
 import { WaterCard } from './WaterCard'
 
@@ -109,6 +109,7 @@ export function FoodPage() {
   const actions = useDayActions(uid, date)
   const meals = useMealActions(uid)
   const [editing, setEditing] = useState(null)
+  const [editingBusy, setEditingBusy] = useState(false)
   const [saving, setSaving] = useState(null)
   const [flash, setFlash] = useFlash()
   const [error, setError] = useState(null)
@@ -130,9 +131,7 @@ export function FoodPage() {
     day: unknownOffline ? { ...day, unknown: true } : day,
     onCopy: async (source) => {
       const copied = copyItems(source)
-      const saving = actions.add(copied)
-      saving.catch((err) => setError(foodErrorMessage(err)))
-      await briefly(saving)
+      await actions.add(copied)
       setFlash(`${plural(copied.length, 'item copiado', 'itens copiados')} do dia anterior.`)
     },
   })
@@ -147,23 +146,17 @@ export function FoodPage() {
     task.catch((err) => setError(foodErrorMessage(err)))
   }
 
-  // Mudar ou remover um item: a folha fecha na hora; a gravação (delta) segue sozinha, offline também.
-  function saveEdit({ quantity, slot }) {
+  async function changeEditing(write) {
+    setEditingBusy(true)
     setError(null)
     try {
-      actions.update(editing, { quantity, slot: isSlot(slot) ? slot : undefined }).catch((err) => setError(foodErrorMessage(err)))
+      await write()
       setEditing(null)
     } catch (err) {
       setError(foodErrorMessage(err))
+    } finally {
+      setEditingBusy(false)
     }
-  }
-
-  function removeEditing() {
-    setError(null)
-    const item = editing
-    actions.remove(item).catch((err) => setError(foodErrorMessage(err)))
-    setEditing(null)
-    setFlash(`${item.name} removido.`)
   }
 
   let body
@@ -219,7 +212,10 @@ export function FoodPage() {
                 key={slot.id}
                 slot={slot}
                 addHref={`/comida/adicionar?slot=${slot.id}&date=${date}`}
-                onItem={setEditing}
+                onItem={(item) => {
+                  setError(null)
+                  setEditing(item)
+                }}
                 onSaveMeal={() => setSaving(slot)}
               />
             ))}
@@ -255,9 +251,13 @@ export function FoodPage() {
 
       <PortionSheet
         target={editing && { food: { id: editing.foodId, name: editing.name, brand: editing.brand, per: editing.per }, qty: editing.qty, slot: editing.slot, mode: 'edit' }}
-        onClose={() => setEditing(null)}
-        onSubmit={saveEdit}
-        onRemove={removeEditing}
+        busy={editingBusy}
+        onClose={() => !editingBusy && setEditing(null)}
+        onSubmit={({ quantity, slot }) => changeEditing(() => actions.update(editing, { quantity, slot: isSlot(slot) ? slot : undefined }))}
+        onRemove={() => changeEditing(async () => {
+          await actions.remove(editing)
+          setFlash(`${editing.name} removido.`)
+        })}
         error={editing ? error : null}
       />
       <SaveMealSheet

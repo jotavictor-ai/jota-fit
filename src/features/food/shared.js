@@ -10,11 +10,6 @@ export function foodErrorMessage(error) {
   return errorMessage(error)
 }
 
-// Espera curta pelo que o servidor recusa na hora (limite, permissão) sem prender a tela na fila offline.
-export function briefly(promise, ms = 600) {
-  return Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))])
-}
-
 // Mensagem curta que some sozinha (lançou, copiou, salvou).
 export function useFlash(ms = 4000) {
   const [flash, setFlash] = useState(null)

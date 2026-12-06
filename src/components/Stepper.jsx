@@ -60,7 +60,7 @@ export function Stepper({ label, value, onChange, min = 0, max = 999, step = 1, 
             autoComplete="off"
             enterKeyHint="done"
             value={shown}
-            placeholder={optional ? '—' : undefined}
+            placeholder={optional ? '–' : undefined}
             aria-describedby={hint ? `${id}-hint` : undefined}
             onFocus={(event) => event.target.select()}
             onChange={(event) => setDraft(event.target.value.replace(/[^\d.,]/g, ''))}
@@ -71,7 +71,7 @@ export function Stepper({ label, value, onChange, min = 0, max = 999, step = 1, 
             onKeyDown={(event) => {
               if (event.key === 'Enter') event.currentTarget.blur()
             }}
-            className="jf-num w-full min-w-0 bg-transparent text-center text-[1.75rem] leading-none text-foreground outline-none placeholder:text-muted-foreground"
+            className="jf-num min-h-10 min-w-10 bg-transparent text-center text-[1.75rem] leading-none text-foreground outline-none placeholder:text-muted-foreground"
             style={{ width: `${Math.max(2, shown.length + 1)}ch` }}
           />
           {suffix && <span className="shrink-0 text-sm text-muted-foreground">{suffix}</span>}

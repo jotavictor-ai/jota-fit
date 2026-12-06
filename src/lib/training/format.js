@@ -11,9 +11,9 @@ export function formatVolume(kg) {
   return `${value >= 100 ? GROUPED.format(Math.round(value)) : GROUPED.format(value)} kg`
 }
 
-// "52 min", "1 h 05 min", "45 s"; sem duração: "—".
+// "52 min", "1 h 05 min", "45 s"; sem duração: "–".
 export function formatDuration(totalSec) {
-  if (totalSec == null) return '—'
+  if (totalSec == null) return '–'
   const seconds = Math.max(0, Math.round(totalSec))
   if (seconds < 60) return `${seconds} s`
   const minutes = Math.round(seconds / 60)

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, ListOrdered, X } from 'lucide-react'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { CtaBar } from '@/components/CtaBar'
-import { ErrorLine } from '@/components/Feedback'
+import { ErrorLine, LoadingLine } from '@/components/Feedback'
 import { Sheet } from '@/components/Sheet'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
@@ -19,7 +19,6 @@ import { discardSession, getExerciseStats } from '@/lib/training/store'
 import { settleWrite } from '@/lib/writes'
 import { plural } from '@/lib/utils'
 import { useOwnSkills } from '@/features/skills/queries'
-import { LibraryView } from '../LibraryView'
 import { trainingKeys, useExerciseStatsMany } from '../queries'
 import { loadCatalog } from '@/lib/catalog/catalog'
 import { ExerciseHeader, LastTime } from './ExercisePanel'
@@ -29,6 +28,8 @@ import { useNow, useWakeLock } from './hooks'
 import { RestOverlay } from './RestOverlay'
 import { SetList } from './SetList'
 import { useSessionController } from './useSessionController'
+
+const LibraryView = lazy(() => import('../LibraryView').then((module) => ({ default: module.LibraryView })))
 
 function SessionClock({ startedAt }) {
   const now = useNow(1000)
@@ -255,14 +256,16 @@ export function SessionView({ uid, initial, program, mode }) {
             {target ? `Mostrando ${target.ex.group}. Toque no exercício que vai fazer.` : 'Entra no fim do treino, com o esquema padrão.'}
           </p>
         </header>
-        <LibraryView
-          key={pickerMode}
-          mode="picker"
-          initialFilters={target ? { grupo: target.ex.group } : undefined}
-          pickVerb={target ? 'Trocar por' : 'Adicionar'}
-          onPick={pick}
-          onCreated={pick}
-        />
+        <Suspense fallback={<LoadingLine>Abrindo a biblioteca</LoadingLine>}>
+          <LibraryView
+            key={pickerMode}
+            mode="picker"
+            initialFilters={target ? { grupo: target.ex.group } : undefined}
+            pickVerb={target ? 'Trocar por' : 'Adicionar'}
+            onPick={pick}
+            onCreated={pick}
+          />
+        </Suspense>
       </>
     )
   }

@@ -28,7 +28,7 @@ export function WeekStrip({ stats, today }) {
                   'jf-num grid size-10 place-items-center rounded-full text-[17px]',
                   day.trained && 'bg-primary text-primary-foreground',
                   !day.trained && day.today && 'text-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]',
-                  !day.trained && !day.today && (day.future ? 'text-muted-foreground/60' : 'bg-secondary text-muted-foreground'),
+                  !day.trained && !day.today && (day.future ? 'text-muted-foreground/80' : 'bg-secondary text-muted-foreground'),
                 )}
               >
                 {Number(day.date.slice(8, 10))}

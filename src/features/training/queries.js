@@ -48,6 +48,7 @@ export function useActiveProgram(ownerUid, { enabled = true } = {}) {
     queryFn: () => getActiveProgram(ownerUid),
     enabled: Boolean(ownerUid) && enabled,
     staleTime: PROGRAM_STALE,
+    retry: retryUnlessOffline,
   })
 }
 
@@ -57,6 +58,7 @@ export function useAlternatePrograms(ownerUid, { enabled = true } = {}) {
     queryFn: () => listAlternatePrograms(ownerUid),
     enabled: Boolean(ownerUid) && enabled,
     staleTime: PROGRAM_STALE,
+    retry: retryUnlessOffline,
   })
 }
 
@@ -198,5 +200,6 @@ export function useSessionHistory(uid) {
     getNextPageParam: (page) => page.cursor ?? undefined,
     enabled: Boolean(uid),
     staleTime: STATS_STALE,
+    retry: retryUnlessOffline,
   })
 }

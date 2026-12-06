@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { briefly } from '@/features/food/shared'
 import { errorMessage } from '@/lib/errors'
 import { LIMITS } from '@/lib/supplements/model'
 
@@ -31,11 +30,4 @@ export function useUndo(ms = 6000) {
   const offer = useCallback((message, undo) => setCurrent({ id: Date.now(), message, undo }), [])
   const clear = useCallback(() => setCurrent(null), [])
   return { current, offer, clear }
-}
-
-// A folha fecha assim que a gravação não foi recusada na hora (limite, permissão): sem internet, ela segue na
-// fila do aparelho e a lista já mostra. Recusa tardia: as ações relêem a lista.
-export function soon(saving) {
-  saving.catch(() => {})
-  return briefly(saving)
 }

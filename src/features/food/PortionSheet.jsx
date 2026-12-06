@@ -40,7 +40,7 @@ export function MacroPreview({ values, className }) {
   return (
     <div className={cn('flex items-end justify-between gap-3 rounded-2xl bg-background px-4 py-3.5 shadow-[inset_0_0_0_1px_hsl(var(--border))]', className)}>
       <p className="flex items-baseline gap-1.5">
-        <span className="jf-num text-[2.5rem] leading-[0.85]">{values ? formatKcal(values.kcal) : '—'}</span>
+        <span className="jf-num text-[2.5rem] leading-[0.85]">{values ? formatKcal(values.kcal) : '–'}</span>
         <span className="text-sm text-muted-foreground">kcal</span>
       </p>
       <dl className="flex gap-4 text-right">
@@ -48,7 +48,7 @@ export function MacroPreview({ values, className }) {
           <div key={label} className="flex flex-col-reverse">
             <dt className="text-[12px] text-muted-foreground">{label}</dt>
             <dd className="jf-num text-[1.25rem] leading-none">
-              {value == null ? '—' : formatGrams(value)}
+              {value == null ? '–' : formatGrams(value)}
               <span className="ml-0.5 font-sans text-[12px] font-normal text-muted-foreground">g</span>
             </dd>
           </div>

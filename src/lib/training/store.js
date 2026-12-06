@@ -20,7 +20,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { toMillis } from '@/lib/invite-model'
-import { serverOrCache as raceServer, readCacheFirst, unavailableError as unavailable } from '@/lib/reads'
+import { confirmQueryEmpty, serverOrCache as raceServer, readCacheFirst, unavailableError as unavailable } from '@/lib/reads'
 import { sanitizeExercises } from './session'
 import { knownEmptyState, readActiveState } from './active-state'
 
@@ -194,7 +194,10 @@ export async function getHistoryPage(uid, { cursor = null, size = 30 } = {}) {
     .map(fromSessionSnap)
     .filter((session) => session.status === 'done')
     .sort(byNewest)
-  return { sessions, cursor: snap.docs.length === size ? snap.docs.at(-1) : null }
+  const next = snap.docs.length === size ? snap.docs.at(-1) : null
+  const previous = cursor ? null : knownEmptyState(uid, { scope: 'history' })
+  confirmQueryEmpty(!next && !sessions.length, snap.metadata.fromCache, previous)
+  return { sessions, cursor: next }
 }
 
 // Para excluir: as últimas sessões concluídas que sobram e se sobra outra no mesmo dia.

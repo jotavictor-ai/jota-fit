@@ -6,6 +6,7 @@ import { useBodyStats } from '@/features/food/queries'
 import { useToday } from '@/features/food/shared'
 import { useMyCoaches } from '@/features/students/queries'
 import { useActiveProgram } from '@/features/training/queries'
+import { errorMessage } from '@/lib/errors'
 import { safeNext } from '@/lib/invite-model'
 import { STEPS, answersFromIntake, buildIntake, clearDraft, firstOpenStep, introLines, readDraft, shouldRecordWeight } from '@/lib/intake/model'
 import { firstName } from '@/lib/utils'
@@ -120,6 +121,9 @@ export function IntakePage() {
   const coaches = useMyCoaches()
   const program = useActiveProgram(uid)
 
+  if (intake.isError && intake.data === undefined) {
+    return <StatusScreen title="Não deu para abrir sua ficha" message={errorMessage(intake.error)} action="Tentar de novo" onAction={() => intake.refetch()} />
+  }
   if ((intake.isPending && intake.fetchStatus !== 'idle') || (body.isPending && body.fetchStatus !== 'idle')) {
     return <StatusScreen loading title="Abrindo a ficha" />
   }

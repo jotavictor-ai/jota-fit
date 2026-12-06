@@ -42,7 +42,7 @@ function SessionRow({ session }) {
           <span className="block truncate font-semibold">{session.dayName}</span>
           <span className="mt-0.5 block text-[13px] text-muted-foreground">
             {[formatDuration(session.durationSec), volume > 0 ? formatVolume(volume) : plural(sets, 'série', 'séries'), session.retro ? 'registrado depois' : null]
-              .filter((part) => part && part !== '—')
+              .filter((part) => part && part !== '–')
               .join(' · ')}
           </span>
         </span>
@@ -66,7 +66,7 @@ export function HistoryPage() {
 
   let body
   if (history.isPending) body = <LoadingLine>Carregando o histórico</LoadingLine>
-  else if (history.isError) body = <ErrorBlock message={errorMessage(history.error)} onRetry={() => history.refetch()} />
+  else if (history.isError && !history.isFetchNextPageError) body = <ErrorBlock message={errorMessage(history.error)} onRetry={() => history.refetch()} />
   else {
     const sessions = history.data.pages.flatMap((page) => page.sessions)
     if (!sessions.length && !history.hasNextPage) {
@@ -91,7 +91,9 @@ export function HistoryPage() {
               </ul>
             </section>
           ))}
-          {history.hasNextPage && (
+          {history.isFetchNextPageError ? (
+            <ErrorBlock message={errorMessage(history.error)} onRetry={() => history.fetchNextPage()} />
+          ) : history.hasNextPage && (
             <Button variant="secondary" className="w-full" onClick={() => history.fetchNextPage()} disabled={history.isFetchingNextPage}>
               {history.isFetchingNextPage && <Spinner className="size-4" />}
               Carregar mais

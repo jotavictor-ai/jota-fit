@@ -84,7 +84,7 @@ export function StudentSupplements({ alunoId, first, today }) {
                       <span className="text-muted-foreground">/{row.due}</span>
                     </>
                   ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <span className="text-muted-foreground">–</span>
                   )}
                 </span>
               </li>

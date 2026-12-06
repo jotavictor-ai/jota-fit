@@ -15,7 +15,6 @@ import { useSupplementActions } from './actions'
 import { SupplementChecklist } from './Checklist'
 import { KindTag, MedicationNotice } from './parts'
 import { useSupplements } from './queries'
-import { soon } from './shared'
 import { SupplementSheet } from './SupplementSheet'
 
 const TABS = [
@@ -213,15 +212,16 @@ export function SupplementsPage() {
         target={sheet}
         onClose={() => setSheet(null)}
         onSave={async (form) => {
-          await soon(sheet.item ? actions.update(sheet.item, form) : actions.create(form))
+          if (sheet.item) await actions.update(sheet.item, form)
+          else await actions.create(form)
           setSheet(null)
         }}
         onToggleActive={async () => {
-          await soon(actions.setActive(sheet.item, !sheet.item.active))
+          await actions.setActive(sheet.item, !sheet.item.active)
           setSheet(null)
         }}
         onDelete={async () => {
-          await soon(actions.remove(sheet.item))
+          await actions.remove(sheet.item)
           setSheet(null)
         }}
       />

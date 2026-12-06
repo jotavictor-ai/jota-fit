@@ -15,7 +15,6 @@ import { RetroButton } from '@/features/training/RetroSheet'
 import { useNow } from '@/features/training/session/hooks'
 import { errorMessage } from '@/lib/errors'
 import { daySummary } from '@/lib/program/model'
-import { localDateKey } from '@/lib/training/dates'
 import { sessionProgress } from '@/lib/training/flow'
 import { formatClock } from '@/lib/training/format'
 import { resolveTodayTraining } from '@/lib/training/today'
@@ -148,14 +147,13 @@ function NoProgram({ coach }) {
 
 // Treino de hoje com a rotação real (o dia depois do último feito), semana e últimos treinos.
 // `between`: o que entra entre o treino do dia e o histórico (a alimentação do dia).
-export function TodayTraining({ between = null }) {
+export function TodayTraining({ today, between = null }) {
   const { user } = useAuth()
   const uid = user.uid
   const program = useActiveProgram(uid)
   const stats = useTrainingStats(uid)
   const active = useActiveSession(uid)
   const coaches = useHasCoach()
-  const today = localDateKey()
 
   const plan = resolveTodayTraining({ active, program, stats, today })
   const actionable = plan.kind === 'continue' || (plan.kind === 'day' && hasPlannedExercises(plan.day))
@@ -174,7 +172,12 @@ export function TodayTraining({ between = null }) {
     body = <ErrorBlock message={message} onRetry={() => active.refetch()} />
   } else if (plan.kind === 'loading-training') body = <LoadingLine>Carregando seu treino</LoadingLine>
   else if (plan.kind === 'error-program') body = <ErrorBlock message={errorMessage(plan.error)} onRetry={() => program.refetch()} />
-  else if (plan.kind === 'none') body = <NoProgram coach={firstName(coaches.links[0]?.personalName)} />
+  else if (plan.kind === 'error-stats') body = <ErrorBlock message={errorMessage(plan.error)} onRetry={() => stats.refetch()} />
+  else if (plan.kind === 'none') {
+    if (coaches.data !== undefined) body = <NoProgram coach={firstName(coaches.links[0]?.personalName)} />
+    else if (coaches.isError) body = <ErrorBlock message={errorMessage(coaches.error)} onRetry={() => coaches.refetch()} />
+    else body = <LoadingLine>Verificando seu acompanhamento</LoadingLine>
+  }
   else if (plan.kind === 'day') {
     const others = program.data.days.filter((day) => day.id !== plan.day.id)
     body = <NextDayCard day={plan.day} others={others} doneToday={plan.doneToday} />
@@ -192,7 +195,7 @@ export function TodayTraining({ between = null }) {
       </section>
       {stats.data && <MilestoneCard uid={uid} training={stats.data} program={program.data} today={today} coachName={coach?.personalName} />}
       {between}
-      {(hasProgram || stats.data?.totalSessions > 0) && (
+      {stats.data !== undefined && (hasProgram || stats.data?.totalSessions > 0) && (
         <>
           <WeekStrip stats={stats.data} today={today} />
           <RecentSessions recent={stats.data?.recent ?? []} today={today} />

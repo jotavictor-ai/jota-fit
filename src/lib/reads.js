@@ -15,6 +15,48 @@ export function unavailableError() {
   return error
 }
 
+const EMPTY_TTL = 24 * 60 * 60 * 1000
+
+// Consultas locais vazias não distinguem "não há registros" de "nunca consultei".
+export function knownEmptyState(uid, { storage, now = Date.now, ttl = EMPTY_TTL, scope = 'active' } = {}) {
+  const key = `jotafit:${scope}-empty:${uid}`
+  function device() {
+    return storage ?? globalThis.localStorage
+  }
+  return {
+    read() {
+      try {
+        const stamp = Number(device()?.getItem(key))
+        const age = now() - stamp
+        return stamp > 0 && age >= 0 && age <= ttl
+      } catch {
+        return false
+      }
+    },
+    write(empty) {
+      try {
+        if (empty) device()?.setItem(key, String(now()))
+        else device()?.removeItem(key)
+      } catch {
+        // Persistência indisponível: não presume nada da próxima vez.
+      }
+    },
+  }
+}
+
+export function confirmQueryEmpty(empty, fromCache, previous) {
+  if (empty && fromCache) {
+    if (!previous?.read()) throw unavailableError()
+  } else {
+    previous?.write(empty)
+  }
+}
+
+export function collectionDocuments(snap, uid, scope) {
+  confirmQueryEmpty(snap.empty, snap.metadata.fromCache, knownEmptyState(uid, { scope }))
+  return snap.docs
+}
+
 export async function serverOrCache(serverRead, cacheRead, ms = SERVER_WAIT_MS) {
   const server = serverRead()
   const settled = server.then(

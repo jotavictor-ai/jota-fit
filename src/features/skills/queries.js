@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useMyCoaches } from '@/features/students/queries'
@@ -79,8 +79,6 @@ export function buildSkillsView(catalog, progress, context) {
   }
 }
 
-const NO_COACH = { coachSince: null, coachName: null }
-
 // Desde quando tem personal, guardado no aparelho (sair do app apaga): na academia com sinal ruim, a consulta dos
 // vínculos pode demorar, e o mapa abre na hora com o que se sabia da última vez.
 const contextKey = (uid) => `${STORAGE_PREFIX}skills-personal:${uid}`
@@ -103,9 +101,9 @@ export function useOwnSkills({ enabled = true } = {}) {
   const catalog = useSkillsCatalog({ enabled })
   const progress = useSkillProgress(uid, { enabled })
   const coaches = useMyCoaches()
-  const [stored] = useState(() => (uid ? readStoredContext(uid) : null))
-  const fresh = useMemo(() => (coaches.isSuccess ? coachContext(coaches.data) : null), [coaches.isSuccess, coaches.data])
-  const context = fresh ?? stored ?? (coaches.isError ? NO_COACH : null)
+  const stored = useMemo(() => (uid ? readStoredContext(uid) : null), [uid])
+  const fresh = useMemo(() => (coaches.data ? coachContext(coaches.data) : null), [coaches.data])
+  const context = fresh ?? stored
 
   useEffect(() => {
     if (!fresh || !uid) return
@@ -120,13 +118,13 @@ export function useOwnSkills({ enabled = true } = {}) {
     () => (catalog.data && progress.data && context ? buildSkillsView(catalog.data, progress.data, context) : null),
     [catalog.data, progress.data, context],
   )
-  const failed = catalog.error ?? progress.error
+  const failed = catalog.error ?? progress.error ?? (context ? null : coaches.error)
   return {
     view,
     uid,
     isPending: !view && !failed,
     error: failed,
-    refetch: () => (catalog.isError ? catalog.refetch() : progress.refetch()),
+    refetch: () => (catalog.isError ? catalog.refetch() : !context && coaches.isError ? coaches.refetch() : progress.refetch()),
   }
 }
 

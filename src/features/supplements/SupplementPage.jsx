@@ -14,7 +14,7 @@ import { cn, plural } from '@/lib/utils'
 import { useSupplementActions } from './actions'
 import { MedicationNotice, UndoToast } from './parts'
 import { useSupplementStats, useSupplements } from './queries'
-import { markNow, soon, supplementErrorMessage, useUndo } from './shared'
+import { markNow, supplementErrorMessage, useUndo } from './shared'
 import { SupplementSheet } from './SupplementSheet'
 
 const WEEKDAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
@@ -50,7 +50,7 @@ function Numbers({ item, stats, today }) {
         ) : (
           <>
             <Stat value={streak} unit={streak === 1 ? 'dia' : 'dias'} label="em sequência" />
-            <Stat value={report.pct == null ? '—' : `${report.pct}%`} label={report.due ? `de ${monthName}: ${report.done} de ${plural(report.due, 'dia previsto', 'dias previstos')}` : `de ${monthName}`} />
+            <Stat value={report.pct == null ? '–' : `${report.pct}%`} label={report.due ? `de ${monthName}: ${report.done} de ${plural(report.due, 'dia previsto', 'dias previstos')}` : `de ${monthName}`} />
           </>
         )}
       </dl>
@@ -109,7 +109,7 @@ function Calendar({ item, stats, today, onToggle }) {
             cell.taken && 'bg-primary text-primary-foreground',
             cell.taken && cell.today && 'shadow-[0_0_0_2px_hsl(var(--card)),0_0_0_3.5px_hsl(var(--primary))]',
             !cell.taken && cell.today && 'text-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]',
-            dim && 'text-muted-foreground/55',
+            dim && 'text-muted-foreground/80',
             !cell.taken && !cell.today && !dim && 'text-secondary-foreground',
           )
           if (cell.future) {
@@ -177,7 +177,8 @@ export function SupplementPage() {
       </>
     )
   }
-  const item = items.data.find((entry) => entry.id === itemId)
+  // A exclusão otimista tira o item da lista antes de o servidor responder à folha.
+  const item = items.data.find((entry) => entry.id === itemId) ?? (sheet?.item?.id === itemId ? sheet.item : null)
   if (!item) {
     return (
       <>
@@ -259,15 +260,15 @@ export function SupplementPage() {
         target={sheet}
         onClose={() => setSheet(null)}
         onSave={async (form) => {
-          await soon(actions.update(item, form))
+          await actions.update(item, form)
           setSheet(null)
         }}
         onToggleActive={async () => {
-          await soon(actions.setActive(item, !item.active))
+          await actions.setActive(item, !item.active)
           setSheet(null)
         }}
         onDelete={async () => {
-          await soon(actions.remove(item))
+          await actions.remove(item)
           setSheet(null)
           navigate(BACK, { replace: true })
         }}

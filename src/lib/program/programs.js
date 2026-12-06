@@ -13,7 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
-import { serverOrCache } from '@/lib/reads'
+import { collectionDocuments, serverOrCache } from '@/lib/reads'
 import { ALTERNATE_PREFIX, isAlternateProgram } from './alternates'
 import { pickActive, sanitizeProgram } from './model'
 
@@ -45,7 +45,7 @@ export async function getActiveProgram(ownerUid) {
     () => getDocs(active),
     () => getDocsFromCache(active),
   )
-  return pickActive(snap.docs.map(withId))
+  return pickActive(collectionDocuments(snap, ownerUid, 'program').map(withId))
 }
 
 export async function listAlternatePrograms(ownerUid) {
@@ -53,7 +53,7 @@ export async function listAlternatePrograms(ownerUid) {
     where(documentId(), '>=', ALTERNATE_PREFIX),
     where(documentId(), '<', 'alt`'))
   const snap = await serverOrCache(() => getDocs(alternate), () => getDocsFromCache(alternate))
-  return snap.docs.map(withId).filter((program) => isAlternateProgram(program.id) && !program.active)
+  return collectionDocuments(snap, ownerUid, 'alternates').map(withId).filter((program) => isAlternateProgram(program.id) && !program.active)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 }
 
@@ -72,11 +72,8 @@ const SERVER_WAIT_MS = 3000
 // 3 s (academia sem sinal), vale o que o aparelho já tem em cache: a tela de treino já leu o ativo.
 export async function otherActiveIds(ownerUid, programId) {
   const active = query(programsOf(ownerUid), where('active', '==', true))
-  const fromServer = getDocs(active)
-  fromServer.catch(() => {})
-  const fallback = new Promise((resolve) => setTimeout(resolve, SERVER_WAIT_MS)).then(() => getDocsFromCache(active))
-  const snap = await Promise.race([fromServer, fallback])
-  return snap.docs.map((item) => item.id).filter((id) => id !== programId)
+  const snap = await serverOrCache(() => getDocs(active), () => getDocsFromCache(active), SERVER_WAIT_MS)
+  return collectionDocuments(snap, ownerUid, 'program').map((item) => item.id).filter((id) => id !== programId)
 }
 
 // Criar: documento inteiro, nasce ativo e desativa o anterior no mesmo batch (as regras validam o formato).

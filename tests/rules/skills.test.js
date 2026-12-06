@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { deleteDoc, deleteField, doc, FieldPath, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
+import { deleteDoc, deleteField, doc, FieldPath, getDoc, getDocFromServer, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import {
   ANA,
   BETO,
@@ -193,6 +193,15 @@ describe('skills/progress: o personal', () => {
     expect(after.skills['frog-stand'].validatedBy).toMatchObject({ uid: JOAO, name: JOAO })
     expect(after.skills['frog-stand'].attempts).toHaveLength(1)
     expect(after.xp).toBe(70)
+  })
+
+  test('sair do acompanhamento depois de abrir o mapa impede a validação pendente no mesmo cliente', async () => {
+    const db = personal(env, JOAO)
+    await assertSucceeds(getDocFromServer(progressRef(db)))
+    await assertSucceeds(deleteDoc(doc(aluno(env, ANA), 'coachLinks', `${JOAO}_${ANA}`)))
+    await assertFails(validateLikeApp(db, { id: 'frog-stand', value: joaoValidation() }))
+    await assertFails(getDocFromServer(progressRef(db)))
+    expect((await stored()).skills['frog-stand']).not.toHaveProperty('validatedBy')
   })
 
   test('validação em nome de outro, com outro nome, hora do aparelho ou campo extra falha', async () => {

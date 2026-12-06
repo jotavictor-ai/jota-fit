@@ -30,11 +30,11 @@ function WeekDots({ days }) {
 
 function dietText(card) {
   const diet = card.diet
-  if (!diet) return { value: '—', sub: card.loading ? 'Carregando' : 'Sem conexão agora' }
-  if (!diet.logged && !diet.judged) return { value: '—', sub: 'A semana começou hoje' }
-  if (!diet.logged) return { value: '—', sub: 'Nada lançado na semana' }
-  if (!diet.hasGoal) return { value: '—', sub: `Sem meta · ${plural(diet.logged, 'dia lançado', 'dias lançados')}` }
-  if (diet.pct == null) return { value: '—', sub: 'Hoje ainda abaixo da meta' }
+  if (!diet) return { value: '–', sub: card.loading ? 'Carregando' : 'Sem conexão agora' }
+  if (!diet.logged && !diet.judged) return { value: '–', sub: 'A semana começou hoje' }
+  if (!diet.logged) return { value: '–', sub: 'Nada lançado na semana' }
+  if (!diet.hasGoal) return { value: '–', sub: `Sem meta · ${plural(diet.logged, 'dia lançado', 'dias lançados')}` }
+  if (diet.pct == null) return { value: '–', sub: 'Hoje ainda abaixo da meta' }
   return { value: `${diet.pct}%`, sub: `${diet.inTarget} de ${plural(diet.judged, 'dia', 'dias')} na meta` }
 }
 
@@ -52,7 +52,7 @@ export function StudentWeek({ card, className }) {
       <div className="min-w-0">
         <dt className="text-[12px] text-muted-foreground">Treinos na semana</dt>
         <dd className="mt-1">
-          <span className="jf-num text-[1.875rem] leading-none text-foreground">{card.known ? card.week.sessions : '—'}</span>
+          <span className="jf-num text-[1.875rem] leading-none text-foreground">{card.known ? card.week.sessions : '–'}</span>
           {card.known && card.week.planned ? <span className="jf-num text-[1.125rem] text-muted-foreground">/{card.week.planned}</span> : null}
           {card.known && card.week.planned ? <span className="sr-only"> de {card.week.planned} dias do programa</span> : null}
           <WeekDots days={card.week.days} />

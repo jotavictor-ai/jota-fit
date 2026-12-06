@@ -7,18 +7,22 @@ const DAY_MS = 86_400_000
 const formatters = new Map()
 
 function dateParts(timeZone) {
-  const key = timeZone ?? ''
-  if (!formatters.has(key)) {
-    formatters.set(key, new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }))
+  if (!formatters.has(timeZone)) {
+    formatters.set(timeZone, new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }))
   }
-  return formatters.get(key)
+  return formatters.get(timeZone)
 }
 
 const pad = (value) => String(value).padStart(2, '0')
 
 // Data local do instante (ms ou Date). `timeZone` só nos testes; no app vale o fuso do aparelho.
 export function localDateKey(at = Date.now(), timeZone) {
-  const parts = dateParts(timeZone).formatToParts(new Date(at))
+  const date = new Date(at)
+  if (timeZone === undefined) {
+    if (Number.isNaN(date.getTime())) throw new RangeError('Data inválida')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  }
+  const parts = dateParts(timeZone).formatToParts(date)
   const value = (type) => parts.find((part) => part.type === type).value
   return `${value('year')}-${value('month')}-${value('day')}`
 }

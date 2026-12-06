@@ -27,7 +27,7 @@ export function CoverageNote({ reports, training, className }) {
 
 function Numbers({ bucket, previous, period, streak }) {
   const [duration, durationUnit] = splitUnit(formatDuration(averageDuration(bucket)))
-  const [volume, volumeUnit] = bucket.volumeKg > 0 ? splitUnit(formatVolume(bucket.volumeKg)) : ['—', '']
+  const [volume, volumeUnit] = bucket.volumeKg > 0 ? splitUnit(formatVolume(bucket.volumeKg)) : ['–', '']
   const before = previousPeriod(period)
   return (
     <section aria-label="Números do período" className="jf-surface rounded-3xl p-5">

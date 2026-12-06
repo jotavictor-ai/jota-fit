@@ -18,7 +18,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { toMillis } from '@/lib/invite-model'
-import { readCacheFirst, serverOrCache } from '@/lib/reads'
+import { collectionDocuments, readCacheFirst, serverOrCache } from '@/lib/reads'
 import { localDateKey } from '@/lib/training/dates'
 import { sanitizeMark, sanitizeSupplement, takenOf } from './model'
 
@@ -36,12 +36,11 @@ function toItem(snap) {
   return { ...data, id: snap.id, since: localDateKey(createdAtMs ?? Date.now()) }
 }
 
-const listOf = (snap) => snap.docs.map(toItem)
-
 // A lista: o cache do aparelho na hora (com o servidor conferindo atrás); sem nada no aparelho, o servidor
 // com prazo e o cache como reserva.
 export async function listSupplements(uid, onServer) {
   const target = itemsOf(uid)
+  const listOf = (snap) => collectionDocuments(snap, uid, 'supplements').map(toItem)
   let cached = null
   try {
     const snap = await getDocsFromCache(target)

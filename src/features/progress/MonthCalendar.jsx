@@ -84,7 +84,7 @@ export function MonthCalendar({ reports, today, own }) {
               <span
                 className={cn(
                   'jf-num grid size-8 place-items-center rounded-full text-[15px]',
-                  cell.today ? 'text-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]' : cell.future ? 'text-muted-foreground/50' : 'text-secondary-foreground',
+                  cell.today ? 'text-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]' : cell.future ? 'text-muted-foreground/80' : 'text-secondary-foreground',
                 )}
               >
                 {cell.day}

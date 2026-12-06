@@ -211,7 +211,8 @@ export function GoalsPage() {
 
   let content
   if (alunoId && link.isPending) content = <LoadingLine>Abrindo o aluno</LoadingLine>
-  else if (alunoId && (link.isError || !link.data)) content = <ErrorBlock message={link.isError ? errorMessage(link.error) : 'Esse aluno não está mais na sua lista.'} />
+  else if (alunoId && link.isError) content = <ErrorBlock message={errorMessage(link.error)} onRetry={() => link.refetch()} />
+  else if (alunoId && !link.data) content = <ErrorBlock message="Esse aluno não está mais na sua lista." />
   else if (!active) content = <p className="jf-surface rounded-3xl px-5 py-4 text-muted-foreground">Com o acompanhamento pausado, a meta fica fechada para você. Retome para definir.</p>
   else if (profile.isPending || (body.isPending && body.fetchStatus !== 'idle') || (intake.isPending && intake.fetchStatus !== 'idle')) content = <LoadingLine>Carregando a meta</LoadingLine>
   else if (profile.isError) content = <ErrorBlock message={errorMessage(profile.error)} onRetry={() => profile.refetch()} />
@@ -232,13 +233,13 @@ export function GoalsPage() {
     )
   }
 
-  const setBy = setByLabel(profile.data, user.uid)
+  const subtitle = active && (setByLabel(profile.data, user.uid) ?? (profile.isSuccess && !profile.data ? 'Nenhuma meta definida ainda.' : null))
   return (
     <>
       <BackLink to={back.to}>{back.label}</BackLink>
       <header className="mb-5 mt-3">
         <h1 className="jf-display text-[2.75rem] leading-[0.95]">{alunoId ? `Meta de ${firstName(studentName) || 'aluno'}` : 'Metas'}</h1>
-        <p className="mt-2 text-muted-foreground">{setBy ?? 'Nenhuma meta definida ainda.'}</p>
+        {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
       </header>
       {content}
     </>

@@ -22,32 +22,35 @@ export async function startScanner(video, onCode) {
   if (!navigator.mediaDevices?.getUserMedia) throw noCamera()
   const formats = await nativeFormats()
   if (formats.length) {
+    const detector = new window.BarcodeDetector({ formats })
     const stream = await navigator.mediaDevices.getUserMedia(CONSTRAINTS)
     video.srcObject = stream
     await video.play().catch(() => {})
-    const detector = new window.BarcodeDetector({ formats })
     let stopped = false
     let timer = null
+    const stop = () => {
+      if (stopped) return
+      stopped = true
+      clearTimeout(timer)
+      stream.getTracks().forEach((track) => track.stop())
+      if (video.srcObject === stream) video.srcObject = null
+    }
     const tick = async () => {
       if (stopped) return
       try {
         const found = (await detector.detect(video)).find((item) => item.rawValue)
         if (found && !stopped) {
+          stop()
           onCode(found.rawValue)
           return
         }
       } catch {
         // quadro ruim: tenta o próximo
       }
-      timer = setTimeout(tick, FRAME_MS)
+      if (!stopped) timer = setTimeout(tick, FRAME_MS)
     }
     tick()
-    return () => {
-      stopped = true
-      clearTimeout(timer)
-      stream.getTracks().forEach((track) => track.stop())
-      video.srcObject = null
-    }
+    return stop
   }
   const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')])
   const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E]]])

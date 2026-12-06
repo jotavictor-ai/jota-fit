@@ -7,7 +7,8 @@ describe('números do treino em pt-BR', () => {
     expect(formatVolume(62.5)).toBe('62,5 kg')
     expect(formatDuration(3120)).toBe('52 min')
     expect(formatDuration(3900)).toBe('1 h 05 min')
-    expect(formatDuration(null)).toBe('—')
+    // A asserção anterior fixava o travessão proibido na interface para uma duração ausente.
+    expect(formatDuration(null)).toBe('–')
     expect(formatClock(754_000)).toBe('12:34')
     expect(formatClock(3_723_000)).toBe('1:02:03')
   })

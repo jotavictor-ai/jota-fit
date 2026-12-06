@@ -17,7 +17,7 @@ import { plural } from '@/lib/utils'
 import { useDayActions } from './actions'
 import { PortionSheet, SlotChips } from './PortionSheet'
 import { useFoodDay, useFoodLibrary } from './queries'
-import { DISCLAIMER, briefly, foodErrorMessage, useToday } from './shared'
+import { DISCLAIMER, foodErrorMessage, useToday } from './shared'
 
 const EXAMPLE = '2 ovos e 100g de arroz no café'
 
@@ -93,9 +93,7 @@ export function WriteFoodPage() {
     try {
       const now = Date.now()
       const list = candidates.map((candidate, index) => buildItem(candidate.food, candidate.quantity, { slot, source: 'texto', now: now + index }))
-      const saving = actions.add(list)
-      saving.catch(() => {})
-      await briefly(saving)
+      await actions.add(list)
       navigate(backHref)
     } catch (err) {
       setError(foodErrorMessage(err))
@@ -151,10 +149,10 @@ export function WriteFoodPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{candidate.food.name}</span>
                           <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-                            {scaled ? formatPortion(scaled) : '—'} · “{candidate.phrase}”
+                            {scaled ? formatPortion(scaled) : '–'} · “{candidate.phrase}”
                           </span>
                         </span>
-                        <span className="jf-num shrink-0 text-[17px]">{scaled ? formatKcal(scaled.kcal) : '—'}</span>
+                        <span className="jf-num shrink-0 text-[17px]">{scaled ? formatKcal(scaled.kcal) : '–'}</span>
                       </button>
                       <Button variant="ghost" size="icon" className="shrink-0" aria-label={`Tirar ${candidate.food.name}`} onClick={() => remove(candidate.id)}>
                         <X />

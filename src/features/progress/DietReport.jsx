@@ -119,7 +119,7 @@ export function DietReport({ nutrition, profile, period, today, own, alunoId }) 
       <section aria-label="Médias do período" className="jf-surface rounded-3xl p-5">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
           <Stat
-            value={report.avgKcal == null ? '—' : formatKcal(report.avgKcal)}
+            value={report.avgKcal == null ? '–' : formatKcal(report.avgKcal)}
             unit={report.avgKcal == null ? '' : 'kcal'}
             label={
               <>
@@ -134,7 +134,7 @@ export function DietReport({ nutrition, profile, period, today, own, alunoId }) 
             }
           />
           <Stat
-            value={report.avgProteinG == null ? '—' : formatGrams(report.avgProteinG)}
+            value={report.avgProteinG == null ? '–' : formatGrams(report.avgProteinG)}
             unit={report.avgProteinG == null ? '' : 'g'}
             label={
               <>

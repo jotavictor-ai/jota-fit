@@ -46,6 +46,8 @@ export function resolveTodayTraining({ active, program, stats, today }) {
   if (program.isError) return { kind: 'error-program', error: program.error }
   if (!program.isSuccess) return { kind: 'loading-training' }
   if (!program.data?.days?.length) return { kind: 'none' }
-  if (stats.isPending && stats.fetchStatus !== 'idle') return { kind: 'loading-training' }
+  if (stats.data === undefined) {
+    return stats.isError ? { kind: 'error-stats', error: stats.error } : { kind: 'loading-training' }
+  }
   return todayPlan({ program: program.data, stats: stats.data, activeSession: null, today })
 }

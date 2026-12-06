@@ -33,7 +33,7 @@ function WeightNumber({ label, value, sub, big = false }) {
       </dt>
       <dd className="flex items-baseline gap-1">
         <span className={cn('jf-num leading-none text-foreground', big ? 'text-[3.25rem]' : 'text-[1.625rem]')}>{value}</span>
-        {value !== '—' && <span className="text-[14px] text-muted-foreground">kg</span>}
+        {value !== '–' && <span className="text-[14px] text-muted-foreground">kg</span>}
       </dd>
     </div>
   )
@@ -112,9 +112,9 @@ export function WeightPage() {
             {stats.weeklyRateKg == null && <span className="text-[14px] text-muted-foreground">Ritmo semanal aparece com 1 semana de registros.</span>}
           </div>
           <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-border/70 pt-4">
-            <WeightNumber label="inicial" sub={stats.first ? formatDayMonth(stats.first.date) : null} value={stats.first ? formatKgValue(stats.first.weightKg) : '—'} />
-            <WeightNumber label="tendência" sub="média de 7 dias" value={stats.trendKg != null ? formatKgValue(stats.trendKg) : '—'} />
-            <WeightNumber label="desejado" sub={toTarget == null ? 'sem meta' : Math.abs(toTarget) < 0.05 ? 'na meta' : `faltam ${formatKgValue(Math.abs(toTarget))} kg`} value={target ? formatKgValue(target) : '—'} />
+            <WeightNumber label="inicial" sub={stats.first ? formatDayMonth(stats.first.date) : null} value={stats.first ? formatKgValue(stats.first.weightKg) : '–'} />
+            <WeightNumber label="tendência" sub="média de 7 dias" value={stats.trendKg != null ? formatKgValue(stats.trendKg) : '–'} />
+            <WeightNumber label="desejado" sub={toTarget == null ? 'sem meta' : Math.abs(toTarget) < 0.05 ? 'na meta' : `faltam ${formatKgValue(Math.abs(toTarget))} kg`} value={target ? formatKgValue(target) : '–'} />
           </dl>
           {fromStart != null && stats.first.date !== stats.last.date && (
             <p className="mt-4 text-[14px] text-muted-foreground">

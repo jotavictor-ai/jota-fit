@@ -25,4 +25,9 @@ describe('startup do treino de Hoje', () => {
     expect(resolveTodayTraining({ ...input, stats: pending })).toEqual({ kind: 'loading-training' })
     expect(resolveTodayTraining({ ...input, program: success(null), stats: pending })).toEqual({ kind: 'none' })
   })
+  test('erro sem cópia do histórico não escolhe um dia de treino por engano', () => {
+    const error = new Error('Sem histórico neste aparelho')
+    expect(resolveTodayTraining({ ...input, stats: failure(error) })).toEqual({ kind: 'error-stats', error })
+    expect(resolveTodayTraining({ ...input, stats: { ...failure(error), data: null } })).toEqual({ kind: 'day', day, doneToday: null })
+  })
 })

@@ -2,9 +2,9 @@
 const ONE = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const INTEGER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 
-// "1 h 05 min" → ["1 h 05", "min"]; "8.240 kg" → ["8.240", "kg"]; "—" fica sozinho.
+// "1 h 05 min" → ["1 h 05", "min"]; "8.240 kg" → ["8.240", "kg"]; "–" fica sozinho.
 export function splitUnit(text) {
-  if (!text || text === '—') return ['—', '']
+  if (!text || text === '–') return ['–', '']
   const match = text.match(/^(.*\S)\s+([a-z]+)$/)
   return match ? [match[1], match[2]] : [text, '']
 }

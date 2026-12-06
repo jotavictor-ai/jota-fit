@@ -105,7 +105,13 @@ describe('rebuild-stats no emulador', () => {
     const dates = await seed()
     expect(await rebuild(['--uid', 'ana', '--apply'])).toContain('Feito: 3 resumos gravados.')
     const first = await stats('ana')
-    expect(first.training.programs).toEqual({ p1: { days: 2, counts: { dA: 2, dB: 1 }, since: dates[0], last: dates[2] } })
+    // O resumo antigo omitia lastCompleted. O recálculo também recompõe a última sessão usada na rotação.
+    expect(first.training.programs).toEqual({
+      p1: {
+        days: 2, counts: { dA: 2, dB: 1 }, since: dates[0], last: dates[2],
+        lastCompleted: { id: 's2', programId: 'p1', dayId: 'dA', dayName: 'Treino A', date: dates[2] },
+      },
+    })
     expect(first.reports.total).toMatchObject({ sessions: 3, sets: 4, timed: 2, durationSec: 6000 })
     expect(first.reports.days[dates[1]]).toEqual([{ id: 's1', name: 'Treino B' }])
     expect(first.nutrition.days).toEqual({

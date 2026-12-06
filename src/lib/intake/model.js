@@ -222,7 +222,7 @@ export function answersFromIntake(intake) {
 
 // ---------- resumo ----------
 
-const label = (options, id) => options.find((option) => option.id === id)?.label ?? '—'
+const label = (options, id) => options.find((option) => option.id === id)?.label ?? '–'
 const labels = (options, ids) => cleanList(ids, options).map((id) => label(options, id))
 const KG = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const METERS = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -237,7 +237,7 @@ function aboutText(intake, year) {
 }
 
 function weightText(intake) {
-  if (intake.weightKg == null) return '—'
+  if (intake.weightKg == null) return '–'
   const now = `${KG.format(intake.weightKg)} kg`
   return intake.targetWeightKg != null ? `${now} → ${KG.format(intake.targetWeightKg)} kg` : now
 }
@@ -259,7 +259,7 @@ export function summaryRows(intake, { year = new Date().getFullYear(), compact =
     { step: 'objetivo', label: 'Objetivo', value: label(GOALS, intake.goal) },
     { step: 'experiencia', label: 'Experiência', value: label(EXPERIENCES, intake.experience) },
   ]
-  const place = { step: 'local', label: 'Onde treina', value: labels(SETUPS, intake.setup).join(' · ') || '—' }
+  const place = { step: 'local', label: 'Onde treina', value: labels(SETUPS, intake.setup).join(' · ') || '–' }
   if (compact) {
     return [
       ...head,

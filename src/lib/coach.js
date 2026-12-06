@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { cleanNote, generateToken, inviteExpiry, linkId } from '@/lib/invite-model'
+import { collectionDocuments, unavailableError } from '@/lib/reads'
 
 // Personal, alunos e convites. Uma query por coleção nas listas (cada documento lido é cobrado).
 
@@ -56,7 +57,7 @@ export async function listOpenInvites(personalUid) {
       orderBy('createdAt', 'desc'),
     ),
   )
-  return snap.docs.map(withId)
+  return collectionDocuments(snap, personalUid, 'invites').map(withId)
 }
 
 export function revokeInvite(token) {
@@ -71,7 +72,7 @@ export async function listStudents(personalUid) {
   const snap = await getDocs(
     query(collection(db, 'coachLinks'), where('personalUid', '==', personalUid), orderBy('createdAt', 'desc')),
   )
-  return snap.docs.map(withId)
+  return collectionDocuments(snap, personalUid, 'students').map(withId)
 }
 
 export async function getStudentLink(personalUid, alunoId) {
@@ -97,6 +98,7 @@ export function removeLink(personalUid, alunoId) {
 
 export async function listMyCoaches(alunoId) {
   const snap = await getDocs(query(collection(db, 'coachLinks'), where('alunoId', '==', alunoId)))
+  if (snap.empty && snap.metadata.fromCache) throw unavailableError()
   return snap.docs.map(withId)
 }
 

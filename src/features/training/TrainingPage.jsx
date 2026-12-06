@@ -100,22 +100,24 @@ export function TrainingPage() {
 
   if (alternate) return <><PageHeader title="Treino" /><TrainingTabs alternate /><RunningWorkout session={running.data} /><AlternatesPanel uid={uid} session={running.data} /></>
 
-  if (active.isPending || (coaches.isPending && !active.data)) {
+  const needsCoach = active.data === null && coaches.data === undefined
+  const failed = active.isError && active.data === undefined ? active : needsCoach && coaches.isError ? coaches : null
+  if (failed) {
+    return (
+      <>
+        <PageHeader title="Treino" />
+        <TrainingTabs />
+        <ErrorBlock message={errorMessage(failed.error)} onRetry={() => failed.refetch()} />
+      </>
+    )
+  }
+
+  if (active.isPending || (needsCoach && coaches.isPending)) {
     return (
       <>
         <PageHeader title="Treino" />
         <TrainingTabs />
         <LoadingLine>Carregando seu treino</LoadingLine>
-      </>
-    )
-  }
-
-  if (active.isError) {
-    return (
-      <>
-        <PageHeader title="Treino" />
-        <TrainingTabs />
-        <ErrorBlock message={errorMessage(active.error)} onRetry={() => active.refetch()} />
       </>
     )
   }

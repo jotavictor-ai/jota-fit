@@ -52,13 +52,16 @@ function Scanner({ onLookup }) {
   useEffect(() => {
     let stop = null
     let cancelled = false
+    let detected = false
     startScanner(video.current, (value) => {
+      if (cancelled || detected) return
+      detected = true
       stop?.()
       stop = null
       onDetected(value)
     })
       .then((stopper) => {
-        if (cancelled) stopper()
+        if (cancelled || detected) stopper()
         else {
           stop = stopper
           setCamera('on')
@@ -76,7 +79,7 @@ function Scanner({ onLookup }) {
   return (
     <>
       <div className="relative overflow-hidden rounded-2xl bg-background shadow-[inset_0_0_0_1px_hsl(var(--border))]" style={{ aspectRatio: camera === 'on' || camera === 'starting' ? '4 / 3' : undefined }}>
-        <video ref={video} muted playsInline className={camera === 'on' ? 'block size-full object-cover' : 'hidden'} />
+        <video ref={video} muted playsInline aria-label="Prévia da câmera para ler o código de barras" className={camera === 'on' ? 'block size-full object-cover' : 'hidden'} />
         {camera === 'on' && <span aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-xl shadow-[0_0_0_2px_hsl(var(--primary)),0_0_0_999px_hsl(240_10%_2%/0.45)]" />}
         <p role="status" className={camera === 'on' ? 'absolute inset-x-0 bottom-0 bg-background/80 px-4 py-2 text-center text-[13px]' : 'flex items-start gap-3 px-4 py-4 text-[15px] text-secondary-foreground'}>
           {camera === 'denied' || camera === 'off' ? <CameraOff className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}

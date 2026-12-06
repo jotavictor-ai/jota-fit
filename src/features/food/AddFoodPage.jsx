@@ -17,7 +17,7 @@ import { searchFoods } from '@/lib/food/search'
 import { lookupBarcode } from '@/lib/food/service'
 import { newFoodId } from '@/lib/food/store'
 import { isDateKey, relativeDay } from '@/lib/training/dates'
-import { cn, plural } from '@/lib/utils'
+import { plural } from '@/lib/utils'
 import { useDayActions, useFoodActions, useMealActions } from './actions'
 import { BarcodeSheet } from './BarcodeSheet'
 import { FoodList, FoodRow } from './FoodRow'
@@ -25,7 +25,8 @@ import { MealSheet } from './MealSheets'
 import { OwnFoodSheet } from './OwnFoodSheet'
 import { PortionSheet } from './PortionSheet'
 import { foodKeys, useFoodDay, useFoodLibrary, useMeals, useRecentFoods } from './queries'
-import { briefly, foodErrorMessage, useFlash, useToday } from './shared'
+import { foodErrorMessage, useFlash, useToday } from './shared'
+import { todayFoodReadState } from './today-food-state'
 
 const TABS = [
   { id: 'recentes', label: 'Recentes' },
@@ -138,7 +139,6 @@ export function AddFoodPage() {
   const [meal, setMeal] = useState(null)
   const [busy, setBusy] = useState(false)
   const [sheetError, setSheetError] = useState(null)
-  const [error, setError] = useState(null)
   const [flash, setFlash] = useFlash()
 
   const backHref = date === today ? '/comida' : `/comida?date=${date}`
@@ -146,6 +146,11 @@ export function AddFoodPage() {
   const ownFoods = (library.own.data ?? []).filter((food) => food.source !== 'catalogo')
   const favorites = (library.data?.items ?? []).filter((food) => food.favorite)
   const current = bySlot(itemsOf(dayQuery.data ?? emptyDay(date))).find((item) => item.id === slot)
+  const dayState = todayFoodReadState(dayQuery)
+  const list = results ? library.own : { recentes: recent, favoritos: library.own, refeicoes: meals, meus: library.own }[tab]
+  let listFeedback = null
+  if (list.isError) listFeedback = <ErrorBlock message={errorMessage(list.error)} onRetry={() => list.refetch()} />
+  else if (list.isPending) listFeedback = <LoadingLine>Carregando a lista</LoadingLine>
 
   function setTab(next) {
     setParams((prev) => {
@@ -162,19 +167,20 @@ export function AddFoodPage() {
     setPortion({ food: { ...food, favorite: Boolean(known?.favorite ?? food.favorite) }, qty, slot, mode: 'add' })
   }
 
-  function addPortion({ quantity, slot: chosen }) {
-    let item
+  async function addPortion({ quantity, slot: chosen }) {
+    setBusy(true)
+    setSheetError(null)
     try {
-      item = buildItem(portion.food, quantity, { slot: chosen, source: portion.food.source })
+      const item = buildItem(portion.food, quantity, { slot: chosen, source: portion.food.source })
+      await actions.add([item])
+      setPortion(null)
+      setQuery('')
+      setFlash(`${item.name} ${slotIn(chosen)} · ${formatKcal(item.kcal)} kcal`)
     } catch (err) {
       setSheetError(foodErrorMessage(err))
-      return
+    } finally {
+      setBusy(false)
     }
-    setError(null)
-    actions.add([item]).catch((err) => setError(foodErrorMessage(err)))
-    setPortion(null)
-    setQuery('')
-    setFlash(`${item.name} ${slotIn(chosen)} · ${formatKcal(item.kcal)} kcal`)
   }
 
   async function toggleFavorite() {
@@ -216,9 +222,7 @@ export function AddFoodPage() {
 
   async function launchMeal(chosenMeal, chosen) {
     const items = mealToItems(chosenMeal, { slot: chosen })
-    const saving = actions.add(items)
-    saving.catch((err) => setError(foodErrorMessage(err)))
-    await briefly(saving)
+    await actions.add(items)
     setMeal(null)
     setFlash(`${chosenMeal.name} ${slotIn(chosen)} · ${formatKcal(chosenMeal.totals?.kcal)} kcal`)
   }
@@ -235,7 +239,7 @@ export function AddFoodPage() {
       </FoodList>
     ) : (
       <>
-        <Empty title={`Nada com “${query.trim()}”`}>Tente outro nome. Se não existir, crie o seu ou leia o código de barras da embalagem.</Empty>
+        {listFeedback ?? <Empty title={`Nada com “${query.trim()}”`}>Tente outro nome. Se não existir, crie o seu ou leia o código de barras da embalagem.</Empty>}
         <div className="mt-4 grid gap-2">
           <Button variant="secondary" onClick={() => setOwn({ food: { name: query.trim(), servingLabel: '100 g' } })}>
             <Plus />
@@ -250,9 +254,9 @@ export function AddFoodPage() {
     )
   } else {
     let panel
-    if (tab === 'recentes') {
-      if (recent.isPending) panel = <LoadingLine>Carregando os recentes</LoadingLine>
-      else if (!recent.data?.length) panel = <Empty title="Nada lançado ainda">Os alimentos que você lançar aparecem aqui, com a última quantidade. Comece pela busca.</Empty>
+    if (listFeedback) panel = listFeedback
+    else if (tab === 'recentes') {
+      if (!recent.data?.length) panel = <Empty title="Nada lançado ainda">Os alimentos que você lançar aparecem aqui, com a última quantidade. Comece pela busca.</Empty>
       else {
         panel = (
           <FoodList label="Recentes">
@@ -288,8 +292,7 @@ export function AddFoodPage() {
         <Empty title="Nenhum favorito">Na folha do alimento, toque em Favoritar: ele passa a aparecer aqui.</Empty>
       )
     } else if (tab === 'refeicoes') {
-      if (meals.isPending) panel = <LoadingLine>Carregando as refeições</LoadingLine>
-      else if (!meals.data?.length) panel = <Empty title="Nenhuma refeição salva">No card de uma refeição do dia, toque em “Salvar como refeição”. Depois ela entra aqui para lançar de uma vez.</Empty>
+      if (!meals.data?.length) panel = <Empty title="Nenhuma refeição salva">No card de uma refeição do dia, toque em “Salvar como refeição”. Depois ela entra aqui para lançar de uma vez.</Empty>
       else {
         panel = (
           <ul aria-label="Refeições salvas" className="jf-surface divide-y divide-border/70 overflow-hidden rounded-3xl">
@@ -300,28 +303,26 @@ export function AddFoodPage() {
         )
       }
     } else {
-      panel = (
-        <>
-          <Button variant="secondary" className="mb-3 w-full" onClick={() => setOwn({ food: null })}>
-            <Plus />
-            Criar alimento
-          </Button>
-          {ownFoods.length ? (
-            <FoodList label="Meus alimentos">
-              {ownFoods.map((food) => (
-                <FoodRow key={food.id} food={food} onClick={() => openFood(food)} />
-              ))}
-            </FoodList>
-          ) : (
-            <Empty title="Nenhum alimento seu ainda">Crie o que não está no catálogo (a receita de casa, o lanche da padaria) ou leia o código de barras.</Empty>
-          )}
-        </>
+      panel = ownFoods.length ? (
+        <FoodList label="Meus alimentos">
+          {ownFoods.map((food) => (
+            <FoodRow key={food.id} food={food} onClick={() => openFood(food)} />
+          ))}
+        </FoodList>
+      ) : (
+        <Empty title="Nenhum alimento seu ainda">Crie o que não está no catálogo (a receita de casa, o lanche da padaria) ou leia o código de barras.</Empty>
       )
     }
     body = (
       <>
         <PillTabs tabs={TABS} value={tab} onChange={setTab} label="Listas de alimentos" idPrefix="comida" className="jf-scroll-x -mx-5 mb-4 px-5" />
         <TabPanel idPrefix="comida" id={tab}>
+          {tab === 'meus' && (
+            <Button variant="secondary" className="mb-3 w-full" onClick={() => setOwn({ food: null })}>
+              <Plus />
+              Criar alimento
+            </Button>
+          )}
           {panel}
         </TabPanel>
       </>
@@ -354,16 +355,13 @@ export function AddFoodPage() {
 
       <CtaBar>
         <div className="jf-surface-3 flex items-center gap-3 rounded-[1.375rem] py-2 pl-4 pr-2">
-          {/* Retorno do que acabou de lançar (ou do erro) no lugar do resumo, por alguns segundos. */}
-          <p role="status" aria-live="polite" className={cn('line-clamp-2 min-w-0 flex-1 text-[14px] leading-snug', error ? 'text-destructive' : 'text-muted-foreground')}>
-            {error ? (
-              error
-            ) : flash ? (
+          <p role="status" aria-live="polite" className="line-clamp-2 min-w-0 flex-1 text-[14px] leading-snug text-muted-foreground">
+            {flash ? (
               <span className="text-foreground">{flash}</span>
             ) : (
               <>
                 <span className="font-semibold text-foreground">{slotLabel(slot, { short: true })}</span>
-                {current?.items.length ? (
+                {dayState === 'loading' ? ' · carregando' : dayState === 'unavailable' ? ' · total indisponível' : current?.items.length ? (
                   <>
                     {' · '}
                     {plural(current.items.length, 'item', 'itens')} · <span className="jf-num text-[17px] text-foreground">{formatKcal(current.totals.kcal)}</span> kcal

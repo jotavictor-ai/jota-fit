@@ -159,7 +159,7 @@ export function SummaryPage() {
   const secondary = secondaryMuscles(session.exercises)
   const done = session.exercises.filter((exercise) => exercise.sets.some((set) => set.done))
   const duration = formatDuration(session.durationSec)
-  const [durationValue, durationUnit] = duration === '—' ? ['—', ''] : duration.split(/ (?=[a-z]+$)/)
+  const [durationValue, durationUnit] = duration === '–' ? ['–', ''] : duration.split(/ (?=[a-z]+$)/)
 
   return (
     <>

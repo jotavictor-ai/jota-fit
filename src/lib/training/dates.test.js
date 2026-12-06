@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { describe, expect, test } from 'vitest'
 import {
   addDays,
@@ -33,6 +34,21 @@ describe('data local YYYY-MM-DD (America/Fortaleza, sem bug de UTC)', () => {
 
   test('virada do ano local', () => {
     expect(localDateKey(Date.UTC(2027, 0, 1, 2, 0), FORTALEZA)).toBe('2026-12-31')
+  })
+
+  test('a data segue a troca de fuso do aparelho com o app aberto', () => {
+    // O fuso do processo é global. Este relógio fica isolado dos demais testes.
+    const modulo = new URL('./dates.js', import.meta.url).href
+    const roteiro = `
+      import { localDateKey } from ${JSON.stringify(modulo)}
+      const instante = Date.UTC(2026, 11, 7, 3, 30)
+      process.env.TZ = 'America/Fortaleza'
+      const antes = localDateKey(instante)
+      process.env.TZ = 'America/Manaus'
+      console.log(JSON.stringify([antes, localDateKey(instante)]))
+    `
+    const resultado = execFileSync(process.execPath, ['--input-type=module', '-e', roteiro], { encoding: 'utf8' })
+    expect(JSON.parse(resultado)).toEqual(['2026-12-07', '2026-12-06'])
   })
 
   test('valida a data', () => {
