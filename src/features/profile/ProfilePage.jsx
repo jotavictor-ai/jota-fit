@@ -14,7 +14,7 @@ import { signOut } from '@/features/auth/actions'
 import { useIntake } from '@/features/intake/queries'
 import { useOwnSkills } from '@/features/skills/queries'
 import { useTrainingStats } from '@/features/training/queries'
-import { keys, useMyCoaches, useStudents } from '@/features/students/queries'
+import { keys, useActiveStudentCount, useMyCoaches } from '@/features/students/queries'
 import { removeLink } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
 import { STEPS, readDraft, remainingSteps } from '@/lib/intake/model'
@@ -108,11 +108,11 @@ function MyCoachSection({ uid, isPersonal }) {
 }
 
 function ActiveStudentsRow() {
-  const query = useStudents()
+  const query = useActiveStudentCount()
   let value = <Spinner className="ml-auto size-4" />
   if (query.isError) value = <span className="text-muted-foreground">Não carregou</span>
-  else if (query.data) {
-    value = <span className="jf-num text-lg">{query.data.filter((link) => link.status === 'active').length}</span>
+  else if (query.data !== undefined) {
+    value = <span className="jf-num text-lg">{query.data}</span>
   }
   return (
     <Link

@@ -1,23 +1,24 @@
 import { useMemo } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { listMyCoaches, listOpenInvites, listStudents } from '@/lib/coach'
+import { countActiveStudents, listMyCoaches, listOpenInvites, listStudents } from '@/lib/coach'
 
 export const keys = {
   students: (uid) => ['students', uid],
+  activeCount: (uid) => ['students', uid, 'activeCount'],
   invites: (uid) => ['invites', uid],
   coaches: (uid) => ['coaches', uid],
 }
 
 const retryUnlessOffline = (count, error) => error?.code !== 'unavailable' && count < 3
 
-export function useStudents({ enabled = true } = {}) {
+export function useActiveStudentCount() {
   const { user } = useAuth()
   const uid = user?.uid
   return useQuery({
-    queryKey: keys.students(uid),
-    queryFn: () => listStudents(uid),
-    enabled: Boolean(uid) && enabled,
+    queryKey: keys.activeCount(uid),
+    queryFn: () => countActiveStudents(uid),
+    enabled: Boolean(uid),
     retry: retryUnlessOffline,
   })
 }

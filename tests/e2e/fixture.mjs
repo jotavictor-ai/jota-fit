@@ -66,4 +66,10 @@ export async function seed() {
       alunoName: name, alunoPhotoURL: null, createdAt, updatedAt: now,
     })
   }
+  await database.doc(`coachLinks/${PEOPLE.personal.uid}_e2ePausado`).set({
+    personalUid: PEOPLE.personal.uid, alunoId: 'e2ePausado', status: 'paused',
+    inviteToken: 'e2ePausado'.padEnd(32, 'x'), personalName: PEOPLE.personal.name,
+    alunoName: 'Aluno Pausado', alunoPhotoURL: null,
+    createdAt: Timestamp.fromMillis(now.toMillis() - 21 * 60_000), updatedAt: now,
+  })
 }

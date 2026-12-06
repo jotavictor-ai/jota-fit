@@ -5,7 +5,7 @@ import { toMillis } from '@/lib/invite-model'
 import { sortStudents, studentSummary } from '@/lib/reports/panel'
 import { localDateKey } from '@/lib/training/dates'
 
-// Painel: 1 query de coachLinks (useStudents) + stats/training e stats/nutrition de cada aluno ativo, em
+// Painel: vínculos da página carregada + stats/training e stats/nutrition de cada aluno ativo, em
 // paralelo e do cache primeiro. Nada de varrer sessões. Devolve os cards já na ordem (sumidos primeiro).
 export function useStudentPanel(links, today) {
   const queryClient = useQueryClient()

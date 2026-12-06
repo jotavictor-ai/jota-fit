@@ -1,8 +1,21 @@
-import { getDocs, limit, query, startAfter } from 'firebase/firestore'
+import { getCountFromServer, getDocs, limit, query, startAfter, where } from 'firebase/firestore'
 import { expect, test, vi } from 'vitest'
-import { listMyCoaches, listStudents } from './coach'
+import { countActiveStudents, listMyCoaches, listStudents } from './coach'
 
 vi.mock('firebase/firestore', { spy: true })
+
+test('total de ativos usa agregação limitada ao personal e ao status', async () => {
+  vi.mocked(getCountFromServer).mockResolvedValueOnce({ data: () => ({ count: 7 }) })
+  vi.mocked(getDocs).mockClear()
+  vi.mocked(where).mockClear()
+
+  await expect(countActiveStudents('joao')).resolves.toBe(7)
+
+  expect(getCountFromServer).toHaveBeenCalledOnce()
+  expect(getDocs).not.toHaveBeenCalled()
+  expect(where).toHaveBeenCalledWith('personalUid', '==', 'joao')
+  expect(where).toHaveBeenCalledWith('status', '==', 'active')
+})
 
 test('consulta vazia de vínculos só confirma ausência quando vem do servidor', async () => {
   vi.mocked(getDocs).mockResolvedValueOnce({ empty: true, docs: [], metadata: { fromCache: true } })

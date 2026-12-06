@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getCountFromServer,
   getDocs,
   limit,
   orderBy,
@@ -32,6 +33,15 @@ function linkRef(personalUid, alunoId) {
 const withId = (snap) => ({ id: snap.id, ...snap.data() })
 
 // ---------- personal ----------
+
+export async function countActiveStudents(personalUid) {
+  const snap = await getCountFromServer(query(
+    collection(db, 'coachLinks'),
+    where('personalUid', '==', personalUid),
+    where('status', '==', 'active'),
+  ))
+  return snap.data().count
+}
 
 export async function createInvite({ personalUid, personalName, note }) {
   const token = generateToken()

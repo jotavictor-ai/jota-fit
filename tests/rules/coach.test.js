@@ -6,6 +6,7 @@ import {
   doc,
   getDoc,
   getDocFromServer,
+  getCountFromServer,
   getDocs,
   query,
   serverTimestamp,
@@ -283,6 +284,17 @@ describe('invites: revogar e apagar', () => {
 })
 
 describe('coachLinks', () => {
+  test('contagem de ativos respeita personal, status e não varre outros vínculos', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'coachLinks', `${JOAO}_${BETO}`), {
+      personalUid: JOAO, alunoId: BETO, status: 'paused',
+    }))
+    const db = personal(env, JOAO)
+    const own = query(collection(db, 'coachLinks'), where('personalUid', '==', JOAO), where('status', '==', 'active'))
+    expect((await assertSucceeds(getCountFromServer(own))).data().count).toBe(1)
+    await assertFails(getCountFromServer(query(collection(db, 'coachLinks'), where('personalUid', '==', PAULA))))
+    await assertFails(getCountFromServer(query(collection(db, 'coachLinks'), where('status', '==', 'active'))))
+  })
+
   test('os dois lados leem o vínculo, terceiro não', async () => {
     await assertSucceeds(getDoc(doc(personal(env, JOAO), 'coachLinks', `${JOAO}_${ANA}`)))
     await assertSucceeds(getDoc(doc(aluno(env, ANA), 'coachLinks', `${JOAO}_${ANA}`)))

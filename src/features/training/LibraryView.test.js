@@ -31,6 +31,22 @@ test('falha dos exercícios próprios avisa sem ocultar os exercícios em cache 
   }
 })
 
+test('sem cache próprio, falha da consulta mantém o catálogo visível com aviso', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } })
+  const catalog = [{ id: 'supino', name: 'Supino', group: 'Peito', equipment: 'Barra' }]
+  client.setQueryData(trainingKeys.catalog, { items: catalog, byId: new Map([['supino', catalog[0]]]), index: buildIndex(catalog) })
+  client.getQueryCache().build(client, { queryKey: trainingKeys.own('ana') }).setState({ status: 'error', error: new Error('consulta recusada') })
+  try {
+    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client },
+      createElement(MemoryRouter, null, createElement(LibraryView))))
+    expect(html).toMatch(/>1<\/span> exercício/)
+    expect(html).toContain('Não consegui atualizar seus exercícios')
+    expect(html).toContain('Tentar de novo')
+  } finally {
+    client.clear()
+  }
+})
+
 test('sem catálogo em cache, nova tentativa prioriza o catálogo quando ambas as consultas falharam', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } })
   await client.prefetchQuery({ queryKey: trainingKeys.catalog, queryFn: async () => { throw new Error('catálogo indisponível') }, retry: false })
