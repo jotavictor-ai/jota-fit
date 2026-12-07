@@ -86,6 +86,14 @@ function addItems(db, owner, date, items, { waterMl = 0, goal = goalSnapshot() }
 
 const water = (db, owner, date, ml) => addItems(db, owner, date, [], { waterMl: ml, goal: null })
 
+// JF-07 passo 4: dia v1 só existe como legado (gravado antes da migração); o cliente não cria mais.
+// Os testes de formato v1 abaixo partem de um dia legado vazio e seguem cobrindo as edições.
+async function legacyDay(owner, date) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(dayRef(ctx.firestore(), owner, date), foodDayData(date, { items: [], totals: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 }, waterMl: 0 }))
+  })
+}
+
 async function pauseJoaoAndAna() {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await updateDoc(doc(ctx.firestore(), 'coachLinks', `${JOAO}_${ANA}`), { status: 'paused' })
@@ -95,6 +103,8 @@ async function pauseJoaoAndAna() {
 describe('foodDays: dono', () => {
   test('lança como o app: o primeiro item cria o dia e os seguintes somam nos totais', async () => {
     const db = aluno(env, ANA)
+    await assertFails(addItems(db, ANA, TODAY, [foodItem()]))
+    await legacyDay(ANA, TODAY)
     await assertSucceeds(addItems(db, ANA, TODAY, [foodItem()]))
     await assertSucceeds(addItems(db, ANA, TODAY, [foodItem({ id: 'it2', slot: 'almoco', kcal: 130, proteinG: 2.5, carbsG: 28, fatG: 0.3, fiberG: 0.4 })]))
     const snap = await getDoc(dayRef(db, ANA, TODAY))
@@ -105,6 +115,7 @@ describe('foodDays: dono', () => {
 
   test('água: soma e tira 250 ml; não fica negativa nem passa de 10 litros', async () => {
     const db = aluno(env, ANA)
+    await legacyDay(ANA, TODAY)
     await assertSucceeds(water(db, ANA, TODAY, 250))
     await assertSucceeds(water(db, ANA, TODAY, -250))
     await assertFails(water(db, ANA, TODAY, -250))
@@ -152,6 +163,7 @@ describe('foodDays: dono', () => {
   test('até 120 itens; totais e meta do dia com chaves fechadas e números ≥ 0', async () => {
     const db = aluno(env, ANA)
     const many = (n) => Array.from({ length: n }, (_, i) => foodItem({ id: `it${i}` }))
+    await legacyDay(ANA, TODAY)
     await assertSucceeds(setDoc(dayRef(db, ANA, TODAY), foodDayData(TODAY, { items: many(120) })))
     await assertFails(setDoc(dayRef(db, ANA, TODAY), foodDayData(TODAY, { items: many(121) })))
     await assertFails(setDoc(dayRef(db, ANA, TODAY), foodDayData(TODAY, { items: { a: foodItem() } })))

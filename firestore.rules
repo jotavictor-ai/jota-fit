@@ -682,7 +682,10 @@ service cloud.firestore {
         }
 
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
-        allow create: if isOwner(uid) && validFoodDayWrite(request.resource.data);
+        // JF-07 passo 4: dia novo nasce v2. O app novo não edita dia v1, então um dia v1 criado por app
+        // antigo em cache ficaria travado; recusar aqui faz o app antigo falhar na hora, sem dado preso.
+        allow create: if isOwner(uid) && validFoodDayWrite(request.resource.data)
+          && request.resource.data.get('schemaVersion', null) == 2;
         // JF-07 passo 4: o dia mantém o formato (v1 não vira v2 pelo cliente, v2 não volta para v1).
         allow update: if isOwner(uid) && validFoodDayWrite(request.resource.data)
           && resource.data.get('schemaVersion', null) == request.resource.data.get('schemaVersion', null);

@@ -16,7 +16,7 @@ Decisão do João (06/12/2026): migração só para frente, sem voltar para v1. 
    - `GOOGLE_APPLICATION_CREDENTIALS=<admin> node scripts/jf07-backfill.mjs dry-run --input <backup fresco> --production jota-fitnessapp --i-have-a-verified-backup` (espera 57 pais, 890 filhos, 947 documentos v2, 1 ponteiro);
    - mesmo comando com `apply`, depois `verify`;
    - backup novo depois e `node scripts/jf07-reconstruct-check.mjs <antes> <depois>`: só passa se todo documento fora do JF-07 for idêntico, cada pai remontado dos filhos for idêntico ao v1 e os únicos documentos novos forem os 890 filhos previstos.
-4. **Regras recusando escrita v1** (passo separado, depois do 3 verificado): `validProgramWrite`, `validSessionWrite` e `validFoodDayWrite` passam a exigir `schemaVersion == 2`; testes de regra atualizados; deploy só das regras.
+4. **Regras recusando escrita v1** (passo separado, depois do 3 verificado; commit `queima/jf07-step4`): documento v2 de programa, sessão ou dia de comida não volta para v1 (atualização exige `schemaVersion == 2` quando o documento já é v2) e dia de comida novo só nasce v2 (o app novo não edita dia v1, então um dia v1 criado por app antigo em cache ficaria travado). Programa e sessão v1 novos seguem aceitos porque o app novo os converte ao editar. Prova: `tests/rules/jf07-passo4.test.js` falha 3/3 nas regras anteriores e passa 3/3 nas novas; suíte de regras 243/243. Deploy só das regras.
 
 ## Reversão
 

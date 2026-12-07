@@ -24,11 +24,11 @@ test('escritas v2 do app com contagens são aceitas em lote', async () => {
   }
 })
 
-test('JF-07 reproduz que v1 aceita item de alimentação sem forma válida', async () => {
+test('JF-07 passo 4: cliente não cria mais dia de comida v1 (nem com item sem forma válida)', async () => {
   const db = aluno(env, ANA)
-  const day = foodDayData('2026-10-16', { items: [42] })
-  await assertSucceeds(setDoc(path(db, 'foodDays', '2026-10-16'), day))
-  expect((await getDoc(path(db, 'foodDays', '2026-10-16'))).data().items).toEqual([42])
+  await assertFails(setDoc(path(db, 'foodDays', '2026-10-16'), foodDayData('2026-10-16', { items: [42] })))
+  await assertFails(setDoc(path(db, 'foodDays', '2026-10-16'), foodDayData('2026-10-16')))
+  expect((await getDoc(path(db, 'foodDays', '2026-10-16'))).exists()).toBe(false)
 })
 
 test('v2 aceita pai, dia e item de programa em lote atômico', async () => {
@@ -83,7 +83,9 @@ test('v2 aceita dia alimentar e item no mesmo lote', async () => {
 test('v2 não apaga itens v1 ao criar dia sem cópia local', async () => {
   const db = aluno(env, ANA)
   const ref = path(db, 'foodDays', '2026-10-16')
-  await assertSucceeds(setDoc(ref, foodDayData('2026-10-16')))
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'users', ANA, 'foodDays', '2026-10-16'), foodDayData('2026-10-16'))
+  })
   await assertFails(setDoc(ref, { date: '2026-10-16', items: [], itemOrder: ['it2'], schemaVersion: 2, updatedAt: serverTimestamp() }, { merge: true }))
 })
 

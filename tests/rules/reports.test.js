@@ -210,6 +210,9 @@ describe('stats/nutrition (aderência da dieta)', () => {
     const db = aluno(env, ANA)
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(nutritionRef(ctx.firestore()), nutritionStatsData({ days: { '2026-06-01': nutritionEntry(), '2026-10-14': nutritionEntry() }, updatedAt: Timestamp.now() }))
+      // JF-07 passo 4: o lançamento v1 deste teste só vale sobre dia legado (o cliente não cria mais dia v1).
+      const empty = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 }
+      for (const owner of [ANA, BETO]) await setDoc(doc(ctx.firestore(), 'users', owner, 'foodDays', TODAY), { date: TODAY, items: [], waterMl: 0, totals: empty, updatedAt: Timestamp.now() })
     })
     await assertSucceeds(logLikeApp(db))
     const after = (await getDoc(nutritionRef(db))).data()
