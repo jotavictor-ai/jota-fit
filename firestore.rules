@@ -201,12 +201,14 @@ service cloud.firestore {
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
 
-        allow update: if isArchivingOrphan()
+        // JF-07 passo 4: documento já em v2 não volta para v1 (app antigo em cache não sobrescreve o migrado).
+        allow update: if (isArchivingOrphan()
           || ((isActiveCoachOf(uid) || (isOwner(uid) && isCreator()))
             && validProgramWrite(request.resource.data)
             && request.resource.data.createdBy == resource.data.createdBy
             && request.resource.data.createdByName == resource.data.createdByName
-            && request.resource.data.createdAt == resource.data.createdAt);
+            && request.resource.data.createdAt == resource.data.createdAt))
+          && (resource.data.get('schemaVersion', null) != 2 || request.resource.data.get('schemaVersion', null) == 2);
 
         allow delete: if (isActiveCoachOf(uid) || (isOwner(uid) && isCreator()))
           && getAfter(/databases/$(database)/documents/users/$(uid)).data.get('activeProgramId', null) != programId;
@@ -425,6 +427,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid)
           && validSessionWrite(request.resource.data)
+          && (resource.data.get('schemaVersion', null) != 2 || request.resource.data.get('schemaVersion', null) == 2)
           && keepsOrigin()
           && isValidTransition()
           && (!resource.data.get('activeLock', false) || resource.data.status != 'active'
@@ -680,8 +683,9 @@ service cloud.firestore {
 
         allow read: if isOwner(uid) || isActiveCoachOf(uid);
         allow create: if isOwner(uid) && validFoodDayWrite(request.resource.data);
+        // JF-07 passo 4: o dia mantém o formato (v1 não vira v2 pelo cliente, v2 não volta para v1).
         allow update: if isOwner(uid) && validFoodDayWrite(request.resource.data)
-          && (resource.data.get('schemaVersion', null) == 2 || request.resource.data.get('schemaVersion', null) != 2);
+          && resource.data.get('schemaVersion', null) == request.resource.data.get('schemaVersion', null);
         allow delete: if isOwner(uid);
 
         match /items/{itemId} {
