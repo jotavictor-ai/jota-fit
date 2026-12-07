@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, getDocsFromCache, getDocsFromServer, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocFromServer, getDocs, getDocsFromCache, getDocsFromServer, writeBatch } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { serverOrCache } from '@/lib/reads'
 import { chunksOf, joinFoodDay, joinProgram, joinSession } from './jf07-v2'
@@ -16,28 +16,51 @@ async function children(path, serverOnly = false) {
   return new Map(snap.docs.map((item) => [item.ref.path, item.data()]))
 }
 
-export async function readProgramV2(path, data, { serverOnly = false } = {}) {
+// O pai pode vir do cache do aparelho e os filhos do servidor. Se outro escritor (outro aparelho ou o
+// adaptador do Alfred) mudou os filhos, o pai antigo aponta para filho que não existe mais: em vez de
+// falhar, relê o pai do servidor e remonta tudo com dados do mesmo momento.
+async function joinConsistent(path, data, serverOnly, gather, join) {
+  try {
+    return join(data, path, await gather(data, serverOnly))
+  } catch (error) {
+    if (serverOnly || !String(error?.message).startsWith('Documento v2 incompleto')) throw error
+    const fresh = await getDocFromServer(pathRef(path))
+    if (!fresh.exists()) throw error
+    const current = { ...fresh.data(), ...('id' in data && { id: data.id }) }
+    return join(current, path, await gather(current, true))
+  }
+}
+
+async function programChildren(path, data, serverOnly) {
   const lookup = await children(`${path}/days`, serverOnly)
   await Promise.all(Array.from({ length: data.dayCount ?? 0 }, async (_, index) => {
     const dayPath = `${path}/days/${String(index).padStart(2, '0')}`
     if (!lookup.has(dayPath)) return
     for (const [key, value] of await children(`${dayPath}/items`, serverOnly)) lookup.set(key, value)
   }))
-  return joinProgram(data, path, lookup)
+  return lookup
 }
 
-export async function readSessionV2(path, data, { serverOnly = false } = {}) {
+async function sessionChildren(path, data, serverOnly) {
   const lookup = await children(`${path}/exercises`, serverOnly)
   await Promise.all(Array.from({ length: data.exerciseCount ?? 0 }, async (_, index) => {
     const exercisePath = `${path}/exercises/${String(index).padStart(2, '0')}`
     if (!lookup.has(exercisePath)) return
     for (const [key, value] of await children(`${exercisePath}/sets`, serverOnly)) lookup.set(key, value)
   }))
-  return joinSession(data, path, lookup)
+  return lookup
 }
 
-export async function readFoodDayV2(path, data, { serverOnly = false } = {}) {
-  return joinFoodDay(data, path, await children(`${path}/items`, serverOnly))
+export function readProgramV2(path, data, { serverOnly = false } = {}) {
+  return joinConsistent(path, data, serverOnly, (current, server) => programChildren(path, current, server), joinProgram)
+}
+
+export function readSessionV2(path, data, { serverOnly = false } = {}) {
+  return joinConsistent(path, data, serverOnly, (current, server) => sessionChildren(path, current, server), joinSession)
+}
+
+export function readFoodDayV2(path, data, { serverOnly = false } = {}) {
+  return joinConsistent(path, data, serverOnly, (_, server) => children(`${path}/items`, server), joinFoodDay)
 }
 
 export function commitV2Writes(writes, { updateParent = false } = {}) {
