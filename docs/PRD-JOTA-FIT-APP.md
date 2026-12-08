@@ -135,6 +135,7 @@ A entrega de 06/12 do passe Fitfolio deixou estas propostas para decisão de pro
 | Registro de refeição por foto com IA | Custo, processamento e consentimento. |
 | Versão gratuita e plano pago (freemium) | Oferta, cobrança e acesso de cada plano. |
 | XP por treino, refeição ou presença | Pesos, estornos e tratamento de registros repetidos. |
+| **Jotinha, companheiro animado de treino (registrado 08/12/2026)** | **TRAVA: não entra em desenvolvimento antes de o personagem ser validado no conteúdo do @jotav.fit (frente da Athena) e o João aprovar.** Nota de encaixe: [JOTINHA-ENCAIXE.md](JOTINHA-ENCAIXE.md). |
 
 ## 8. Riscos
 - **Mídia de exercício com direito autoral:** as animações bonitas dos apps de referência são pagas. Sem OK de gasto, o Jota Fit usa mapa muscular próprio e texto de domínio livre (MIT).
