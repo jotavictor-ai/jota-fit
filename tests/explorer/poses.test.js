@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
 import { buildContext, loadCatalog } from '../../scripts/explorer/context.mjs'
 import { POSE_STATES, renderPoseSvg } from '../../src/lib/pose/render.js'
-import { POSE_CONTACTS, POSE_PROPS, validatePose } from '../../src/lib/pose/schema.js'
+import { POSE_CONTACTS, POSE_PROPS, POSE_VIEWS, validatePose } from '../../src/lib/pose/schema.js'
 import { solvePose } from '../../src/lib/pose/kinematics.js'
 import { PoseFigure } from '../../src/features/skills/PoseFigure.jsx'
 
@@ -72,9 +72,13 @@ const basePose = (overrides = {}) => ({
 })
 
 describe('schema da pose (validatePose)', () => {
-  test('aceita pose válida com ângulos simples, pares esquerda/direita e todos os 6 aparelhos', () => {
+  test('aceita pose válida com ângulos simples, pares esquerda/direita e todos os aparelhos', () => {
     expect(validatePose(basePose(), 'teste')).toEqual([])
-    expect(POSE_PROPS).toEqual(['chao', 'parede', 'banco', 'barra', 'paralelas', 'elastico'])
+    expect(POSE_VIEWS).toEqual(['side', 'front'])
+    expect(POSE_PROPS).toEqual([
+      'chao', 'parede', 'banco', 'barra', 'paralelas', 'elastico',
+      'argolas', 'barra-baixa', 'poste', 'paralelas-baixas', 'carga',
+    ])
     expect(POSE_CONTACTS).toContain('maos')
 
     const complex = basePose({
@@ -84,7 +88,7 @@ describe('schema da pose (validatePose)', () => {
         trunk: 10,
         spine: 4,
         neck: -6,
-        shoulder: { left: 12, right: 20 },
+        shoulder: { left: -140, right: 20 },
         elbow: { left: 0, right: 15 },
         wrist: { left: 10, right: 10 },
         hip: { left: 90, right: 0 },
@@ -102,6 +106,21 @@ describe('schema da pose (validatePose)', () => {
       ],
     })
     expect(validatePose(complex, 'complexa')).toEqual([])
+
+    const newProps = basePose({
+      view: 'front',
+      contact: ['maos'],
+      props: [
+        { type: 'chao' },
+        { type: 'argolas', y: 0.54 },
+        { type: 'barra-baixa', y: 0.52, width: 0.3 },
+        { type: 'poste', side: 'left', x: 0.22 },
+        { type: 'paralelas-baixas', width: 0.24, height: 0.09 },
+        { type: 'carga', kind: 'anilha', drop: 0.14 },
+      ],
+    })
+    expect(validatePose(newProps, 'novos-aparelhos')).toEqual([])
+    expect(validatePose(basePose({ props: [{ type: 'carga', kind: 'colete' }] }), 'colete')).toEqual([])
   })
 
   test('recusa ângulo fora de faixa (incluindo dobra para o lado errado em joelho e cotovelo)', () => {
@@ -130,7 +149,7 @@ describe('schema da pose (validatePose)', () => {
     expect(validatePose(basePose({ joints: { ...basePose().joints, ombro: 90 } }), 'x').join()).toMatch(/campo desconhecido "ombro"/)
     expect(validatePose(basePose({ joints: { ...basePose().joints, hip: { left: 0, right: 0, mid: 1 } } }), 'x').join()).toMatch(/campo desconhecido "mid"/)
     expect(validatePose(basePose({ alt: 'curto' }), 'x').join()).toMatch(/pose\.alt/)
-    expect(validatePose(basePose({ view: 'front' }), 'x').join()).toMatch(/pose\.view/)
+    expect(validatePose(basePose({ view: 'top' }), 'x').join()).toMatch(/pose\.view/)
     expect(validatePose(basePose({ facing: 'up' }), 'x').join()).toMatch(/pose\.facing/)
     expect(validatePose(basePose({ ground: 0.1 }), 'x').join()).toMatch(/pose\.ground/)
     expect(validatePose(basePose({ contact: [] }), 'x').join()).toMatch(/pose\.contact/)
@@ -142,6 +161,12 @@ describe('schema da pose (validatePose)', () => {
     expect(validatePose(basePose({ props: [{ type: 'elastico', from: 'barra', to: 'quadril', weight: 'extra' }] }), 'x').join()).toMatch(/props\[0\]\.weight/)
     expect(validatePose(basePose({ props: [{ type: 'paralelas', mode: 'argolas' }] }), 'x').join()).toMatch(/props\[0\]\.mode/)
     expect(validatePose(basePose({ props: [{ type: 'barra', support: 'pes' }] }), 'x').join()).toMatch(/props\[0\]\.support/)
+    expect(validatePose(basePose({ props: [{ type: 'argolas', y: 0.95 }] }), 'x').join()).toMatch(/props\[0\]\.y/)
+    expect(validatePose(basePose({ props: [{ type: 'barra-baixa', width: 0.99 }] }), 'x').join()).toMatch(/props\[0\]\.width/)
+    expect(validatePose(basePose({ props: [{ type: 'poste', side: 'up' }] }), 'x').join()).toMatch(/props\[0\]\.side/)
+    expect(validatePose(basePose({ props: [{ type: 'paralelas-baixas', height: 0.4 }] }), 'x').join()).toMatch(/props\[0\]\.height/)
+    expect(validatePose(basePose({ props: [{ type: 'carga', kind: 'mochila' }] }), 'x').join()).toMatch(/props\[0\]\.kind/)
+    expect(validatePose(basePose({ props: [{ type: 'carga', drop: 0.5 }] }), 'x').join()).toMatch(/props\[0\]\.drop/)
   })
 })
 
@@ -240,6 +265,51 @@ describe('renderizador SVG (renderPoseSvg) e contexto', () => {
     const svg = renderPoseSvg(pose, { state: 'disponivel', idSuffix: '-par' })
     expect(svg).not.toMatch(/NaN|undefined/)
     expect(Buffer.byteLength(svg, 'utf8')).toBeLessThan(4096)
+  })
+
+  test('desenha os 5 novos aparelhos (argolas, barra-baixa, poste, paralelas-baixas, carga) e vista frontal abaixo de 4 kB', () => {
+    const samples = [
+      ['argolas', basePose({
+        joints: { trunk: 90, spine: 0, neck: -14, shoulder: 22, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -58 },
+        contact: ['maos'],
+        props: [{ type: 'argolas', y: 0.54 }, { type: 'chao' }],
+      })],
+      ['barra-baixa', basePose({
+        joints: { trunk: -70, spine: 0, neck: 14, shoulder: -28, elbow: 105, wrist: 0, hip: 0, knee: 0, ankle: 10 },
+        contact: ['maos', 'calcanhares'],
+        props: [{ type: 'barra-baixa' }, { type: 'chao' }],
+      })],
+      ['paralelas-baixas', basePose({
+        joints: { trunk: 90, spine: 0, neck: -16, shoulder: 26, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -58 },
+        contact: ['maos'],
+        props: [{ type: 'paralelas-baixas' }, { type: 'chao' }],
+      })],
+      ['carga-anilha', basePose({
+        joints: { trunk: 16, spine: 0, neck: -10, shoulder: -26, elbow: 96, wrist: 0, hip: 12, knee: 28, ankle: -40 },
+        contact: ['maos'],
+        props: [{ type: 'paralelas', y: 0.54 }, { type: 'carga', kind: 'anilha' }, { type: 'chao' }],
+      })],
+      ['carga-colete', basePose({
+        joints: { trunk: 16, spine: 0, neck: -10, shoulder: -26, elbow: 96, wrist: 0, hip: 12, knee: 28, ankle: -40 },
+        contact: ['maos'],
+        props: [{ type: 'paralelas', y: 0.54 }, { type: 'carga', kind: 'colete' }, { type: 'chao' }],
+      })],
+      ['poste-frontal', basePose({
+        alt: 'Bandeira humana de frente com o corpo horizontal saindo do poste vertical.',
+        view: 'front',
+        joints: { trunk: -90, spine: 0, neck: 0, shoulder: 140, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -58 },
+        contact: ['maos'],
+        props: [{ type: 'poste', side: 'left' }, { type: 'chao' }],
+      })],
+    ]
+    for (const [label, pose] of samples) {
+      expect(validatePose(pose, label), label).toEqual([])
+      for (const state of POSE_STATES) {
+        const svg = renderPoseSvg(pose, { state, title: label, idSuffix: `-${label}-${state}` })
+        expect(svg, label).not.toMatch(/NaN|undefined|Infinity/)
+        expect(Buffer.byteLength(svg, 'utf8'), `${label}:${state}`).toBeLessThan(4096)
+      }
+    }
   })
 
   test('ctx.poseSvg funciona para as 38 skills e devolve null para skill sem pose', () => {

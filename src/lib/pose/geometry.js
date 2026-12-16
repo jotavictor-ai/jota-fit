@@ -246,3 +246,97 @@ export function sideLimbPaths(sideData, dir, groundY) {
     ].join(''),
   }
 }
+
+// Tronco atlético visto de frente (usado na bandeira): ombros largos, dorsal firme, cintura e pelve.
+export function torsoPathFront(skeleton) {
+  const { hip, midSpine, shoulder, trunkAngle, upperTrunkAngle, dir } = skeleton
+  const midAngle = (trunkAngle + upperTrunkAngle) / 2
+  const leftLo = vec(trunkAngle + 90, 1, dir)
+  const rightLo = vec(trunkAngle - 90, 1, dir)
+  const leftMid = vec(midAngle + 90, 1, dir)
+  const rightMid = vec(midAngle - 90, 1, dir)
+  const leftHi = vec(upperTrunkAngle + 90, 1, dir)
+  const rightHi = vec(upperTrunkAngle - 90, 1, dir)
+  const downLo = vec(trunkAngle + 180, 1, dir)
+  const upHi = vec(upperTrunkAngle, 1, dir)
+
+  const rib = lerp(midSpine, shoulder, 0.56)
+  const hipL = add(hip, scale(leftLo, 11.4))
+  const hipR = add(hip, scale(rightLo, 11.4))
+  const hipBase = add(hip, scale(downLo, 9.2))
+  const waistL = add(midSpine, scale(leftMid, 9.4))
+  const waistR = add(midSpine, scale(rightMid, 9.4))
+  const ribL = add(rib, scale(leftHi, 12.6))
+  const ribR = add(rib, scale(rightHi, 12.6))
+  const shL = add(shoulder, add(scale(leftHi, 14.2), scale(upHi, 2.2)))
+  const shR = add(shoulder, add(scale(rightHi, 14.2), scale(upHi, 2.2)))
+  const trapL = add(shoulder, add(scale(leftHi, 6.2), scale(upHi, 7.6)))
+  const trapR = add(shoulder, add(scale(rightHi, 6.2), scale(upHi, 7.6)))
+
+  return [
+    `M${pt(hipL)}`,
+    `Q${pt(waistL)} ${pt(ribL)}`,
+    `Q${pt(add(ribL, scale(upHi, 8.2)))} ${pt(shL)}`,
+    `Q${pt(add(shL, scale(upHi, 5.4)))} ${pt(trapL)}`,
+    `L${pt(trapR)}`,
+    `Q${pt(add(shR, scale(upHi, 5.4)))} ${pt(shR)}`,
+    `Q${pt(add(ribR, scale(upHi, 8.2)))} ${pt(ribR)}`,
+    `Q${pt(waistR)} ${pt(hipR)}`,
+    `Q${pt(add(hipBase, scale(rightLo, 7.2)))} ${pt(hipBase)}`,
+    `Q${pt(add(hipBase, scale(leftLo, 7.2)))} ${pt(hipL)}Z`,
+  ].join('')
+}
+
+// Pescoço e cabeça oval atlética vista de frente (bandeira).
+export function headAndNeckPathsFront(skeleton) {
+  const { neckBase, headCenter, headAngle, dir } = skeleton
+  const up = vec(headAngle, 1, dir)
+  const lat = vec(headAngle + 90, 1, dir)
+  const at = (l, u) => add(headCenter, add(scale(lat, l), scale(up, u)))
+
+  const skullBase = at(0, -7.2)
+  const neck = limbPath(neckBase, skullBase, 5.0, 4.3, dir)
+
+  const crown = at(0, 11.2)
+  const templeL = at(8.2, 4.0)
+  const jawL = at(6.8, -5.8)
+  const chin = at(0, -10.4)
+  const jawR = at(-6.8, -5.8)
+  const templeR = at(-8.2, 4.0)
+
+  const head = [
+    `M${pt(crown)}`,
+    `C${pt(at(5.6, 11.2))} ${pt(at(8.6, 8.4))} ${pt(templeL)}`,
+    `C${pt(at(8.4, -0.4))} ${pt(at(7.8, -3.4))} ${pt(jawL)}`,
+    `C${pt(at(5.0, -9.0))} ${pt(at(2.8, -10.4))} ${pt(chin)}`,
+    `C${pt(at(-2.8, -10.4))} ${pt(at(-5.0, -9.0))} ${pt(jawR)}`,
+    `C${pt(at(-7.8, -3.4))} ${pt(at(-8.4, -0.4))} ${pt(templeR)}`,
+    `C${pt(at(-8.6, 8.4))} ${pt(at(-5.6, 11.2))} ${pt(crown)}Z`,
+  ].join('')
+
+  return { neck, head }
+}
+
+// Membros no plano frontal (espessuras calibradas para leitura limpa de duas pernas e dois braços na bandeira).
+export function frontLimbPaths(sideData, dir, groundY) {
+  const { arm, leg } = sideData
+  const legSign = dir * (leg.sideSign ?? 1)
+  const armSign = dir * (arm.sideSign ?? 1)
+  const footTip = add(leg.ankle, vec(leg.footAngle, SEGMENTS.footFore + 1.4, dir))
+  const hSweep = armSign > 0 ? 1 : 0
+  const hand = arm.mode === 'grip'
+    ? `M${r1(arm.wrist.x - 4.7)} ${r1(arm.wrist.y)}a4.7 4.7 0 1 ${hSweep} 9.4 0a4.7 4.7 0 1 ${hSweep} -9.4 0Z`
+    : handPath(arm, dir, groundY)
+  return {
+    leg: [
+      limbPath(leg.hip, leg.knee, 6.8, 4.9, legSign, { ant: 1.0, post: 0.7, tAnt: 0.4, tPost: 0.35 }),
+      limbPath(leg.knee, leg.ankle, 4.8, 3.3, legSign, { ant: 0.9, post: 0.8, tAnt: 0.35, tPost: 0.35 }),
+      limbPath(leg.ankle, footTip, 3.2, 1.5, legSign, { ant: 0.4, post: 0.4, tAnt: 0.4, tPost: 0.4 }),
+    ].join(''),
+    arm: [
+      limbPath(arm.shoulder, arm.elbow, 6.2, 4.5, armSign, { ant: 0.9, post: 0.8, tAnt: 0.4, tPost: 0.35 }),
+      limbPath(arm.elbow, arm.wrist, 4.4, 3.3, armSign, { ant: 0.7, post: 0.6, tAnt: 0.3, tPost: 0.3 }),
+      hand,
+    ].join(''),
+  }
+}
