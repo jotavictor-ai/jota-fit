@@ -10,21 +10,21 @@ const RAD = Math.PI / 180
 
 // Proporções antropométricas atléticas (Drillis & Contini ajustadas para calistenia, soma vertical = 1.000 H).
 export const SEGMENTS = Object.freeze({
-  footHeight: 0.042 * H,
-  footHeel: 0.038 * H,
-  footFore: 0.112 * H,
+  footHeight: 0.046 * H,
+  footHeel: 0.042 * H,
+  footFore: 0.116 * H,
   shin: 0.242 * H,
   thigh: 0.246 * H,
   lowerSpine: 0.14 * H,
   upperSpine: 0.15 * H,
   neck: 0.056 * H,
-  headOffset: 0.059 * H,
-  headRy: 0.065 * H,
-  headRx: 0.054 * H,
+  headOffset: 0.062 * H,
+  headRy: 0.074 * H,
+  headRx: 0.062 * H,
   upperArm: 0.184 * H,
   forearm: 0.158 * H,
-  handLen: 0.095 * H,
-  handPalmDepth: 0.02 * H,
+  handLen: 0.12 * H,
+  handPalmDepth: 0.036 * H,
 })
 
 export function vec(deg, len, dir) {
@@ -76,10 +76,10 @@ function buildSide(side, joints, base, facing, dir, contact, props) {
   const kneeAng = pairOf(joints.knee, facing)[side]
   const ankleAng = pairOf(joints.ankle, facing)[side]
 
-  // Leve paralaxe de profundidade no lado distante (mantém a silhueta limpa em 48 px e dá volume em 480 px).
+  // Leve paralaxe de profundidade no lado distante (mantém a silhueta limpa em 48 px e mostra os dois apoios em 480 px).
   const inverted = Math.abs(joints.trunk) > 155
-  const armOff = isFar ? { x: (inverted ? 2.1 : 2.5) * dir, y: inverted ? -1.8 : -2.2 } : { x: 0, y: 0 }
-  const legOff = isFar ? { x: (inverted ? 1.4 : 2.2) * dir, y: inverted ? -1.0 : -1.9 } : { x: 0, y: 0 }
+  const armOff = isFar ? { x: (inverted ? 5.6 : 3.0) * dir, y: inverted ? -1.6 : -2.2 } : { x: 0, y: 0 }
+  const legOff = isFar ? { x: (inverted ? 2.0 : 2.5) * dir, y: inverted ? -1.0 : -1.9 } : { x: 0, y: 0 }
 
   const shoulder = add(base.shoulder, armOff)
   const upperArmAngle = base.upperTrunkAngle + 180 - shoulderAng
@@ -102,8 +102,8 @@ function buildSide(side, joints, base, facing, dir, contact, props) {
   const footMode = resolveFootMode(contact, props, side, facing)
 
   return {
-    arm: { shoulder, elbow, wrist, handTip, upperArmAngle, forearmAngle, handAngle, mode: handMode },
-    leg: { hip, knee, ankle, heel, toe, thighAngle, shinAngle, footAngle, mode: footMode },
+    arm: { side, shoulder, elbow, wrist, handTip, upperArmAngle, forearmAngle, handAngle, mode: handMode },
+    leg: { side, hip, knee, ankle, heel, toe, thighAngle, shinAngle, footAngle, mode: footMode },
   }
 }
 
@@ -143,13 +143,13 @@ function collectFloorY(skeleton, contact, props) {
 
   if (bench?.support !== 'maos') addHands()
   if (contact.includes('antebracos')) {
-    ys.push(Math.max(near.arm.elbow.y + 3.4, near.arm.wrist.y + 2.4))
+    ys.push(Math.max(near.arm.elbow.y + 4.6, near.arm.wrist.y + 3.4))
   }
   if (contact.includes('cabeca')) {
     ys.push(crown.y)
   }
   if (contact.includes('lombar')) {
-    ys.push(Math.max(hip.y + 7.2, midSpine.y + 5.8))
+    ys.push(Math.max(hip.y + 8.4, midSpine.y + 6.8))
   }
   if (!wall && bench?.support !== 'pes') addFeet()
 
@@ -334,27 +334,30 @@ export function solvePose(pose) {
   const upperTrunkAngle = joints.trunk + joints.spine
   const rawShoulder = add(midSpine, vec(upperTrunkAngle, SEGMENTS.upperSpine, dir))
 
-  // Protração escapular (em prancha/flexão) ou elevação ao longo da coluna (parada/barra), sem deslocar a cabeça para fora do eixo.
+  // Protração escapular (em prancha/flexão) ou elevação ao longo da coluna (parada/barra), mantendo a cabeça entre os braços.
   const scap = joints.scapula ?? 0
   const shSample = typeof joints.shoulder === 'number' ? joints.shoulder : (joints.shoulder.left + joints.shoulder.right) / 2
   const overhead = shSample > 135
+  const inverted = Math.abs(joints.trunk) > 155
   const scapShift = scap !== 0
     ? (overhead
-        ? vec(upperTrunkAngle, (scap / 25) * 3.2, dir)
-        : add(vec(upperTrunkAngle + 90, (scap / 25) * 4.2, dir), vec(upperTrunkAngle, (scap / 25) * 0.8, dir)))
+        ? vec(upperTrunkAngle, (scap / 25) * 4.0, dir)
+        : add(vec(upperTrunkAngle + 90, (scap / 25) * 4.4, dir), vec(upperTrunkAngle, (scap / 25) * 0.8, dir)))
     : { x: 0, y: 0 }
   const shoulder = add(rawShoulder, scapShift)
 
+  const neckAngle = upperTrunkAngle + joints.neck * 0.3
   const headAngle = upperTrunkAngle + joints.neck
-  // A coluna cervical sai ligeiramente à frente da linha posterior das escápulas; com braços acima da cabeça,
-  // mantém o rosto visível na lateral anterior sem fundir a cabeça com o braço.
-  const neckForward = overhead ? vec(upperTrunkAngle + 90, 2.2, dir) : { x: 0, y: 0 }
-  const headAnchor = add(
-    overhead ? add(rawShoulder, vec(upperTrunkAngle, (scap / 25) * 1.0, dir)) : rawShoulder,
-    neckForward,
-  )
-  const neckBase = add(headAnchor, vec(headAngle, SEGMENTS.neck * 0.45, dir))
-  const headCenter = add(headAnchor, vec(headAngle, SEGMENTS.neck + SEGMENTS.headOffset, dir))
+  // A coluna cervical nasce dentro da linha do ombro/clavícula (nunca fora do contorno do peito);
+  // com braços acima da cabeça, o rosto projeta-se ligeiramente à frente do braço olhando para o chão.
+  const gazeShift = inverted && overhead ? Math.max(0, -joints.neck) * 0.16 : 0
+  const neckOrigin = overhead
+    ? add(rawShoulder, vec(upperTrunkAngle, (scap / 25) * 0.8, dir))
+    : rawShoulder
+  const neckBase = add(neckOrigin, add(vec(upperTrunkAngle + 90, overhead ? 1.4 : 0, dir), vec(neckAngle, SEGMENTS.neck * 0.25, dir)))
+  const headShift = overhead ? vec(upperTrunkAngle + 90, (inverted ? 4.4 : 2.2) + gazeShift, dir) : { x: 0, y: 0 }
+  const skullPivot = add(add(neckOrigin, headShift), vec(neckAngle, SEGMENTS.neck, dir))
+  const headCenter = add(skullPivot, vec(headAngle, SEGMENTS.headOffset, dir))
   const crown = add(headCenter, vec(headAngle, SEGMENTS.headRy, dir))
 
   const base = { hip, midSpine, shoulder, upperTrunkAngle }

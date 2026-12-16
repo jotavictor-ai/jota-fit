@@ -69,27 +69,27 @@ export function torsoPath(skeleton) {
   const upperBack = lerp(midSpine, shoulder, 0.52)
   const dome = Math.max(0, scapula) * 0.14
 
-  const hipAnt = add(hip, scale(antLo, 6.4))
-  const hipBase = add(hip, scale(downLo, 7.6))
-  const hipPost = add(hip, scale(postLo, 8.2))
-  const waistAnt = add(midSpine, scale(antMid, 5.7))
-  const waistPost = add(midSpine, scale(postMid, 5.4))
-  const chestAnt = add(chest, scale(antHi, 8.3))
-  const backPost = add(upperBack, scale(postHi, 7.2 + dome))
-  const shAnt = add(shoulder, scale(antHi, 5.6))
-  const shTop = add(shoulder, scale(upHi, 5.8))
-  const shPost = add(shoulder, scale(postHi, 5.6))
+  const hipAnt = add(hip, scale(antLo, 8.7))
+  const hipBase = add(hip, scale(downLo, 9.0))
+  const hipPost = add(hip, scale(postLo, 10.2))
+  const waistAnt = add(midSpine, scale(antMid, 7.6))
+  const waistPost = add(midSpine, scale(postMid, 7.2))
+  const chestAnt = add(chest, scale(antHi, 10.2))
+  const backPost = add(upperBack, scale(postHi, 9.2 + dome))
+  const shAnt = add(shoulder, scale(antHi, 7.8))
+  const shTop = add(shoulder, scale(upHi, 7.5))
+  const shPost = add(shoulder, scale(postHi, 7.6))
 
   return [
     `M${pt(hipAnt)}`,
     `Q${pt(waistAnt)} ${pt(chestAnt)}`,
-    `Q${pt(add(chestAnt, scale(upHi, 7.2)))} ${pt(shAnt)}`,
-    `Q${pt(add(shTop, scale(antHi, 3.2)))} ${pt(shTop)}`,
-    `Q${pt(add(shTop, scale(postHi, 3.4)))} ${pt(shPost)}`,
-    `Q${pt(add(backPost, scale(upHi, 6.8)))} ${pt(backPost)}`,
+    `Q${pt(add(chestAnt, scale(upHi, 9.0)))} ${pt(shAnt)}`,
+    `Q${pt(add(shTop, scale(antHi, 5.0)))} ${pt(shTop)}`,
+    `Q${pt(add(shTop, scale(postHi, 4.8)))} ${pt(shPost)}`,
+    `Q${pt(add(backPost, scale(upHi, 8.2)))} ${pt(backPost)}`,
     `Q${pt(waistPost)} ${pt(hipPost)}`,
-    `Q${pt(add(hipBase, scale(postLo, 5.4)))} ${pt(hipBase)}`,
-    `Q${pt(add(hipBase, scale(antLo, 4.4)))} ${pt(hipAnt)}Z`,
+    `Q${pt(add(hipBase, scale(postLo, 6.8)))} ${pt(hipBase)}`,
+    `Q${pt(add(hipBase, scale(antLo, 6.0)))} ${pt(hipAnt)}Z`,
   ].join('')
 }
 
@@ -100,57 +100,86 @@ export function headAndNeckPaths(skeleton) {
   const fwd = vec(headAngle + 90, 1, dir)
   const at = (f, u) => add(headCenter, add(scale(fwd, f), scale(up, u)))
 
-  const skullBase = at(-0.4, -6.2)
-  const neck = limbPath(neckBase, skullBase, 4.0, 3.4, dir)
+  const skullBase = at(-0.4, -7.0)
+  const neck = limbPath(neckBase, skullBase, 4.9, 4.2, dir)
 
-  const crown = at(-0.4, 9.8)
-  const brow = at(7.6, 4.0)
-  const jaw = at(7.0, -5.6)
-  const throat = at(1.2, -8.8)
-  const occiput = at(-6.6, -5.2)
-  const back = at(-8.0, 3.4)
+  const crown = at(-0.4, 11.2)
+  const brow = at(8.8, 4.6)
+  const jaw = at(8.0, -6.4)
+  const throat = at(1.4, -10.0)
+  const occiput = at(-7.6, -6.0)
+  const back = at(-9.2, 3.8)
 
   const head = [
     `M${pt(crown)}`,
-    `C${pt(at(5.0, 9.6))} ${pt(at(8.4, 7.4))} ${pt(brow)}`,
-    `C${pt(at(8.2, 0.8))} ${pt(at(8.2, -2.6))} ${pt(jaw)}`,
-    `C${pt(at(5.6, -7.8))} ${pt(at(3.4, -8.8))} ${pt(throat)}`,
-    `C${pt(at(-2.2, -8.8))} ${pt(at(-5.2, -7.4))} ${pt(occiput)}`,
-    `C${pt(at(-8.4, -2.4))} ${pt(at(-8.6, 0.8))} ${pt(back)}`,
-    `C${pt(at(-7.2, 7.6))} ${pt(at(-4.4, 9.8))} ${pt(crown)}Z`,
+    `C${pt(at(5.8, 11.0))} ${pt(at(9.6, 8.4))} ${pt(brow)}`,
+    `C${pt(at(9.4, 1.0))} ${pt(at(9.4, -3.0))} ${pt(jaw)}`,
+    `C${pt(at(6.4, -8.8))} ${pt(at(3.8, -10.0))} ${pt(throat)}`,
+    `C${pt(at(-2.6, -10.0))} ${pt(at(-6.0, -8.4))} ${pt(occiput)}`,
+    `C${pt(at(-9.6, -2.8))} ${pt(at(-9.8, 1.0))} ${pt(back)}`,
+    `C${pt(at(-8.2, 8.6))} ${pt(at(-5.0, 11.2))} ${pt(crown)}Z`,
   ].join('')
 
   return { neck, head }
 }
 
-// Mão legível: espalmada no chão/banco, fechada na barra/paralelas ou aberta no ar.
+// Mão legível: espalmada no chão/banco (palma cheia + dedos estendidos), fechada na barra/paralelas ou aberta no ar.
 export function handPath(arm, dir, groundY) {
-  const { wrist, handTip, handAngle, mode } = arm
+  const { wrist, handTip, forearmAngle, handAngle, mode, side } = arm
   if (mode === 'grip') {
     const u = vec(handAngle, 1, dir)
-    const center = add(wrist, scale(u, 1.8))
-    const r = 4.1
+    const center = add(wrist, scale(u, 2.0))
+    const r = 4.6
     return `M${r1(center.x - r)} ${r1(center.y)}a${r} ${r} 0 1 0 ${r1(r * 2)} 0a${r} ${r} 0 1 0 ${r1(-r * 2)} 0Z`
   }
 
   if (mode === 'flat') {
-    // Mão espalmada: base arredondada no apoio e dedos afinando rente à superfície.
     const fDir = handTip.x >= wrist.x ? 1 : -1
-    const palmY = Math.abs(wrist.y + SEGMENTS.handPalmDepth - groundY) < 7 ? groundY : wrist.y + SEGMENTS.handPalmDepth
-    const heelX = wrist.x - fDir * 2.8
-    const tipX = wrist.x + fDir * 13.8
-    const topY = palmY - 3.6
-    const midX = wrist.x + fDir * 4.8
+    const baseY = wrist.y + SEGMENTS.handPalmDepth
+    const nearGround = Math.abs(baseY - groundY) < 8
+    // Mão distante recua levemente na perspectiva do plano do chão, deixando os dois apoios legíveis.
+    const palmY = nearGround ? (side === 'far' ? groundY - 1.1 : groundY) : baseY
+    const flatForearm = Math.abs(Math.sin((forearmAngle * Math.PI) / 180)) > 0.85
+
+    if (flatForearm) {
+      // Antebraço no chão (prancha): palma e dedos alongando rente ao piso a partir do punho horizontal.
+      const heelX = wrist.x - fDir * 2.2
+      const tipX = wrist.x + fDir * 15.2
+      const topY = palmY - 4.0
+      return [
+        `M${r1(heelX)} ${r1(palmY)}`,
+        `Q${r1(wrist.x)} ${r1(topY - 0.6)} ${r1(wrist.x + fDir * 6.5)} ${r1(topY + 0.4)}`,
+        `Q${r1(wrist.x + fDir * 11.4)} ${r1(palmY - 2.6)} ${r1(tipX)} ${r1(palmY - 1.9)}`,
+        `Q${r1(tipX + fDir * 1.4)} ${r1(palmY - 0.8)} ${r1(tipX - fDir * 0.4)} ${r1(palmY)}`,
+        `L${r1(heelX)} ${r1(palmY)}Z`,
+      ].join('')
+    }
+
+    // Mão espalmada sob o punho (parada de mão, flexões, pike, HSPU):
+    // base da palma rente ao punho sem salto de calcanhar, curva dorsal nítida e dedos estendidos à frente.
+    const wristBackX = wrist.x - fDir * 3.5
+    const heelX = wrist.x - fDir * 3.4
+    const wristFrontX = wrist.x + fDir * 3.5
+    const knuckleX = wrist.x + fDir * 8.6
+    const fingerMidX = wrist.x + fDir * 14.2
+    const tipX = wrist.x + fDir * 19.6
+    const wristJoinY = Math.min(wrist.y - 0.6, palmY - 5.4)
+    const archY = palmY - 5.6
+    const fingerY = palmY - 2.6
+    const tipTopY = palmY - 1.5
     return [
-      `M${r1(heelX)} ${r1(palmY)}`,
-      `Q${r1(heelX - fDir * 1.4)} ${r1(topY)} ${r1(wrist.x + fDir * 1.2)} ${r1(topY - 0.5)}`,
-      `Q${r1(midX)} ${r1(topY + 0.3)} ${r1(tipX)} ${r1(palmY - 1.5)}`,
-      `Q${r1(tipX + fDir * 1.1)} ${r1(palmY)} ${r1(tipX - fDir * 0.8)} ${r1(palmY)}`,
-      `L${r1(heelX)} ${r1(palmY)}Z`,
+      `M${r1(wristBackX)} ${r1(wristJoinY)}`,
+      `L${r1(wristFrontX)} ${r1(wristJoinY - 1.4)}`,
+      `C${r1(wristFrontX + fDir * 0.2)} ${r1(archY - 0.3)} ${r1(wristFrontX + fDir * 2.2)} ${r1(archY - 0.2)} ${r1(knuckleX)} ${r1(archY)}`,
+      `C${r1(knuckleX + fDir * 2.2)} ${r1(archY + 0.3)} ${r1(knuckleX + fDir * 3.2)} ${r1(fingerY - 0.4)} ${r1(fingerMidX)} ${r1(fingerY)}`,
+      `L${r1(tipX)} ${r1(tipTopY)}`,
+      `Q${r1(tipX + fDir * 1.4)} ${r1(palmY - 0.6)} ${r1(tipX - fDir * 0.3)} ${r1(palmY)}`,
+      `L${r1(heelX + fDir * 0.9)} ${r1(palmY)}`,
+      `Q${r1(heelX - fDir * 0.2)} ${r1(palmY - 0.6)} ${r1(wristBackX)} ${r1(wristJoinY)}Z`,
     ].join('')
   }
 
-  return limbPath(wrist, handTip, 2.5, 1.4, dir, { ant: 0.4, post: 0.2 })
+  return limbPath(wrist, handTip, 3.0, 1.7, dir, { ant: 0.5, post: 0.25 })
 }
 
 // Pé legível: plano no chão/banco, apoiado na ponta dos dedos, alongado no ar ou apoiado na parede.
@@ -161,9 +190,9 @@ export function footPath(leg, dir, groundY) {
   const up = scale(sole, -1)
 
   if (mode === 'pointed' || mode === 'toe-wall') {
-    // Pé alongado de calistenia/ginástica (ponta firme e limpa).
-    const tip = add(ankle, add(scale(fwd, SEGMENTS.footFore + 1.5), scale(sole, 2.8)))
-    return limbPath(ankle, tip, 2.9, 1.4, dir, { ant: 0.7, post: 0.3, tAnt: 0.35 })
+    // Pé alongado de calistenia/ginástica (linha firme em ponta sem bico quebrado).
+    const tip = add(ankle, add(scale(fwd, SEGMENTS.footFore + 1.8), scale(sole, 2.2)))
+    return limbPath(ankle, tip, 3.6, 1.6, dir, { ant: 0.8, post: 0.35, tAnt: 0.35 })
   }
 
   if (mode === 'toes') {
@@ -171,32 +200,32 @@ export function footPath(leg, dir, groundY) {
     const floorY = Math.abs(toe.y - groundY) < 12 ? groundY : toe.y + 1.2
     const toeSign = dir
     const ballX = toe.x
-    const tipX = ballX + toeSign * 6.2
-    const heelBack = add(ankle, add(scale(fwd, -4.6), scale(sole, 1.0)))
-    const ankleFront = add(ankle, add(scale(fwd, 3.2), scale(up, 1.2)))
-    const archMid = lerp(heelBack, { x: ballX - toeSign * 1.8, y: floorY }, 0.55)
+    const tipX = ballX + toeSign * 6.8
+    const heelBack = add(ankle, add(scale(fwd, -5.2), scale(sole, 1.0)))
+    const ankleFront = add(ankle, add(scale(fwd, 3.6), scale(up, 1.4)))
+    const archMid = lerp(heelBack, { x: ballX - toeSign * 2.0, y: floorY }, 0.55)
     return [
       `M${pt(heelBack)}`,
-      `Q${pt(add(ankle, scale(up, 3.0)))} ${pt(ankleFront)}`,
-      `L${r1(ballX + toeSign * 2.0)} ${r1(floorY - 3.6)}`,
-      `Q${r1(tipX + toeSign * 1.6)} ${r1(floorY - 2.6)} ${r1(tipX)} ${r1(floorY)}`,
-      `L${r1(ballX - toeSign * 2.4)} ${r1(floorY)}`,
+      `Q${pt(add(ankle, scale(up, 3.4)))} ${pt(ankleFront)}`,
+      `L${r1(ballX + toeSign * 2.2)} ${r1(floorY - 4.0)}`,
+      `Q${r1(tipX + toeSign * 1.7)} ${r1(floorY - 2.9)} ${r1(tipX)} ${r1(floorY)}`,
+      `L${r1(ballX - toeSign * 2.6)} ${r1(floorY)}`,
       `Q${pt(archMid)} ${pt(heelBack)}Z`,
     ].join('')
   }
 
   // Pé plano (chão, banco ou calcanhar na parede).
-  const instep = add(ankle, add(scale(fwd, 5.2), scale(up, 0.8)))
-  const heelTop = add(ankle, scale(fwd, -4.8))
-  const toeTop = add(toe, scale(up, 2.8))
-  const heelCorner = add(heel, scale(up, 1.4))
+  const instep = add(ankle, add(scale(fwd, 5.6), scale(up, 1.1)))
+  const heelTop = add(ankle, scale(fwd, -5.2))
+  const toeTop = add(toe, scale(up, 3.2))
+  const heelCorner = add(heel, scale(up, 1.6))
   return [
     `M${pt(heelCorner)}`,
-    `Q${pt(heelTop)} ${pt(add(ankle, scale(up, 2.4)))}`,
+    `Q${pt(heelTop)} ${pt(add(ankle, scale(up, 3.0)))}`,
     `Q${pt(instep)} ${pt(toeTop)}`,
-    `Q${pt(add(toe, scale(fwd, 1.8)))} ${pt(toe)}`,
+    `Q${pt(add(toe, scale(fwd, 2.0)))} ${pt(toe)}`,
     `L${pt(heel)}`,
-    `Q${pt(add(heel, scale(fwd, -1.8)))} ${pt(heelCorner)}Z`,
+    `Q${pt(add(heel, scale(fwd, -2.0)))} ${pt(heelCorner)}Z`,
   ].join('')
 }
 
@@ -205,13 +234,13 @@ export function sideLimbPaths(sideData, dir, groundY) {
   const { arm, leg } = sideData
   return {
     leg: [
-      limbPath(leg.hip, leg.knee, 7.8, 4.8, dir, { ant: 1.5, post: 1.4, tAnt: 0.42, tPost: 0.3 }),
-      limbPath(leg.knee, leg.ankle, 4.7, 2.8, dir, { ant: 0.2, post: 2.4, tAnt: 0.45, tPost: 0.32 }),
+      limbPath(leg.hip, leg.knee, 9.5, 6.0, dir, { ant: 1.8, post: 1.6, tAnt: 0.42, tPost: 0.3 }),
+      limbPath(leg.knee, leg.ankle, 5.9, 3.8, dir, { ant: 0.3, post: 2.9, tAnt: 0.45, tPost: 0.32 }),
       footPath(leg, dir, groundY),
     ].join(''),
     arm: [
-      limbPath(arm.shoulder, arm.elbow, 5.8, 3.8, dir, { ant: 1.0, post: 1.1, tAnt: 0.42, tPost: 0.36 }),
-      limbPath(arm.elbow, arm.wrist, 3.7, 2.5, dir, { ant: 0.8, post: 0.6, tAnt: 0.28, tPost: 0.26 }),
+      limbPath(arm.shoulder, arm.elbow, 7.3, 4.9, dir, { ant: 1.3, post: 1.4, tAnt: 0.42, tPost: 0.36 }),
+      limbPath(arm.elbow, arm.wrist, 4.8, 3.6, dir, { ant: 1.0, post: 0.8, tAnt: 0.28, tPost: 0.26 }),
       handPath(arm, dir, groundY),
     ].join(''),
   }

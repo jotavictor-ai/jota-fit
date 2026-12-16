@@ -105,14 +105,14 @@ skills:
       joints:
         trunk: 162
         spine: 3
-        neck: 12
-        scapula: 10
+        neck: -16
+        scapula: 14
         shoulder: 164
         elbow: 0
         wrist: 88
         hip: { right: -8, left: 66 }
         knee: { right: 4, left: 26 }
-        ankle: { right: -52, left: -30 }
+        ankle: { right: -60, left: -34 }
       contact: [maos]
       props: [{ type: chao }]
 
@@ -145,7 +145,7 @@ skills:
       alt: Parada na parede de costas vista de lado, com as mãos a um palmo da parede, braços esticados e calcanhares apoiados nela.
       view: side
       facing: right
-      joints: { trunk: 174, spine: -3, neck: 14, scapula: 12, shoulder: 174, elbow: 0, wrist: 90, hip: -2, knee: 0, ankle: 8 }
+      joints: { trunk: 174, spine: -3, neck: -16, scapula: 16, shoulder: 174, elbow: 0, wrist: 90, hip: -2, knee: 0, ankle: 8 }
       contact: [maos, calcanhares]
       props: [{ type: chao }, { type: parede, side: right }]
 
@@ -181,7 +181,7 @@ skills:
       alt: Parada na parede de barriga vista de lado, com a barriga voltada para a parede, mãos a um palmo dela, braços esticados e pontas dos pés na parede.
       view: side
       facing: left
-      joints: { trunk: 178, spine: 1, neck: 10, scapula: 14, shoulder: 179, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -50 }
+      joints: { trunk: 174, spine: 0, neck: -16, scapula: 16, shoulder: 174, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -58 }
       contact: [maos, pontas-pes]
       props: [{ type: chao }, { type: parede, side: right }]
 
@@ -431,10 +431,10 @@ skills:
       primary: [front-deltoids, forearm]
       secondary: [triceps, trapezius, abs]
     pose:
-      alt: Parada de mão livre vista de lado, corpo reto e alongado na vertical sobre as mãos abertas no chão, braços esticados e pés em ponta.
+      alt: Parada de mão livre vista de lado, mãos espalmadas no chão, braços esticados ao lado da cabeça olhando para o chão, ombros empurrando para cima, corpo reto, pernas juntas e pés em ponta.
       view: side
       facing: right
-      joints: { trunk: 180, spine: 0, neck: 14, scapula: 12, shoulder: 180, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -54 }
+      joints: { trunk: 180, spine: 0, neck: -18, scapula: 18, shoulder: 180, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -64 }
       contact: [maos]
       props: [{ type: chao }]
 
