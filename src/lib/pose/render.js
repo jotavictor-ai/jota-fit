@@ -29,7 +29,7 @@ function stateTheme(state, gradId) {
       groundAccent: null,
       propStroke: 'hsl(240 5% 30%)',
       propFill: 'hsl(240 5% 16%)',
-      bandStroke: 'hsl(240 5% 38%)',
+      bandStroke: 'hsl(41 26% 52%)',
       defs: '',
     }
   }

@@ -368,7 +368,7 @@ skills:
       alt: Descida controlada de HSPU na parede vista de lado, costas para a parede com calcanhares apoiados, cotovelos dobrando no meio da descida e cabeça avançando à frente das mãos.
       view: side
       facing: right
-      joints: { trunk: 172, spine: -2, neck: -20, scapula: 6, shoulder: 108, elbow: 68, wrist: 84, hip: -2, knee: 0, ankle: 8 }
+      joints: { trunk: 172, spine: -2, neck: -20, scapula: 8, shoulder: 124, elbow: 52, wrist: 86, hip: -2, knee: 0, ankle: 8 }
       contact: [maos, calcanhares]
       props: [{ type: chao }, { type: parede, side: right }]
 
@@ -507,7 +507,7 @@ skills:
         shoulder: 50
         elbow: 126
         wrist: 90
-        hip: { right: 12, left: -28 }
+        hip: { right: 6, left: -30 }
         knee: { right: 4, left: 4 }
         ankle: { right: -56, left: -56 }
       contact: [maos]
@@ -553,7 +553,7 @@ skills:
         shoulder: 50
         elbow: 126
         wrist: 90
-        hip: { right: 12, left: -28 }
+        hip: { right: 6, left: -30 }
         knee: { right: 4, left: 4 }
         ankle: { right: -56, left: -56 }
       contact: [maos]
@@ -599,7 +599,7 @@ skills:
         shoulder: 50
         elbow: 126
         wrist: 90
-        hip: { right: 12, left: -28 }
+        hip: { right: 6, left: -30 }
         knee: { right: 4, left: 4 }
         ankle: { right: -56, left: -56 }
       contact: [maos]
@@ -645,7 +645,7 @@ skills:
         shoulder: 50
         elbow: 126
         wrist: 90
-        hip: { right: 12, left: -28 }
+        hip: { right: 6, left: -30 }
         knee: { right: 4, left: 4 }
         ankle: { right: -56, left: -56 }
       contact: [maos]
