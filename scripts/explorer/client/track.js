@@ -153,9 +153,24 @@ function initLazyLoops() {
     }
   }
 
+  // Sem barra de controles (o loop é demonstração): um toque, Enter ou Espaço pausa e retoma.
+  const toggle = (video) => {
+    attachSource(video)
+    if (video.paused) {
+      const playPromise = video.play()
+      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {})
+    } else {
+      video.pause()
+    }
+  }
   for (const video of videos) {
-    video.addEventListener('pointerdown', () => attachSource(video), { once: true })
     video.addEventListener('focus', () => attachSource(video), { once: true })
+    video.addEventListener('click', () => toggle(video))
+    video.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      toggle(video)
+    })
   }
 
   if (typeof IntersectionObserver !== 'function') return

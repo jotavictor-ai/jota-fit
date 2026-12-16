@@ -92,7 +92,7 @@ export function render(ctx) {
   <h2 id="loop-titulo" class="jf-h2">Demonstração em vídeo</h2>
   <figure class="jf-card jf-gen-loop-figure">
     <div class="jf-gen-loop-frame">
-      <video class="jf-gen-loop-video" data-loop-src="${escapeHtml(loopSrc)}"${posterSrc ? ` poster="${escapeHtml(posterSrc)}"` : ''} muted playsinline loop preload="none" controls width="720" height="540" aria-label="${escapeHtml(videoDesc)}"></video>
+      <video class="jf-gen-loop-video" data-loop-src="${escapeHtml(loopSrc)}"${posterSrc ? ` poster="${escapeHtml(posterSrc)}"` : ''} muted playsinline loop preload="none" tabindex="0" width="720" height="540" aria-label="${escapeHtml(videoDesc)}"></video>
     </div>
     <figcaption class="jf-gen-loop-caption">${escapeHtml(videoDesc)}<noscript> <a class="jf-gen-inline-link" href="${escapeHtml(loopSrc)}">Abrir vídeo</a>.</noscript></figcaption>
   </figure>

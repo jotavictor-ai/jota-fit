@@ -85,7 +85,9 @@ describe('gerador Explorer: SEO, sitemap, JSON-LD e interruptor indexable', () =
           expect(html).toContain('João Victor')
           expect(html).toContain('react-body-highlighter')
           expect(html).toContain('MIT')
-          expect(html).toContain('localStorage')
+          // Linguagem de gente na página sobre (sem jargão técnico): diz o que fica no aparelho e quando vai para a conta.
+          expect(html).toContain('o navegador guarda só duas coisas')
+          expect(html).not.toContain('localStorage')
           expect(html).not.toMatch(/\bCREF\b/i)
           expect(html).not.toMatch(/\brevisor\b/i)
           expect(html).not.toMatch(/<img\b/i)

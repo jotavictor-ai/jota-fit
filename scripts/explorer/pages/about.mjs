@@ -23,19 +23,19 @@ export function render(ctx) {
 
   <section class="jf-gen-about-block" aria-labelledby="sobre-educativo">
     <h2 id="sobre-educativo" class="jf-h2">Conteúdo educativo</h2>
-    <p>Todo o material publicado em <code>/calistenia/</code> é conteúdo educativo, igual para todos. As páginas mostram critérios gerais de progressão, dicas de execução e erros comuns para consulta aberta.</p>
+    <p>Tudo neste mapa é conteúdo educativo, igual para todos. As páginas mostram critérios gerais de progressão, dicas de execução e erros comuns para consulta aberta.</p>
     <p>Este mapa não avalia a sua execução, não monta treino individual e não substitui acompanhamento profissional.</p>
   </section>
 
   <section class="jf-gen-about-block" aria-labelledby="sobre-dados">
     <h2 id="sobre-dados" class="jf-h2">O que esta página guarda</h2>
-    <p>No seu próprio aparelho, o navegador salva no armazenamento local (<code>localStorage</code>) apenas a origem da sua primeira visita e o resultado do teste de 1 minuto. Nada disso sai do aparelho antes do cadastro: esses dados só vão para a sua conta se você escolher criar uma no Jota Fit.</p>
+    <p>No seu próprio aparelho, o navegador guarda só duas coisas: de onde você chegou na primeira visita e o resultado do teste de 1 minuto. Nada disso sai do aparelho antes do cadastro: esses dados só vão para a sua conta se você escolher criar uma no Jota Fit.</p>
     <p>Para saber quais guias ajudam mais, registramos uma contagem anônima de visitas, cliques nos botões e conclusões do teste, sem cookie de rastreamento e sem nenhum dado pessoal.</p>
   </section>
 
   <section class="jf-gen-about-block" aria-labelledby="sobre-licencas">
     <h2 id="sobre-licencas" class="jf-h2">Créditos e licenças</h2>
-    <p>O mapa muscular exibido nas páginas públicas usa a biblioteca <code>react-body-highlighter</code>, distribuída sob licença MIT.</p>
+    <p>O mapa muscular exibido nas páginas públicas usa a biblioteca react-body-highlighter, distribuída sob licença MIT.</p>
   </section>
 
   <div class="jf-gen-about-cta">
