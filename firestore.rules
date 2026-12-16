@@ -1330,10 +1330,17 @@ service cloud.firestore {
           && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
       }
 
+      // Só a contagem do dia (data de Fortaleza, folga de um dia): ninguém abre documento em data qualquer.
+      function isTodayStat(value) {
+        let day = timestamp.date(int(value[0:4]), int(value[5:7]), int(value[8:10]));
+        return day > request.time - duration.value(2, 'd') && day < request.time + duration.value(1, 'd');
+      }
+
       function isValidExplorerStat(data) {
         return data.keys().hasAll(['date', 'event', 'page', 'channel', 'count'])
           && data.keys().hasOnly(['date', 'event', 'page', 'channel', 'count'])
           && isExplorerStatDate(data.date)
+          && isTodayStat(data.date)
           && data.event in ['visita', 'clique', 'teste']
           && isExplorerPageKey(data.page)
           && isExplorerChannel(data.channel)

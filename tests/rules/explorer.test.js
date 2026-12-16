@@ -39,9 +39,12 @@ function validEntry(overrides = {}) {
   }
 }
 
+// Data do dia no fuso de Fortaleza: a regra só aceita contagem de hoje (folga de um dia).
+const TODAY = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10)
+
 function statDoc(overrides = {}) {
   const data = {
-    date: '2026-12-16',
+    date: TODAY,
     event: 'visita',
     page: 'teste',
     channel: 'qr',
@@ -165,11 +168,11 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
     test('aceita o POST REST documents:commit exato do contrato 6 do FROZEN e bloqueia abuso', async () => {
       const host = process.env.FIRESTORE_EMULATOR_HOST
       expect(host).toBeTruthy()
-      const docId = '2026-12-16_teste_teste_qr'
+      const docId = `${TODAY}_teste_teste_qr`
       const commitUrl = `http://${host}/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`
 
       const makeBody = (delta, fields = {
-        date: { stringValue: '2026-12-16' },
+        date: { stringValue: TODAY },
         event: { stringValue: 'teste' },
         page: { stringValue: 'teste' },
         channel: { stringValue: 'qr' },
@@ -217,7 +220,7 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(makeBody(1, {
-          date: { stringValue: '2026-12-16' },
+          date: { stringValue: TODAY },
           event: { stringValue: 'teste' },
           page: { stringValue: 'teste' },
           channel: { stringValue: 'instagram' },
@@ -262,6 +265,9 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
         statDoc({ channel: 'tiktok' }),
         statDoc({ date: '2026-13-01' }),
         statDoc({ date: 'hoje' }),
+        // Só a data de hoje (folga de um dia): data antiga ou futura não abre documento novo.
+        statDoc({ date: '2020-01-01' }),
+        statDoc({ date: '2099-12-31' }),
         statDoc({ page: 'Page_Maiuscula' }),
         statDoc({ page: 'a'.repeat(61) }),
       ]) {
