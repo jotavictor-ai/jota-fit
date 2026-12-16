@@ -109,6 +109,21 @@ skills:
     muscles:
       primary: [quadriceps, adductor]
       secondary: [gluteal, hamstring, calves]
+    pose:
+      alt: Agachamento lateral no fundo visto de lado, uma perna dobrada com o calcanhar firme no chão, a outra perna esticada com o calcanhar apoiado no solo e mãos equilibrando à frente.
+      view: side
+      joints:
+        trunk: 32
+        spine: -4
+        neck: -16
+        shoulder: 66
+        elbow: 64
+        wrist: 0
+        hip: { right: 130, left: 101 }
+        knee: { right: 136, left: 0 }
+        ankle: { right: 38, left: 26 }
+      contact: [pe-dir, calcanhares]
+      props: [{ type: chao }]
 
   - id: agachamento-bulgaro
     name: Bulgarian split squat
@@ -133,6 +148,21 @@ skills:
     muscles:
       primary: [quadriceps, gluteal]
       secondary: [hamstring, adductor]
+    pose:
+      alt: Agachamento búlgaro no fundo visto de lado, tronco reto, pé da frente inteiro no chão, joelho de trás quase no solo e pé de trás apoiado num banco.
+      view: side
+      joints:
+        trunk: 10
+        spine: -2
+        neck: -8
+        shoulder: { right: -8, left: 18 }
+        elbow: { right: 58, left: 54 }
+        wrist: 0
+        hip: { right: 98, left: -18 }
+        knee: { right: 92, left: 98 }
+        ankle: { right: 4, left: -48 }
+      contact: [pe-dir]
+      props: [{ type: chao }, { type: banco, x: 0.25, width: 0.23, height: 0.17 }]
 
   - id: pistol-assistido
     name: Pistol com apoio
@@ -156,6 +186,21 @@ skills:
     muscles:
       primary: [quadriceps, gluteal]
       secondary: [abs, adductor, calves]
+    pose:
+      alt: Pistol com apoio no fundo visto de lado, agachado numa perna com o calcanhar no chão, a outra perna esticada à frente no ar e mãos segurando num apoio vertical à frente.
+      view: side
+      joints:
+        trunk: 24
+        spine: 2
+        neck: -14
+        shoulder: 102
+        elbow: 14
+        wrist: 0
+        hip: { right: 126, left: 114 }
+        knee: { right: 138, left: 0 }
+        ankle: { right: 36, left: -48 }
+      contact: [pe-dir]
+      props: [{ type: chao }, { type: paralelas, mode: rack, x: 0.70 }]
 
   - id: pistol
     equipment: [chao]
@@ -220,6 +265,21 @@ skills:
     muscles:
       primary: [quadriceps]
       secondary: [gluteal, adductor, abs]
+    pose:
+      alt: Agachamento camarão no fundo visto de lado, equilibrado sobre um pé com o outro joelho dobrado próximo ao chão, pé de trás livre no ar e braços esticados à frente.
+      view: side
+      joints:
+        trunk: 40
+        spine: 4
+        neck: -22
+        shoulder: 112
+        elbow: 0
+        wrist: 0
+        hip: { right: 136, left: -8 }
+        knee: { right: 132, left: 146 }
+        ankle: { right: 36, left: -50 }
+      contact: [pe-dir]
+      props: [{ type: chao }]
 
   - id: shrimp-avancado
     name: Camarão segurando o pé
@@ -242,3 +302,18 @@ skills:
     muscles:
       primary: [quadriceps]
       secondary: [gluteal, adductor, abs]
+    pose:
+      alt: Agachamento camarão avançado no fundo visto de lado, equilibrado sobre um pé enquanto o joelho de trás toca de leve o chão e a mão segura o pé atrás do corpo.
+      view: side
+      joints:
+        trunk: 38
+        spine: 4
+        neck: -20
+        shoulder: { right: -44, left: 108 }
+        elbow: { right: 12, left: 0 }
+        wrist: 0
+        hip: { right: -12, left: 136 }
+        knee: { right: 148, left: 132 }
+        ankle: { right: -44, left: 36 }
+      contact: [pe-esq]
+      props: [{ type: chao }]

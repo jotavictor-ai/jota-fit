@@ -30,6 +30,21 @@ skills:
     muscles:
       primary: [quadriceps]
       secondary: [gluteal, abs]
+    pose:
+      alt: Nórdica inversa até a metade vista de lado, ajoelhado com o quadril esticado inclinando o tronco para trás em linha reta e braços à frente.
+      view: side
+      joints:
+        trunk: -26
+        spine: 0
+        neck: 14
+        shoulder: 64
+        elbow: 8
+        wrist: 0
+        hip: 0
+        knee: 112
+        ankle: -65
+      contact: [pes]
+      props: [{ type: chao }]
 
   - id: nordica-inversa-negativa
     name: Descida da nórdica inversa
@@ -52,6 +67,21 @@ skills:
     muscles:
       primary: [quadriceps]
       secondary: [gluteal, abs]
+    pose:
+      alt: Descida da nórdica inversa vista de lado, ajoelhado com o quadril esticado descendo para trás e mãos alcançando o apoio baixo atrás dos calcanhares para retornar.
+      view: side
+      joints:
+        trunk: -46
+        spine: 0
+        neck: 18
+        shoulder: -90
+        elbow: 8
+        wrist: 0
+        hip: 0
+        knee: 132
+        ankle: -65
+      contact: [pes]
+      props: [{ type: chao }, { type: banco, x: 0.27, width: 0.18, height: 0.095 }]
 
   - id: nordica-inversa
     name: Reverse Nordic curl
@@ -75,6 +105,21 @@ skills:
     muscles:
       primary: [quadriceps]
       secondary: [gluteal, abs]
+    pose:
+      alt: Nórdica inversa completa vista de lado, ajoelhado com o quadril estendido inclinando o tronco fundo para trás até os ombros perto dos calcanhares, sem apoiar as mãos.
+      view: side
+      joints:
+        trunk: -71
+        spine: -2
+        neck: 24
+        shoulder: 30
+        elbow: 136
+        wrist: 0
+        hip: -2
+        knee: 155
+        ankle: -65
+      contact: [pes]
+      props: [{ type: chao }]
 
   - id: sissy-squat
     name: Sissy squat
@@ -97,3 +142,18 @@ skills:
     muscles:
       primary: [quadriceps]
       secondary: [gluteal, abs]
+    pose:
+      alt: Sissy squat visto de lado, apoiado nas pontas dos pés com calcanhares altos, joelhos avançados à frente, quadril esticado e tronco inclinado para trás tocando de leve o apoio.
+      view: side
+      joints:
+        trunk: -52
+        spine: 0
+        neck: 24
+        shoulder: { right: 8, left: 50 }
+        elbow: { right: 72, left: 10 }
+        wrist: 0
+        hip: -2
+        knee: 120
+        ankle: 8
+      contact: [pontas-pes]
+      props: [{ type: chao }, { type: paralelas, mode: rack, x: 0.68 }]
