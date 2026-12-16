@@ -119,7 +119,12 @@ function renderPropsBack(props, shadows, theme, state) {
       const x1 = r1(prop.x1)
       const x2 = r1(prop.x2)
       parts.push(`<path class="jf-pose-line" d="M${x1} ${y}H${x2}" stroke="${theme.propStroke}" stroke-width="4" stroke-linecap="round"/>`)
-      parts.push(`<path d="M${r1(prop.x1 + 10)} ${r1(Math.max(8, prop.y - 16))}V${y}M${r1(prop.x2 - 10)} ${r1(Math.max(8, prop.y - 16))}V${y}" stroke="${theme.propStroke}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>`)
+      if (prop.y >= 100 && prop.groundY) {
+        // Barra em altura média/alta com o atleta por cima (ex.: muscle-up): postes descendo até o chão.
+        parts.push(`<path d="M${r1(prop.x1 + 10)} ${y}V${r1(prop.groundY)}M${r1(prop.x2 - 10)} ${y}V${r1(prop.groundY)}" stroke="${theme.propStroke}" stroke-width="2.2" stroke-linecap="round" opacity="0.48"/>`)
+      } else {
+        parts.push(`<path d="M${r1(prop.x1 + 10)} ${r1(Math.max(8, prop.y - 16))}V${y}M${r1(prop.x2 - 10)} ${r1(Math.max(8, prop.y - 16))}V${y}" stroke="${theme.propStroke}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>`)
+      }
     } else if (prop.type === 'paralelas') {
       const y = r1(prop.y)
       const x1 = r1(prop.x1)

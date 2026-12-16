@@ -252,7 +252,7 @@ function resolveProps(props, skeleton, groundY, contact) {
       const y = (prop.y ?? 0.14) * VIEWBOX
       const width = (prop.width ?? 0.72) * VIEWBOX
       const x1 = (VIEWBOX - width) / 2
-      resolved.push({ type: 'barra', y, x1, x2: x1 + width, gripX: skeleton.near.arm.wrist.x })
+      resolved.push({ type: 'barra', y, x1, x2: x1 + width, groundY, gripX: skeleton.near.arm.wrist.x })
     } else if (prop.type === 'paralelas') {
       const y = (prop.y ?? 0.56) * VIEWBOX
       const width = (prop.width ?? 0.62) * VIEWBOX

@@ -130,7 +130,8 @@ export function handPath(arm, dir, groundY) {
     const u = vec(handAngle, 1, dir)
     const center = add(wrist, scale(u, 2.0))
     const r = 4.6
-    return `M${r1(center.x - r)} ${r1(center.y)}a${r} ${r} 0 1 0 ${r1(r * 2)} 0a${r} ${r} 0 1 0 ${r1(-r * 2)} 0Z`
+    const sweep = dir > 0 ? 1 : 0
+    return `M${r1(center.x - r)} ${r1(center.y)}a${r} ${r} 0 1 ${sweep} ${r1(r * 2)} 0a${r} ${r} 0 1 ${sweep} ${r1(-r * 2)} 0Z`
   }
 
   if (mode === 'flat') {
