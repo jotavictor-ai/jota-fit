@@ -70,6 +70,21 @@ skills:
     muscles:
       primary: [obliques]
       secondary: [abs, gluteal, abductors]
+    pose:
+      alt: Prancha lateral vista de lado, apoiada num antebraço sob o ombro com o corpo reto e elevado em diagonal, pés empilhados no chão e o outro braço esticado para cima.
+      view: side
+      joints:
+        trunk: -78
+        spine: 0
+        neck: 10
+        shoulder: { right: -78, left: 32 }
+        elbow: { right: 90, left: 0 }
+        wrist: 0
+        hip: 0
+        knee: 0
+        ankle: 0
+      contact: [antebracos, calcanhares]
+      props: [{ type: chao }]
 
   - id: hollow-body
     equipment: [chao]
@@ -125,6 +140,22 @@ skills:
     muscles:
       primary: [abs]
       secondary: [obliques, forearm]
+    pose:
+      alt: Elevação de joelhos na barra vista de lado, pendurado com braços esticados, ombros encaixados e joelhos dobrados elevados na altura do quadril.
+      view: side
+      joints:
+        trunk: -4
+        spine: 10
+        neck: 8
+        scapula: 8
+        shoulder: 174
+        elbow: 0
+        wrist: 0
+        hip: 108
+        knee: 106
+        ankle: -45
+      contact: [maos]
+      props: [{ type: barra, y: 0.12 }, { type: chao }]
 
   - id: tuck-l-sit
     name: Tuck L-sit
@@ -149,6 +180,22 @@ skills:
     muscles:
       primary: [abs, triceps]
       secondary: [front-deltoids, quadriceps]
+    pose:
+      alt: L-sit grupado visto de lado, mãos firmes na paralela com braços esticados empurrando o corpo, quadril suspenso e joelhos recolhidos junto ao peito com os pés fora do chão.
+      view: side
+      joints:
+        trunk: 10
+        spine: 8
+        neck: -8
+        scapula: -8
+        shoulder: 18
+        elbow: 0
+        wrist: 10
+        hip: 126
+        knee: 128
+        ankle: -48
+      contact: [maos]
+      props: [{ type: paralelas, y: 0.66, width: 0.56 }, { type: chao }]
 
   - id: l-sit
     media: { loop: media/skills/l-sit.mp4, poster: media/skills/l-sit.jpg }
@@ -176,6 +223,22 @@ skills:
     muscles:
       primary: [abs, quadriceps]
       secondary: [triceps, front-deltoids]
+    pose:
+      alt: Esquadro no chão visto de lado, mãos espalmadas com braços travados, quadril fora do solo e pernas juntas, esticadas e paralelas ao chão.
+      view: side
+      joints:
+        trunk: 4
+        spine: 6
+        neck: -6
+        scapula: -10
+        shoulder: 10
+        elbow: 0
+        wrist: 90
+        hip: 96
+        knee: 0
+        ankle: -55
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: elevacao-pernas
     name: Hanging leg raise
@@ -199,6 +262,22 @@ skills:
     muscles:
       primary: [abs]
       secondary: [obliques, quadriceps, forearm]
+    pose:
+      alt: Elevação de pernas na barra vista de lado, pendurado com braços esticados, tronco firme e pernas juntas e esticadas paralelas ao chão.
+      view: side
+      joints:
+        trunk: -4
+        spine: 4
+        neck: 4
+        scapula: 8
+        shoulder: 176
+        elbow: 0
+        wrist: 0
+        hip: 86
+        knee: 0
+        ankle: -52
+      contact: [maos]
+      props: [{ type: barra, y: 0.12 }, { type: chao }]
 
   - id: toes-to-bar
     name: Toes to bar
@@ -224,6 +303,22 @@ skills:
     muscles:
       primary: [abs]
       secondary: [obliques, upper-back, forearm]
+    pose:
+      alt: Pés na barra visto de lado, pendurado com braços esticados, quadril rolado para trás e pernas esticadas subindo até a ponta dos pés tocar a barra.
+      view: side
+      joints:
+        trunk: -44
+        spine: 16
+        neck: 16
+        scapula: 10
+        shoulder: 138
+        elbow: 0
+        wrist: 0
+        hip: 138
+        knee: 0
+        ankle: -58
+      contact: [maos]
+      props: [{ type: barra, y: 0.14 }, { type: chao }]
 
   - id: straddle-l
     name: Straddle L-sit
@@ -248,6 +343,22 @@ skills:
     muscles:
       primary: [abs, quadriceps]
       secondary: [adductor, triceps, front-deltoids]
+    pose:
+      alt: L-sit aberto visto de lado, mãos no chão entre as pernas com tronco inclinado à frente, quadril suspenso e pernas esticadas e abertas fora do solo.
+      view: side
+      joints:
+        trunk: 26
+        spine: 10
+        neck: -18
+        scapula: -4
+        shoulder: 28
+        elbow: 0
+        wrist: 90
+        hip: { right: 136, left: 117 }
+        knee: 0
+        ankle: -55
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: dragon-flag
     name: Dragon flag
@@ -271,6 +382,21 @@ skills:
     muscles:
       primary: [abs]
       secondary: [obliques, lower-back, upper-back]
+    pose:
+      alt: Dragon flag visto de lado, só os ombros apoiados no banco, mãos firmes atrás da cabeça e corpo esticado em diagonal no ar sem dobrar o quadril.
+      view: side
+      joints:
+        trunk: -128
+        spine: 8
+        neck: 28
+        shoulder: 150
+        elbow: 6
+        wrist: 20
+        hip: 0
+        knee: 0
+        ankle: -58
+      contact: [maos]
+      props: [{ type: chao }, { type: banco, support: maos, width: 0.52, height: 0.22 }]
 
   - id: v-sit
     name: V-sit
@@ -293,6 +419,22 @@ skills:
     muscles:
       primary: [abs, quadriceps]
       secondary: [triceps, front-deltoids, adductor]
+    pose:
+      alt: V-sit no chão visto de lado, mãos espalmadas com braços esticados, ombros recuados atrás das mãos e pernas juntas e esticadas apontando alto acima dos ombros.
+      view: side
+      joints:
+        trunk: -28
+        spine: 12
+        neck: 16
+        scapula: -8
+        shoulder: -16
+        elbow: 0
+        wrist: 90
+        hip: 140
+        knee: 0
+        ankle: -58
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: manna
     name: Manna
@@ -316,3 +458,19 @@ skills:
     muscles:
       primary: [abs, triceps]
       secondary: [back-deltoids, quadriceps, upper-back]
+    pose:
+      alt: Manna vista de lado, mãos no chão atrás do corpo com dedos para trás, braços esticados, quadril elevado bem alto e pernas esticadas dobradas acima do tronco.
+      view: side
+      joints:
+        trunk: -92
+        spine: 14
+        neck: 22
+        scapula: -10
+        shoulder: -82
+        elbow: 0
+        wrist: -86
+        hip: 156
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: chao }]
