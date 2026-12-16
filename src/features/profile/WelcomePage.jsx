@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleAlert, UserRound } from 'lucide-react'
 import { CtaBar } from '@/components/CtaBar'
@@ -18,8 +18,10 @@ export function WelcomePage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
-  // Quem chegou por um convite volta para ele depois de dizer o nome.
-  const next = safeNext(location.state?.from) ?? '/'
+  const [searchParams] = useSearchParams()
+  // Quem chegou por um convite ou pelo Explorer volta para o destino depois de dizer o nome.
+  const rawNext = safeNext(location.state?.from) ?? safeNext(searchParams.get('next'))
+  const next = rawNext && !rawNext.startsWith('/bem-vindo') ? rawNext : '/'
   const [name, setName] = useState('')
   const [error, setError] = useState(null)
 

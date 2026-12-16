@@ -16,6 +16,7 @@ import { useToday } from '@/features/food/shared'
 import { useCatalog } from '@/features/training/queries'
 import { MUSCLE_LABELS } from '@/lib/catalog/muscles'
 import { errorMessage } from '@/lib/errors'
+import { useOwnExplorerPlacement } from '@/lib/explorer/queries'
 import { toMillis } from '@/lib/invite-model'
 import {
   attemptScore,
@@ -55,7 +56,7 @@ const SAVED_TEXT = { queued: 'Salvo neste aparelho. Sobe quando a internet volta
 
 // ---------- topo ----------
 
-function Header({ skill, view }) {
+function Header({ skill, view, isPlacementStart = false }) {
   const state = view.states?.get(skill.id)
   const track = view.catalog.trackById.get(skill.track)
   const subtitle = view.catalog.version === 2 ? skill.communityName : skill.namePt
@@ -76,6 +77,11 @@ function Header({ skill, view }) {
             Dificuldade <span className="jf-num ml-1 text-[15px] text-foreground">{skill.tier}</span>/10
           </li>
           <li className="inline-flex h-7 items-center rounded-full bg-primary/[0.14] px-2.5 text-[13px] font-semibold text-primary">{skill.xp} XP</li>
+          {isPlacementStart && (
+            <li className="inline-flex h-7 items-center rounded-full bg-primary/[0.14] px-2.5 text-[13px] font-semibold text-primary">
+              Seu degrau pelo teste
+            </li>
+          )}
         </ul>
       </div>
     </header>
@@ -476,13 +482,13 @@ function NotFound({ back }) {
   )
 }
 
-function SkillBody({ skill, view, own, coachName, today, uid, onTechnique, onRegister, onAdd, onDelete, onUndo, linkFor, makeStory }) {
+function SkillBody({ skill, view, own, coachName, today, uid, isPlacementStart = false, onTechnique, onRegister, onAdd, onDelete, onUndo, linkFor, makeStory }) {
   const [params, setParams] = useSearchParams()
   const tabs = view.progress ? TABS : TABS.filter((item) => item.id !== 'historico')
   const tab = tabs.some((item) => item.id === params.get('aba')) ? params.get('aba') : 'como'
   return (
     <>
-      <Header skill={skill} view={view} />
+      <Header skill={skill} view={view} isPlacementStart={isPlacementStart} />
       <Criterion skill={skill} view={view} coachName={coachName} own={own} uid={uid} onRegister={onRegister} onTechnique={onTechnique} makeStory={makeStory} />
       <JoaoExperience text={skill.joaoRef} />
       <PillTabs
@@ -513,6 +519,7 @@ function SkillBody({ skill, view, own, coachName, today, uid, onTechnique, onReg
 // desfazer, apagar tentativa e levar uma progressão para o treino.
 function OwnSkillPage({ skillId }) {
   const own = useOwnSkills()
+  const placement = useOwnExplorerPlacement()
   const navigate = useNavigate()
   const today = useToday()
   const view = own.view
@@ -530,7 +537,7 @@ function OwnSkillPage({ skillId }) {
     return (
       <>
         <BackLink to={back.to}>{back.label}</BackLink>
-        <SkillBody skill={skill} view={{ catalog: own.offlineCatalog }} linkFor={(item) => `/skills/${item.id}`} />
+        <SkillBody skill={skill} view={{ catalog: own.offlineCatalog }} isPlacementStart={placement.isPlacementStart(skill.id)} linkFor={(item) => `/skills/${item.id}`} />
       </>
     )
   }
@@ -591,6 +598,7 @@ function OwnSkillPage({ skillId }) {
         skill={skill}
         view={view}
         own
+        isPlacementStart={placement.isPlacementStart(skill.id)}
         coachName={coachName}
         today={today}
         uid={own.uid}

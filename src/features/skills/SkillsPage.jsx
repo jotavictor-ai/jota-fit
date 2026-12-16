@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { PillTabs, TabPanel } from '@/components/PillTabs'
 import { SkillLevel } from './SkillLevel'
 import { errorMessage } from '@/lib/errors'
+import { useOwnExplorerPlacement } from '@/lib/explorer/queries'
 import { MAP_GROUPS, tracksForGroup } from '@/lib/skills/groups'
 import { entryScore, formatTarget, recommendNext } from '@/lib/skills/model'
 import { cn } from '@/lib/utils'
@@ -145,18 +146,20 @@ export function TrackHeader({ view, track }) {
 }
 
 // Visão "Todas": a árvore inteira, uma faixa por trilha com a trilha em miniatura. Toque abre a trilha.
-export function Overview({ view, onSelect, tracks = view.catalog.tracks, label = 'Todas as trilhas' }) {
+export function Overview({ view, onSelect, tracks = view.catalog.tracks, label = 'Todas as trilhas', startByTrack = null }) {
   return (
     <ul className="mt-3 grid min-w-0 grid-cols-1 gap-3" aria-label={label}>
       {tracks.map((track) => {
         const skills = view.catalog.byTrack.get(track.id) ?? []
         const { done, total } = trackCount(view, track)
+        const startId = startByTrack?.[track.id]
+        const startSkill = startId ? view.catalog.byId.get(startId) : null
         return (
           <li key={track.id}>
             <button
               type="button"
               onClick={() => onSelect(track.id)}
-              aria-label={`${track.name}: ${done == null ? `${total} skills` : `${done} de ${total} skills conquistadas`}. Abrir a trilha`}
+              aria-label={`${track.name}: ${done == null ? `${total} skills` : `${done} de ${total} skills conquistadas`}${startSkill ? `. Seu degrau pelo teste: ${startSkill.name}` : ''}. Abrir a trilha`}
               className="jf-surface jf-press block w-full rounded-3xl p-4 text-left hover:bg-card-raised focus-visible:outline-offset-2"
             >
               <span className="flex items-center gap-3">
@@ -171,6 +174,13 @@ export function Overview({ view, onSelect, tracks = view.catalog.tracks, label =
                 </span>
                 <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               </span>
+              {startSkill && (
+                <span className="mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary/[0.14] px-2.5 py-1 text-xs font-semibold text-primary">
+                  <span className="shrink-0">Seu degrau pelo teste</span>
+                  <span aria-hidden="true" className="opacity-60">·</span>
+                  <span className="truncate font-medium">{startSkill.name}</span>
+                </span>
+              )}
               <MiniTrail skills={skills} states={view.states} nextId={view.next?.id} className="mt-4 px-1" />
             </button>
           </li>
@@ -189,6 +199,7 @@ export function OpeningQueries({ uid }) {
 
 export function SkillsPage() {
   const own = useOwnSkills()
+  const placement = useOwnExplorerPlacement()
   const location = useLocation()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -238,14 +249,14 @@ export function SkillsPage() {
                 <ChevronLeft className="size-4" aria-hidden="true" /> Trilhas de {group.label}
               </button>
               <TrackHeader view={view} track={track} />
-              <Trail view={groupView} track={track} coachName={coachName} highlight={highlight} nextLabel={nextLabel} linkFor={(skill) => `/skills/${skill.id}`} />
+              <Trail view={groupView} track={track} coachName={coachName} highlight={highlight} nextLabel={nextLabel} placementStarts={placement.startIds} linkFor={(skill) => `/skills/${skill.id}`} />
             </>
           ) : (
             <>
               {own.view && <LevelCard view={groupView} nextLabel={nextLabel} coachName={coachName} />}
               {own.view && <MapBosses view={view} tracks={tracks} />}
               <h2 className="jf-display mt-5 text-[1.75rem]">{all ? 'Todas as trilhas' : `Trilhas de ${group.label}`}</h2>
-              <Overview view={groupView} tracks={tracks} label={all ? 'Todas as trilhas' : `Trilhas de ${group.label}`} onSelect={(id) => select(group.id, id)} />
+              <Overview view={groupView} tracks={tracks} label={all ? 'Todas as trilhas' : `Trilhas de ${group.label}`} startByTrack={placement.startByTrack} onSelect={(id) => select(group.id, id)} />
             </>
           )}
         </TabPanel>

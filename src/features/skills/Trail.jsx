@@ -12,11 +12,16 @@ import { Unbroken } from './Unbroken'
 const TONE_STROKE = { done: 'hsl(var(--primary))', next: 'hsl(var(--primary) / 0.85)' }
 const BRANCH_HEIGHT = 78
 
-function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, nextLabel, coachName }) {
+function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, nextLabel, coachName, isPlacementStart = false }) {
   const state = view.states?.get(skill.id)
   const entry = view.progress?.skills[skill.id]
   const isNext = nextId === skill.id
-  const badges = [skill.boss && 'Chefão', skill.entry && 'Comece aqui', skill.foundation && 'Fundamento'].filter(Boolean)
+  const badges = [
+    skill.boss && 'Chefão',
+    skill.entry && 'Comece aqui',
+    skill.foundation && 'Fundamento',
+    isPlacementStart && 'Seu degrau pelo teste',
+  ].filter(Boolean)
   const text = state && stateText({ skill, state, entry, view, coachName })
   const settle = highlight?.conquered === skill.id
   const unlockIndex = highlight?.unlocked?.indexOf(skill.id) ?? -1
@@ -96,7 +101,7 @@ function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, n
 
 // Caminho de uma trilha (como trilha de jogo): um nó por linha na ordem pedagógica, o trecho entre duas
 // conquistadas em ouro e o trecho até a próxima aberta pontilhado. `linkFor(skill)` diz para onde cada nó leva.
-export function Trail({ view, track, linkFor, highlight = null, coachName = null, nextLabel = 'Próxima' }) {
+export function Trail({ view, track, linkFor, highlight = null, coachName = null, nextLabel = 'Próxima', placementStarts = null }) {
   const branches = trailBranches(view.catalog.byTrack.get(track.id) ?? [])
   const skills = branches.map(({ skill }) => skill)
   let extraHeight = 0
@@ -145,6 +150,7 @@ export function Trail({ view, track, linkFor, highlight = null, coachName = null
             nextId={nextId}
             nextLabel={nextLabel}
             coachName={coachName}
+            isPlacementStart={placementStarts?.has(skill.id) ?? false}
           />
         ))}
       </ol>
