@@ -81,7 +81,9 @@ export function buildContext({ site = loadSite(), catalog = loadCatalog(), env =
       const skill = skillsById.get(id)
       return renderPoseSvg(skill?.pose, { title: skill?.pose?.alt ?? skill?.name ?? '', ...options })
     },
-    measurement: site.measurement === true && projectId && apiKey ? { projectId, apiKey } : null,
+    // EXPLORER_MEDICAO=desligada no build (prévia e QA): nada é contado, para não misturar teste com visita real
+    // nem bater nas regras de produção antes de elas serem publicadas.
+    measurement: site.measurement === true && env.EXPLORER_MEDICAO !== 'desligada' && projectId && apiKey ? { projectId, apiKey } : null,
     storageKey: STORAGE_KEY,
   }
 }
