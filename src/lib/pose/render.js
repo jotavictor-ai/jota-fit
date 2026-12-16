@@ -23,13 +23,13 @@ function stateTheme(state, gradId) {
     return {
       nearFill: color,
       farFill: color,
-      nearOpacity: '0.72',
-      farOpacity: '0.42',
-      groundStroke: 'hsl(240 5% 24%)',
+      nearOpacity: '0.88',
+      farOpacity: '0.52',
+      groundStroke: 'hsl(240 5% 26%)',
       groundAccent: null,
-      propStroke: 'hsl(240 5% 28%)',
+      propStroke: 'hsl(240 5% 30%)',
       propFill: 'hsl(240 5% 16%)',
-      bandStroke: 'hsl(240 5% 36%)',
+      bandStroke: 'hsl(240 5% 38%)',
       defs: '',
     }
   }
