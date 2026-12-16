@@ -1,10 +1,73 @@
 // Moldura HTML de toda página pública do Explorer (/calistenia/). Dono: frente GERADOR.
 // Page (contrato em .agent-context/FROZEN.md):
 // { path, pageKey, title, description, body, scripts?, jsonLd?, breadcrumb?, ogType?, ogImage?, stickyCta? }
-import { escapeHtml } from './html.mjs'
+import { escapeHtml, skillCardAttrs } from './html.mjs'
 
 const PRIMARY_FONT_HREF = '/calistenia/assets/fonts/dm-sans-latin-wght-normal.woff2'
 const DISCLAIMER = 'Conteúdo educativo, igual para todos. Não substitui acompanhamento profissional.'
+
+export const CHEVRON_SVG = '<svg class="jf-gen-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
+export const ARROW_SVG = '<svg class="jf-gen-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>'
+
+export function formatTarget(skill) {
+  const target = skill?.target
+  if (!target) return ''
+  const unit = skill.kind === 'hold' ? ' s' : ''
+  const perSide = target.perSide ? ' cada lado' : ''
+  if (target.sets > 1) return `${target.sets} × ${target.value}${unit}${perSide}`
+  return `${target.value}${unit}${perSide}`
+}
+
+export function distinctCommunityName(skill) {
+  if (!skill?.communityName) return ''
+  return skill.communityName.trim().toLowerCase() === skill.name.trim().toLowerCase() ? '' : skill.communityName
+}
+
+export function renderPoseSlot(ctx, skill, { state = 'disponivel', size = 64, idSuffix = '', variant = 'thumb' } = {}) {
+  const svg = ctx.poseSvg(skill.id, { state, size, idSuffix })
+  if (svg) {
+    return `<div class="jf-gen-pose-slot jf-gen-pose-slot--${variant} jf-gen-pose-state--${state}" data-pose-slot="${escapeHtml(skill.id)}">${svg}</div>`
+  }
+  const target = formatTarget(skill)
+  if (variant === 'hero') {
+    const primary = (skill.muscles?.primary ?? []).map((key) => ctx.muscleLabel(key)).join(' · ')
+    return `<div class="jf-gen-pose-slot jf-gen-pose-slot--hero jf-gen-pose-slot--fallback" data-pose-slot="${escapeHtml(skill.id)}" aria-label="Resumo técnico de ${escapeHtml(skill.name)}">
+      <div class="jf-gen-plaque-top">
+        <span class="jf-gen-plaque-tier">Nível ${escapeHtml(skill.tier)}</span>
+        <span class="jf-gen-plaque-kind">${skill.kind === 'hold' ? 'Isometria' : 'Repetições'}</span>
+      </div>
+      <div class="jf-gen-plaque-num">${escapeHtml(target || `N${skill.tier}`)}</div>
+      <p class="jf-gen-plaque-sub">${escapeHtml(primary || 'Calistenia')}</p>
+    </div>`
+  }
+  return `<div class="jf-gen-pose-slot jf-gen-pose-slot--${variant} jf-gen-pose-slot--fallback" data-pose-slot="${escapeHtml(skill.id)}" aria-hidden="true">
+    <span class="jf-gen-tier-code">N${escapeHtml(skill.tier)}</span>
+  </div>`
+}
+
+export function renderSkillCard(ctx, skill, { idPrefix = 'card' } = {}) {
+  const href = ctx.skillPath(skill.id)
+  const comm = distinctCommunityName(skill)
+  const equip = (skill.equipment ?? []).map((key) => ctx.equipmentLabel(key)).join(' · ')
+  const figure = renderPoseSlot(ctx, skill, { state: 'disponivel', size: 68, idSuffix: `-${idPrefix}-${skill.id}`, variant: 'thumb' })
+  return `<li class="jf-gen-skill-item" ${skillCardAttrs(skill)}>
+    <a class="jf-card jf-gen-skill-card" href="${escapeHtml(href)}">
+      ${figure}
+      <div class="jf-gen-skill-body">
+        <div class="jf-gen-skill-head">
+          <h3 class="jf-gen-skill-name">${escapeHtml(skill.name)}</h3>
+          ${comm ? `<p class="jf-gen-skill-comm">${escapeHtml(comm)}</p>` : ''}
+        </div>
+        <p class="jf-gen-skill-criterion">${escapeHtml(skill.criterion)}</p>
+        <div class="jf-gen-skill-meta">
+          <span class="jf-gen-meta-level">Nível ${escapeHtml(skill.tier)}</span>
+          ${equip ? `<span class="jf-gen-meta-dot" aria-hidden="true">·</span><span>${escapeHtml(equip)}</span>` : ''}
+        </div>
+      </div>
+      ${CHEVRON_SVG}
+    </a>
+  </li>`
+}
 
 function safeJsonLd(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c')

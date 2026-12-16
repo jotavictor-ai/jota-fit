@@ -1,4 +1,58 @@
-// /calistenia/sobre/. Dono: frente do gerador. FUNDAÇÃO: stub.
+// /calistenia/sobre/. Dono: frente GERADOR.
+import { escapeHtml } from '../html.mjs'
+import { ARROW_SVG } from '../layout.mjs'
+
 export function render(ctx) {
-  return [{ path: ctx.path('sobre'), pageKey: 'sobre', title: 'Sobre o mapa', description: 'Quem fez e como usar este conteúdo.', body: '<main><h1>Sobre o mapa</h1></main>', scripts: ['track'] }]
+  const authorName = ctx.site.author?.name ?? 'João Victor'
+  const instagram = ctx.site.author?.instagram ?? 'jotav.fit'
+  const pagePath = ctx.path('sobre')
+  const hubPath = ctx.path(ctx.site.hub.slug)
+
+  const body = `<article class="jf-gen-about jf-gen-enter">
+  <header class="jf-gen-page-hero">
+    <h1 class="jf-h1">Sobre este mapa</h1>
+    <p class="jf-lead">Quem organiza as progressões de calistenia do Jota Fit, como usar o conteúdo e o que esta página guarda no seu aparelho.</p>
+  </header>
+
+  <section class="jf-gen-about-block" aria-labelledby="sobre-autor">
+    <h2 id="sobre-autor" class="jf-h2">Quem organiza</h2>
+    <p><strong>${escapeHtml(authorName)}</strong> (<a class="jf-gen-inline-link" href="https://instagram.com/${escapeHtml(instagram)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(instagram)}</a>) percorreu essas progressões na prática e organiza este mapa a partir da própria experiência de treino na calistenia.</p>
+    <p>Ele participa aqui como autor que fez o caminho e documentou os degraus no Jota Fit, nunca como profissional de saúde ou de educação física habilitado.</p>
+  </section>
+
+  <section class="jf-gen-about-block" aria-labelledby="sobre-educativo">
+    <h2 id="sobre-educativo" class="jf-h2">Conteúdo educativo</h2>
+    <p>Todo o material publicado em <code>/calistenia/</code> é conteúdo educativo, igual para todos. As páginas mostram critérios gerais de progressão, dicas de execução e erros comuns para consulta aberta.</p>
+    <p>Este mapa não avalia a sua execução, não monta treino individual e não substitui acompanhamento profissional.</p>
+  </section>
+
+  <section class="jf-gen-about-block" aria-labelledby="sobre-dados">
+    <h2 id="sobre-dados" class="jf-h2">O que esta página guarda</h2>
+    <p>No seu próprio aparelho, o navegador salva no armazenamento local (<code>localStorage</code>) apenas a origem da sua primeira visita e o resultado do teste de 1 minuto. Nada disso sai do aparelho antes do cadastro: esses dados só vão para a sua conta se você escolher criar uma no Jota Fit.</p>
+    <p>Para saber quais guias ajudam mais, registramos uma contagem anônima de visitas, cliques nos botões e conclusões do teste, sem cookie de rastreamento e sem nenhum dado pessoal.</p>
+  </section>
+
+  <section class="jf-gen-about-block" aria-labelledby="sobre-licencas">
+    <h2 id="sobre-licencas" class="jf-h2">Créditos e licenças</h2>
+    <p>O mapa muscular exibido nas páginas públicas usa a biblioteca <code>react-body-highlighter</code>, distribuída sob licença MIT.</p>
+  </section>
+
+  <div class="jf-gen-about-cta">
+    <a class="jf-btn" href="${escapeHtml(hubPath)}">Explorar a escada da parada de mão ${ARROW_SVG}</a>
+  </div>
+</article>`
+
+  return [{
+    path: pagePath,
+    pageKey: 'sobre',
+    title: 'Sobre o mapa de calistenia | Jota Fit',
+    description: `Quem organiza o mapa público de calistenia do Jota Fit (${authorName}), aviso educativo e como funciona a medição anônima sem cookie.`,
+    ogType: 'article',
+    breadcrumb: [
+      { name: 'Início', path: ctx.path() },
+      { name: 'Sobre', path: pagePath },
+    ],
+    body,
+    scripts: ['track'],
+  }]
 }
