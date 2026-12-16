@@ -35,6 +35,12 @@ skills:
     muscles:
       primary: [front-deltoids, chest]
       secondary: [triceps, abs]
+    pose:
+      alt: Flexão com o corpo à frente vista de lado, com os ombros passando bem à frente das mãos apoiadas no chão e o corpo reto.
+      view: side
+      joints: { trunk: 76, spine: 4, neck: -18, scapula: 8, shoulder: 32, elbow: 24, wrist: 90, hip: 0, knee: 0, ankle: 12 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: flexao-escapular
     publishable: true
@@ -61,6 +67,12 @@ skills:
     muscles:
       primary: [obliques]
       secondary: [chest, front-deltoids, abs]
+    pose:
+      alt: Flexão escapular vista de lado, em prancha alta de braços esticados na vertical e escápulas afastadas empurrando o chão.
+      view: side
+      joints: { trunk: 68, spine: 18, neck: -14, scapula: 24, shoulder: 86, elbow: 0, wrist: 90, hip: 4, knee: 0, ankle: 18 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: chute-parada
     publishable: true
@@ -87,6 +99,22 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius, abs]
+    pose:
+      alt: Subida chutando para a parada vista de lado, com as mãos no chão, braços esticados, quadril subindo sobre as mãos e pernas abertas no ar.
+      view: side
+      joints:
+        trunk: 162
+        spine: 3
+        neck: 12
+        scapula: 10
+        shoulder: 164
+        elbow: 0
+        wrist: 88
+        hip: { right: -8, left: 66 }
+        knee: { right: 4, left: 26 }
+        ankle: { right: -52, left: -30 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: parada-parede-costas
     publishable: true
@@ -113,6 +141,13 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius, abs]
+    pose:
+      alt: Parada na parede de costas vista de lado, com as mãos a um palmo da parede, braços esticados e calcanhares apoiados nela.
+      view: side
+      facing: right
+      joints: { trunk: 174, spine: -3, neck: 14, scapula: 12, shoulder: 174, elbow: 0, wrist: 90, hip: -2, knee: 0, ankle: 8 }
+      contact: [maos, calcanhares]
+      props: [{ type: chao }, { type: parede, side: right }]
 
   - id: parada-parede-barriga
     publishable: true
@@ -142,6 +177,13 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius, abs]
+    pose:
+      alt: Parada na parede de barriga vista de lado, com a barriga voltada para a parede, mãos a um palmo dela, braços esticados e pontas dos pés na parede.
+      view: side
+      facing: left
+      joints: { trunk: 178, spine: 1, neck: 10, scapula: 14, shoulder: 179, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -50 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }, { type: parede, side: right }]
 
   - id: pike-inclinada
     publishable: true
@@ -168,6 +210,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius]
+    pose:
+      alt: Pike com as mãos no alto vista de lado, com os pés no chão, mãos apoiadas no banco e quadril elevado formando um V invertido.
+      view: side
+      joints: { trunk: 102, spine: 4, neck: -10, shoulder: 138, elbow: 42, wrist: 60, hip: 78, knee: 0, ankle: 16 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }, { type: banco, side: right, support: maos, width: 0.25 }]
 
   - id: pike-elastico
     media: { loop: media/skills/pike-elastico.mp4, poster: media/skills/pike-elastico.jpg }
@@ -219,6 +267,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius]
+    pose:
+      alt: Pike no chão vista de lado, corpo em V invertido com quadril alto, cotovelos dobrados e a cabeça descendo à frente das mãos.
+      view: side
+      joints: { trunk: 134, spine: 4, neck: -12, shoulder: 106, elbow: 74, wrist: 80, hip: 120, knee: 0, ankle: 28 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: pike-pes-elevados
     publishable: true
@@ -245,6 +299,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius]
+    pose:
+      alt: Pike com os pés no banco vista de lado, pés elevados num banco, mãos no chão e tronco quase vertical em V invertido.
+      view: side
+      joints: { trunk: 158, spine: 4, neck: -16, shoulder: 156, elbow: 24, wrist: 84, hip: 96, knee: 0, ankle: 22 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }, { type: banco, side: left, support: pes, width: 0.24 }]
 
   - id: pike-pes-elevados-alto
     media: { loop: media/skills/pike-pes-elevados-alto.mp4, poster: media/skills/pike-pes-elevados-alto.jpg }
@@ -370,6 +430,13 @@ skills:
     muscles:
       primary: [front-deltoids, forearm]
       secondary: [triceps, trapezius, abs]
+    pose:
+      alt: Parada de mão livre vista de lado, corpo reto e alongado na vertical sobre as mãos abertas no chão, braços esticados e pés em ponta.
+      view: side
+      facing: right
+      joints: { trunk: 180, spine: 0, neck: 14, scapula: 12, shoulder: 180, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -54 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: hspu-straddle-elastico-grosso
     media: { loop: media/skills/hspu-straddle-elastico-grosso.mp4, poster: media/skills/hspu-straddle-elastico-grosso.jpg }
@@ -597,6 +664,12 @@ skills:
     muscles:
       primary: [front-deltoids, abs]
       secondary: [triceps, neck, trapezius]
+    pose:
+      alt: Parada de cabeça em tripé vista de lado, cabeça e mãos formando base no chão com cotovelos a 90 graus e pernas esticadas para cima.
+      view: side
+      joints: { trunk: 180, spine: 0, neck: 0, shoulder: 90, elbow: 90, wrist: 90, hip: 0, knee: 0, ankle: -52 }
+      contact: [cabeca, maos]
+      props: [{ type: chao }]
 
   - id: shoulder-stand
     name: Shoulder stand

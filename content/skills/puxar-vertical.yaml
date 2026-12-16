@@ -42,6 +42,12 @@ skills:
     muscles:
       primary: [forearm]
       secondary: [upper-back, biceps]
+    pose:
+      alt: Pendurado na barra visto de lado, mãos na barra no alto, braços esticados e corpo reto suspenso acima do chão.
+      view: side
+      joints: { trunk: 0, spine: 0, neck: 14, scapula: 10, shoulder: 180, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -38 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.10 }, { type: chao }]
 
   - id: barra-escapular
     name: Scapular pull-up
@@ -118,6 +124,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, forearm, back-deltoids]
+    pose:
+      alt: Barra fixa no topo vista de lado, mãos segurando a barra, braços dobrados, corpo vertical e queixo acima da barra.
+      view: side
+      joints: { trunk: -6, spine: -4, neck: -10, shoulder: 26, elbow: 138, wrist: 10, hip: 4, knee: 8, ankle: -35 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.25 }, { type: chao }]
 
   - id: barra-10
     equipment: [barra-fixa]
@@ -142,6 +154,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, forearm, back-deltoids]
+    pose:
+      alt: Dez barras limpas vistas de lado, queixo acima da barra, tronco firme e pernas juntas esticadas um pouco à frente.
+      view: side
+      joints: { trunk: -8, spine: 4, neck: -8, shoulder: 22, elbow: 140, wrist: 10, hip: 24, knee: 0, ankle: -48 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.25 }, { type: chao }]
 
   - id: barra-peso
     name: Weighted pull-up
@@ -235,6 +253,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, back-deltoids, abs]
+    pose:
+      alt: Barra explosiva com elástico vista de lado, puxada alta com o peito chegando na barra e o elástico preso da barra ao pé.
+      view: side
+      joints: { trunk: -18, spine: -8, neck: -14, shoulder: -28, elbow: 126, wrist: 22, hip: 14, knee: 18, ankle: -22 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.34 }, { type: elastico, from: barra, to: pes }, { type: chao }]
 
   - id: barra-explosiva
     name: Chest-to-bar
@@ -375,6 +399,12 @@ skills:
     muscles:
       primary: [upper-back, triceps]
       secondary: [chest, biceps, abs]
+    pose:
+      alt: Muscle up no apoio acima da barra visto de lado, braços esticados empurrando a barra na linha do quadril e tronco acima dela.
+      view: side
+      joints: { trunk: 16, spine: 2, neck: -10, shoulder: 16, elbow: 0, wrist: 20, hip: 10, knee: 0, ankle: -40 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.48 }, { type: chao }]
 
   - id: muscle-up-limpo
     name: Strict muscle-up
