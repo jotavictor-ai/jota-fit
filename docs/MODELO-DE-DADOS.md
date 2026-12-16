@@ -67,6 +67,7 @@ O gerador lê as referências diretas de documento e coleção em `src/lib` e a 
 | --- | --- |
 | [src/lib/coach.js](../src/lib/coach.js) | `/coachLinks/{id}`, `/invites/{id}`, `/users/{uid}` |
 | [src/lib/exercises.js](../src/lib/exercises.js) | `/users/{uid}/exercises/{id}` |
+| [src/lib/explorer/store.js](../src/lib/explorer/store.js) | `/users/{uid}/explorer/entrada` |
 | [src/lib/exportacao/leitura.js](../src/lib/exportacao/leitura.js) | `/coachLinks/{id}`, `/invites/{id}`, `/users/{uid}` |
 | [src/lib/food/store.js](../src/lib/food/store.js) | `/users/{uid}/foodDays/{id}`, `/users/{uid}/foods/{id}`, `/users/{uid}/meals/{id}`, `/users/{uid}/nutrition/profile`, `/users/{uid}/stats/body`, `/users/{uid}/stats/nutrition`, `/users/{uid}/weights/{id}` |
 | [src/lib/intake/store.js](../src/lib/intake/store.js) | `/users/{uid}/intake/main` |
@@ -89,92 +90,100 @@ Cada linha reproduz uma cláusula `allow` com o caminho completo e o ponto exato
 
 | Documento | Operação | Condição que libera o acesso | Regra |
 | --- | --- | --- | --- |
-| `/users/{uid}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L127](../firestore.rules#L127) |
-| `/users/{uid}` | Criar | `isOwner(uid) && isValidNewUser()` | [L128](../firestore.rules#L128) |
-| `/users/{uid}` | Alterar | `(isOwner(uid) && isValidUserUpdate()) \|\| ((isOwner(uid) \|\| isActiveCoachOf(uid)) && isValidActiveProgramUpdate())` | [L129](../firestore.rules#L129) |
-| `/users/{uid}` | Excluir | `false` | [L131](../firestore.rules#L131) |
-| `/users/{uid}/foodLogs/{rest=**}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L135](../firestore.rules#L135) |
-| `/users/{uid}/foodLogs/{rest=**}` | Gravar | `isOwner(uid)` | [L136](../firestore.rules#L136) |
-| `/users/{uid}/goals/{rest=**}` | Ler, Gravar | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L140](../firestore.rules#L140) |
-| `/users/{uid}/programs/{programId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L196](../firestore.rules#L196) |
-| `/users/{uid}/programs/{programId}` | Criar | `(isOwner(uid) \|\| isActiveCoachOf(uid)) && !isMigrationId(programId) && validProgramWrite(request.resource.data) && request.resource.data.createdBy == request.auth.uid && request.resource.data.createdAt == request.time` | [L198](../firestore.rules#L198) |
-| `/users/{uid}/programs/{programId}` | Alterar | `(isArchivingOrphan() \|\| ((isActiveCoachOf(uid) \|\| (isOwner(uid) && isCreator())) && validProgramWrite(request.resource.data) && request.resource.data.createdBy == resource.data.createdBy && request.resource.data.createdByName == resource.data.createdByName && request.resource.data.createdAt == resource.data.createdAt)) && (resource.data.get('schemaVersion', null) != 2 \|\| request.resource.data.get('schemaVersion', null) == 2)` | [L205](../firestore.rules#L205) |
-| `/users/{uid}/programs/{programId}` | Excluir | `(isActiveCoachOf(uid) \|\| (isOwner(uid) && isCreator())) && getAfter(/databases/$(database)/documents/users/$(uid)).data.get('activeProgramId', null) != programId` | [L213](../firestore.rules#L213) |
-| `/users/{uid}/programs/{programId}/days/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L259](../firestore.rules#L259) |
-| `/users/{uid}/programs/{programId}/days/{dayId}` | Criar, Alterar | `(isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)) && programIsV2() && validDay(request.resource.data)` | [L260](../firestore.rules#L260) |
-| `/users/{uid}/programs/{programId}/days/{dayId}` | Excluir | `isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)` | [L263](../firestore.rules#L263) |
-| `/users/{uid}/programs/{programId}/days/{dayId}/items/{itemId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L291](../firestore.rules#L291) |
-| `/users/{uid}/programs/{programId}/days/{dayId}/items/{itemId}` | Criar, Alterar | `(isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)) && dayIsV2() && validItem(request.resource.data)` | [L292](../firestore.rules#L292) |
-| `/users/{uid}/programs/{programId}/days/{dayId}/items/{itemId}` | Excluir | `isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)` | [L295](../firestore.rules#L295) |
-| `/users/{uid}/exercises/{exerciseId}` | Ler | `isOwner(uid)` | [L324](../firestore.rules#L324) |
-| `/users/{uid}/exercises/{exerciseId}` | Criar | `isOwner(uid) && !isMigrationId(exerciseId) && isValidExercise(request.resource.data) && request.resource.data.createdAt == request.time` | [L325](../firestore.rules#L325) |
-| `/users/{uid}/exercises/{exerciseId}` | Alterar | `isOwner(uid) && isValidExercise(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L329](../firestore.rules#L329) |
-| `/users/{uid}/exercises/{exerciseId}` | Excluir | `isOwner(uid)` | [L332](../firestore.rules#L332) |
-| `/users/{uid}/sessionLocks/{lockId}` | Ler | `isOwner(uid)` | [L348](../firestore.rules#L348) |
-| `/users/{uid}/sessionLocks/{lockId}` | Criar | `isOwner(uid) && lockId == 'active' && request.resource.data.keys().hasOnly(['sessionId']) && request.resource.data.sessionId is string && existsAfter(sessionPath(request.resource.data.sessionId)) && getAfter(sessionPath(request.resource.data.sessionId)).data.status == 'active' && getAfter(sessionPath(request.resource.data.sessionId)).data.activeLock == true` | [L349](../firestore.rules#L349) |
-| `/users/{uid}/sessionLocks/{lockId}` | Alterar | `false` | [L355](../firestore.rules#L355) |
-| `/users/{uid}/sessionLocks/{lockId}` | Excluir | `isOwner(uid) && lockId == 'active' && (!existsAfter(sessionPath(resource.data.sessionId)) \|\| getAfter(sessionPath(resource.data.sessionId)).data.status != 'active')` | [L356](../firestore.rules#L356) |
-| `/users/{uid}/sessions/{sessionId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L419](../firestore.rules#L419) |
-| `/users/{uid}/sessions/{sessionId}` | Criar | `isOwner(uid) && !isMigrationId(sessionId) && validSessionWrite(request.resource.data) && request.resource.data.status == 'active' && request.resource.data.get('activeLock', false) == true && !exists(activeLockPath()) && getAfter(activeLockPath()).data.sessionId == sessionId && request.resource.data.createdAt == request.time` | [L420](../firestore.rules#L420) |
-| `/users/{uid}/sessions/{sessionId}` | Alterar | `isOwner(uid) && validSessionWrite(request.resource.data) && (resource.data.get('schemaVersion', null) != 2 \|\| request.resource.data.get('schemaVersion', null) == 2) && keepsOrigin() && isValidTransition() && (!resource.data.get('activeLock', false) \|\| resource.data.status != 'active' \|\| (request.resource.data.status == 'active' ? getAfter(activeLockPath()).data.sessionId == sessionId : !existsAfter(activeLockPath())))` | [L428](../firestore.rules#L428) |
-| `/users/{uid}/sessions/{sessionId}` | Excluir | `isOwner(uid) && (resource.data.status != 'active' \|\| !resource.data.get('activeLock', false) \|\| !existsAfter(activeLockPath()))` | [L437](../firestore.rules#L437) |
-| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L486](../firestore.rules#L486) |
-| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}` | Criar, Alterar | `isOwner(uid) && validExercise(request.resource.data)` | [L487](../firestore.rules#L487) |
-| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}` | Excluir | `isOwner(uid)` | [L488](../firestore.rules#L488) |
-| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}/sets/{setId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L508](../firestore.rules#L508) |
-| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}/sets/{setId}` | Criar, Alterar | `isOwner(uid) && validSet(request.resource.data)` | [L509](../firestore.rules#L509) |
-| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}/sets/{setId}` | Excluir | `isOwner(uid)` | [L510](../firestore.rules#L510) |
-| `/users/{uid}/exerciseStats/{exerciseId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L530](../firestore.rules#L530) |
-| `/users/{uid}/exerciseStats/{exerciseId}` | Criar, Alterar | `isOwner(uid) && isValidExerciseStats(request.resource.data)` | [L531](../firestore.rules#L531) |
-| `/users/{uid}/exerciseStats/{exerciseId}` | Excluir | `isOwner(uid)` | [L532](../firestore.rules#L532) |
-| `/users/{uid}/stats/{statsId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L633](../firestore.rules#L633) |
-| `/users/{uid}/stats/{statsId}` | Criar, Alterar | `isOwner(uid) && ((statsId == 'training' && isValidTrainingStats(request.resource.data)) \|\| (statsId == 'body' && isValidBodyStats(request.resource.data)) \|\| (statsId == 'reports' && isValidReportsStats(request.resource.data)) \|\| (statsId == 'nutrition' && isValidNutritionStats(request.resource.data)) \|\| (statsId == 'supplements' && isValidSupplementStats(request.resource.data)))` | [L634](../firestore.rules#L634) |
-| `/users/{uid}/stats/{statsId}` | Excluir | `false` | [L640](../firestore.rules#L640) |
-| `/users/{uid}/foodDays/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L684](../firestore.rules#L684) |
-| `/users/{uid}/foodDays/{dayId}` | Criar | `isOwner(uid) && validFoodDayWrite(request.resource.data) && request.resource.data.get('schemaVersion', null) == 2` | [L687](../firestore.rules#L687) |
-| `/users/{uid}/foodDays/{dayId}` | Alterar | `isOwner(uid) && validFoodDayWrite(request.resource.data) && resource.data.get('schemaVersion', null) == request.resource.data.get('schemaVersion', null)` | [L690](../firestore.rules#L690) |
-| `/users/{uid}/foodDays/{dayId}` | Excluir | `isOwner(uid)` | [L692](../firestore.rules#L692) |
-| `/users/{uid}/foodDays/{dayId}/items/{itemId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L727](../firestore.rules#L727) |
-| `/users/{uid}/foodDays/{dayId}/items/{itemId}` | Criar, Alterar | `isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/foodDays/$(dayId)).data.schemaVersion == 2 && validFoodItem(request.resource.data)` | [L728](../firestore.rules#L728) |
-| `/users/{uid}/foodDays/{dayId}/items/{itemId}` | Excluir | `isOwner(uid)` | [L731](../firestore.rules#L731) |
-| `/users/{uid}/foods/{foodId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L760](../firestore.rules#L760) |
-| `/users/{uid}/foods/{foodId}` | Criar | `isOwner(uid) && !isMigrationId(foodId) && isValidFood(request.resource.data) && request.resource.data.createdAt == request.time` | [L761](../firestore.rules#L761) |
-| `/users/{uid}/foods/{foodId}` | Alterar | `isOwner(uid) && isValidFood(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L765](../firestore.rules#L765) |
-| `/users/{uid}/foods/{foodId}` | Excluir | `isOwner(uid)` | [L768](../firestore.rules#L768) |
-| `/users/{uid}/meals/{mealId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L784](../firestore.rules#L784) |
-| `/users/{uid}/meals/{mealId}` | Criar | `isOwner(uid) && !isMigrationId(mealId) && isValidMeal(request.resource.data) && request.resource.data.createdAt == request.time` | [L785](../firestore.rules#L785) |
-| `/users/{uid}/meals/{mealId}` | Alterar | `isOwner(uid) && isValidMeal(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L789](../firestore.rules#L789) |
-| `/users/{uid}/meals/{mealId}` | Excluir | `isOwner(uid)` | [L792](../firestore.rules#L792) |
-| `/users/{uid}/weights/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L809](../firestore.rules#L809) |
-| `/users/{uid}/weights/{dayId}` | Criar, Alterar | `isOwner(uid) && isValidWeight(request.resource.data)` | [L810](../firestore.rules#L810) |
-| `/users/{uid}/weights/{dayId}` | Excluir | `isOwner(uid)` | [L811](../firestore.rules#L811) |
-| `/users/{uid}/nutrition/{docId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L840](../firestore.rules#L840) |
-| `/users/{uid}/nutrition/{docId}` | Criar, Alterar | `docId == 'profile' && (isOwner(uid) \|\| isActiveCoachOf(uid)) && isValidNutritionProfile(request.resource.data)` | [L841](../firestore.rules#L841) |
-| `/users/{uid}/nutrition/{docId}` | Excluir | `false` | [L844](../firestore.rules#L844) |
-| `/users/{uid}/intake/{docId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L884](../firestore.rules#L884) |
-| `/users/{uid}/intake/{docId}` | Criar, Alterar | `docId == 'main' && isOwner(uid) && isValidIntake(request.resource.data)` | [L885](../firestore.rules#L885) |
-| `/users/{uid}/intake/{docId}` | Excluir | `false` | [L886](../firestore.rules#L886) |
-| `/users/{uid}/supplements/{supplementId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L922](../firestore.rules#L922) |
-| `/users/{uid}/supplements/{supplementId}` | Criar | `isOwner(uid) && !isMigrationId(supplementId) && isValidSupplement(request.resource.data) && request.resource.data.createdAt == request.time` | [L923](../firestore.rules#L923) |
-| `/users/{uid}/supplements/{supplementId}` | Alterar | `isOwner(uid) && isValidSupplement(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L927](../firestore.rules#L927) |
-| `/users/{uid}/supplements/{supplementId}` | Excluir | `isOwner(uid)` | [L930](../firestore.rules#L930) |
-| `/users/{uid}/supplementDays/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L949](../firestore.rules#L949) |
-| `/users/{uid}/supplementDays/{dayId}` | Criar, Alterar | `isOwner(uid) && isValidSupplementDay(request.resource.data)` | [L950](../firestore.rules#L950) |
-| `/users/{uid}/supplementDays/{dayId}` | Excluir | `isOwner(uid)` | [L951](../firestore.rules#L951) |
-| `/users/{uid}/skills/{docId}` | Ler | `docId == 'progress' && (isOwner(uid) \|\| isActiveCoachOf(uid))` | [L1114](../firestore.rules#L1114) |
-| `/users/{uid}/skills/{docId}` | Criar | `docId == 'progress' && isValidSkillProgress(request.resource.data) && isOwnerSkillWrite()` | [L1115](../firestore.rules#L1115) |
-| `/users/{uid}/skills/{docId}` | Alterar | `docId == 'progress' && isValidSkillProgress(request.resource.data) && (isOwnerSkillWrite() \|\| isCoachValidation())` | [L1118](../firestore.rules#L1118) |
-| `/users/{uid}/skills/{docId}` | Excluir | `false` | [L1121](../firestore.rules#L1121) |
-| `/invites/{token}` | Obter um | `isSignedIn()` | [L1175](../firestore.rules#L1175) |
-| `/invites/{token}` | Listar | `isOwnInvite()` | [L1176](../firestore.rules#L1176) |
-| `/invites/{token}` | Criar | `isValidNewInvite()` | [L1177](../firestore.rules#L1177) |
-| `/invites/{token}` | Alterar | `isRevoke() \|\| isConsume()` | [L1178](../firestore.rules#L1178) |
-| `/invites/{token}` | Excluir | `isOwnInvite()` | [L1179](../firestore.rules#L1179) |
-| `/coachLinks/{linkId}` | Ler | `resource == null ? isNamedInId() : isParty(resource.data)` | [L1226](../firestore.rules#L1226) |
-| `/coachLinks/{linkId}` | Criar | `isValidAccept()` | [L1228](../firestore.rules#L1228) |
-| `/coachLinks/{linkId}` | Alterar | `isPersonal() && request.auth.uid == resource.data.personalUid && changedOnly(['status', 'updatedAt']) && request.resource.data.updatedAt == request.time && resource.data.status in ['active', 'paused'] && request.resource.data.status in ['active', 'paused']` | [L1231](../firestore.rules#L1231) |
-| `/coachLinks/{linkId}` | Excluir | `(isPersonal() && request.auth.uid == resource.data.personalUid) \|\| isOwner(resource.data.alunoId)` | [L1239](../firestore.rules#L1239) |
-| `/{document=**}` | Ler, Gravar | `false` | [L1246](../firestore.rules#L1246) |
+| `/users/{uid}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L136](../firestore.rules#L136) |
+| `/users/{uid}` | Criar | `isOwner(uid) && isValidNewUser()` | [L137](../firestore.rules#L137) |
+| `/users/{uid}` | Alterar | `(isOwner(uid) && isValidUserUpdate()) \|\| ((isOwner(uid) \|\| isActiveCoachOf(uid)) && isValidActiveProgramUpdate())` | [L138](../firestore.rules#L138) |
+| `/users/{uid}` | Excluir | `false` | [L140](../firestore.rules#L140) |
+| `/users/{uid}/foodLogs/{rest=**}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L144](../firestore.rules#L144) |
+| `/users/{uid}/foodLogs/{rest=**}` | Gravar | `isOwner(uid)` | [L145](../firestore.rules#L145) |
+| `/users/{uid}/goals/{rest=**}` | Ler, Gravar | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L149](../firestore.rules#L149) |
+| `/users/{uid}/programs/{programId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L205](../firestore.rules#L205) |
+| `/users/{uid}/programs/{programId}` | Criar | `(isOwner(uid) \|\| isActiveCoachOf(uid)) && !isMigrationId(programId) && validProgramWrite(request.resource.data) && request.resource.data.createdBy == request.auth.uid && request.resource.data.createdAt == request.time` | [L207](../firestore.rules#L207) |
+| `/users/{uid}/programs/{programId}` | Alterar | `(isArchivingOrphan() \|\| ((isActiveCoachOf(uid) \|\| (isOwner(uid) && isCreator())) && validProgramWrite(request.resource.data) && request.resource.data.createdBy == resource.data.createdBy && request.resource.data.createdByName == resource.data.createdByName && request.resource.data.createdAt == resource.data.createdAt)) && (resource.data.get('schemaVersion', null) != 2 \|\| request.resource.data.get('schemaVersion', null) == 2)` | [L214](../firestore.rules#L214) |
+| `/users/{uid}/programs/{programId}` | Excluir | `(isActiveCoachOf(uid) \|\| (isOwner(uid) && isCreator())) && getAfter(/databases/$(database)/documents/users/$(uid)).data.get('activeProgramId', null) != programId` | [L222](../firestore.rules#L222) |
+| `/users/{uid}/programs/{programId}/days/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L268](../firestore.rules#L268) |
+| `/users/{uid}/programs/{programId}/days/{dayId}` | Criar, Alterar | `(isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)) && programIsV2() && validDay(request.resource.data)` | [L269](../firestore.rules#L269) |
+| `/users/{uid}/programs/{programId}/days/{dayId}` | Excluir | `isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)` | [L272](../firestore.rules#L272) |
+| `/users/{uid}/programs/{programId}/days/{dayId}/items/{itemId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L300](../firestore.rules#L300) |
+| `/users/{uid}/programs/{programId}/days/{dayId}/items/{itemId}` | Criar, Alterar | `(isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)) && dayIsV2() && validItem(request.resource.data)` | [L301](../firestore.rules#L301) |
+| `/users/{uid}/programs/{programId}/days/{dayId}/items/{itemId}` | Excluir | `isActiveCoachOf(uid) \|\| (isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.createdBy == uid)` | [L304](../firestore.rules#L304) |
+| `/users/{uid}/exercises/{exerciseId}` | Ler | `isOwner(uid)` | [L333](../firestore.rules#L333) |
+| `/users/{uid}/exercises/{exerciseId}` | Criar | `isOwner(uid) && !isMigrationId(exerciseId) && isValidExercise(request.resource.data) && request.resource.data.createdAt == request.time` | [L334](../firestore.rules#L334) |
+| `/users/{uid}/exercises/{exerciseId}` | Alterar | `isOwner(uid) && isValidExercise(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L338](../firestore.rules#L338) |
+| `/users/{uid}/exercises/{exerciseId}` | Excluir | `isOwner(uid)` | [L341](../firestore.rules#L341) |
+| `/users/{uid}/sessionLocks/{lockId}` | Ler | `isOwner(uid)` | [L357](../firestore.rules#L357) |
+| `/users/{uid}/sessionLocks/{lockId}` | Criar | `isOwner(uid) && lockId == 'active' && request.resource.data.keys().hasOnly(['sessionId']) && request.resource.data.sessionId is string && existsAfter(sessionPath(request.resource.data.sessionId)) && getAfter(sessionPath(request.resource.data.sessionId)).data.status == 'active' && getAfter(sessionPath(request.resource.data.sessionId)).data.activeLock == true` | [L358](../firestore.rules#L358) |
+| `/users/{uid}/sessionLocks/{lockId}` | Alterar | `false` | [L364](../firestore.rules#L364) |
+| `/users/{uid}/sessionLocks/{lockId}` | Excluir | `isOwner(uid) && lockId == 'active' && (!existsAfter(sessionPath(resource.data.sessionId)) \|\| getAfter(sessionPath(resource.data.sessionId)).data.status != 'active')` | [L365](../firestore.rules#L365) |
+| `/users/{uid}/sessions/{sessionId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L428](../firestore.rules#L428) |
+| `/users/{uid}/sessions/{sessionId}` | Criar | `isOwner(uid) && !isMigrationId(sessionId) && validSessionWrite(request.resource.data) && request.resource.data.status == 'active' && request.resource.data.get('activeLock', false) == true && !exists(activeLockPath()) && getAfter(activeLockPath()).data.sessionId == sessionId && request.resource.data.createdAt == request.time` | [L429](../firestore.rules#L429) |
+| `/users/{uid}/sessions/{sessionId}` | Alterar | `isOwner(uid) && validSessionWrite(request.resource.data) && (resource.data.get('schemaVersion', null) != 2 \|\| request.resource.data.get('schemaVersion', null) == 2) && keepsOrigin() && isValidTransition() && (!resource.data.get('activeLock', false) \|\| resource.data.status != 'active' \|\| (request.resource.data.status == 'active' ? getAfter(activeLockPath()).data.sessionId == sessionId : !existsAfter(activeLockPath())))` | [L437](../firestore.rules#L437) |
+| `/users/{uid}/sessions/{sessionId}` | Excluir | `isOwner(uid) && (resource.data.status != 'active' \|\| !resource.data.get('activeLock', false) \|\| !existsAfter(activeLockPath()))` | [L446](../firestore.rules#L446) |
+| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L495](../firestore.rules#L495) |
+| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}` | Criar, Alterar | `isOwner(uid) && validExercise(request.resource.data)` | [L496](../firestore.rules#L496) |
+| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}` | Excluir | `isOwner(uid)` | [L497](../firestore.rules#L497) |
+| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}/sets/{setId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L517](../firestore.rules#L517) |
+| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}/sets/{setId}` | Criar, Alterar | `isOwner(uid) && validSet(request.resource.data)` | [L518](../firestore.rules#L518) |
+| `/users/{uid}/sessions/{sessionId}/exercises/{itemId}/sets/{setId}` | Excluir | `isOwner(uid)` | [L519](../firestore.rules#L519) |
+| `/users/{uid}/exerciseStats/{exerciseId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L539](../firestore.rules#L539) |
+| `/users/{uid}/exerciseStats/{exerciseId}` | Criar, Alterar | `isOwner(uid) && isValidExerciseStats(request.resource.data)` | [L540](../firestore.rules#L540) |
+| `/users/{uid}/exerciseStats/{exerciseId}` | Excluir | `isOwner(uid)` | [L541](../firestore.rules#L541) |
+| `/users/{uid}/stats/{statsId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L642](../firestore.rules#L642) |
+| `/users/{uid}/stats/{statsId}` | Criar, Alterar | `isOwner(uid) && ((statsId == 'training' && isValidTrainingStats(request.resource.data)) \|\| (statsId == 'body' && isValidBodyStats(request.resource.data)) \|\| (statsId == 'reports' && isValidReportsStats(request.resource.data)) \|\| (statsId == 'nutrition' && isValidNutritionStats(request.resource.data)) \|\| (statsId == 'supplements' && isValidSupplementStats(request.resource.data)))` | [L643](../firestore.rules#L643) |
+| `/users/{uid}/stats/{statsId}` | Excluir | `false` | [L649](../firestore.rules#L649) |
+| `/users/{uid}/foodDays/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L693](../firestore.rules#L693) |
+| `/users/{uid}/foodDays/{dayId}` | Criar | `isOwner(uid) && validFoodDayWrite(request.resource.data) && request.resource.data.get('schemaVersion', null) == 2` | [L696](../firestore.rules#L696) |
+| `/users/{uid}/foodDays/{dayId}` | Alterar | `isOwner(uid) && validFoodDayWrite(request.resource.data) && resource.data.get('schemaVersion', null) == request.resource.data.get('schemaVersion', null)` | [L699](../firestore.rules#L699) |
+| `/users/{uid}/foodDays/{dayId}` | Excluir | `isOwner(uid)` | [L701](../firestore.rules#L701) |
+| `/users/{uid}/foodDays/{dayId}/items/{itemId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L736](../firestore.rules#L736) |
+| `/users/{uid}/foodDays/{dayId}/items/{itemId}` | Criar, Alterar | `isOwner(uid) && getAfter(/databases/$(database)/documents/users/$(uid)/foodDays/$(dayId)).data.schemaVersion == 2 && validFoodItem(request.resource.data)` | [L737](../firestore.rules#L737) |
+| `/users/{uid}/foodDays/{dayId}/items/{itemId}` | Excluir | `isOwner(uid)` | [L740](../firestore.rules#L740) |
+| `/users/{uid}/foods/{foodId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L769](../firestore.rules#L769) |
+| `/users/{uid}/foods/{foodId}` | Criar | `isOwner(uid) && !isMigrationId(foodId) && isValidFood(request.resource.data) && request.resource.data.createdAt == request.time` | [L770](../firestore.rules#L770) |
+| `/users/{uid}/foods/{foodId}` | Alterar | `isOwner(uid) && isValidFood(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L774](../firestore.rules#L774) |
+| `/users/{uid}/foods/{foodId}` | Excluir | `isOwner(uid)` | [L777](../firestore.rules#L777) |
+| `/users/{uid}/meals/{mealId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L793](../firestore.rules#L793) |
+| `/users/{uid}/meals/{mealId}` | Criar | `isOwner(uid) && !isMigrationId(mealId) && isValidMeal(request.resource.data) && request.resource.data.createdAt == request.time` | [L794](../firestore.rules#L794) |
+| `/users/{uid}/meals/{mealId}` | Alterar | `isOwner(uid) && isValidMeal(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L798](../firestore.rules#L798) |
+| `/users/{uid}/meals/{mealId}` | Excluir | `isOwner(uid)` | [L801](../firestore.rules#L801) |
+| `/users/{uid}/weights/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L818](../firestore.rules#L818) |
+| `/users/{uid}/weights/{dayId}` | Criar, Alterar | `isOwner(uid) && isValidWeight(request.resource.data)` | [L819](../firestore.rules#L819) |
+| `/users/{uid}/weights/{dayId}` | Excluir | `isOwner(uid)` | [L820](../firestore.rules#L820) |
+| `/users/{uid}/nutrition/{docId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L849](../firestore.rules#L849) |
+| `/users/{uid}/nutrition/{docId}` | Criar, Alterar | `docId == 'profile' && (isOwner(uid) \|\| isActiveCoachOf(uid)) && isValidNutritionProfile(request.resource.data)` | [L850](../firestore.rules#L850) |
+| `/users/{uid}/nutrition/{docId}` | Excluir | `false` | [L853](../firestore.rules#L853) |
+| `/users/{uid}/intake/{docId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L893](../firestore.rules#L893) |
+| `/users/{uid}/intake/{docId}` | Criar, Alterar | `docId == 'main' && isOwner(uid) && isValidIntake(request.resource.data)` | [L894](../firestore.rules#L894) |
+| `/users/{uid}/intake/{docId}` | Excluir | `false` | [L895](../firestore.rules#L895) |
+| `/users/{uid}/supplements/{supplementId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L931](../firestore.rules#L931) |
+| `/users/{uid}/supplements/{supplementId}` | Criar | `isOwner(uid) && !isMigrationId(supplementId) && isValidSupplement(request.resource.data) && request.resource.data.createdAt == request.time` | [L932](../firestore.rules#L932) |
+| `/users/{uid}/supplements/{supplementId}` | Alterar | `isOwner(uid) && isValidSupplement(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L936](../firestore.rules#L936) |
+| `/users/{uid}/supplements/{supplementId}` | Excluir | `isOwner(uid)` | [L939](../firestore.rules#L939) |
+| `/users/{uid}/supplementDays/{dayId}` | Ler | `isOwner(uid) \|\| isActiveCoachOf(uid)` | [L958](../firestore.rules#L958) |
+| `/users/{uid}/supplementDays/{dayId}` | Criar, Alterar | `isOwner(uid) && isValidSupplementDay(request.resource.data)` | [L959](../firestore.rules#L959) |
+| `/users/{uid}/supplementDays/{dayId}` | Excluir | `isOwner(uid)` | [L960](../firestore.rules#L960) |
+| `/users/{uid}/skills/{docId}` | Ler | `docId == 'progress' && (isOwner(uid) \|\| isActiveCoachOf(uid))` | [L1123](../firestore.rules#L1123) |
+| `/users/{uid}/skills/{docId}` | Criar | `docId == 'progress' && isValidSkillProgress(request.resource.data) && isOwnerSkillWrite()` | [L1124](../firestore.rules#L1124) |
+| `/users/{uid}/skills/{docId}` | Alterar | `docId == 'progress' && isValidSkillProgress(request.resource.data) && (isOwnerSkillWrite() \|\| isCoachValidation())` | [L1127](../firestore.rules#L1127) |
+| `/users/{uid}/skills/{docId}` | Excluir | `false` | [L1130](../firestore.rules#L1130) |
+| `/users/{uid}/explorer/{docId}` | Ler | `docId == 'entrada' && isOwner(uid)` | [L1196](../firestore.rules#L1196) |
+| `/users/{uid}/explorer/{docId}` | Criar | `docId == 'entrada' && isOwner(uid) && isValidExplorerEntry(request.resource.data)` | [L1197](../firestore.rules#L1197) |
+| `/users/{uid}/explorer/{docId}` | Alterar | `false` | [L1200](../firestore.rules#L1200) |
+| `/users/{uid}/explorer/{docId}` | Excluir | `false` | [L1201](../firestore.rules#L1201) |
+| `/invites/{token}` | Obter um | `isSignedIn()` | [L1255](../firestore.rules#L1255) |
+| `/invites/{token}` | Listar | `isOwnInvite()` | [L1256](../firestore.rules#L1256) |
+| `/invites/{token}` | Criar | `isValidNewInvite()` | [L1257](../firestore.rules#L1257) |
+| `/invites/{token}` | Alterar | `isRevoke() \|\| isConsume()` | [L1258](../firestore.rules#L1258) |
+| `/invites/{token}` | Excluir | `isOwnInvite()` | [L1259](../firestore.rules#L1259) |
+| `/coachLinks/{linkId}` | Ler | `resource == null ? isNamedInId() : isParty(resource.data)` | [L1306](../firestore.rules#L1306) |
+| `/coachLinks/{linkId}` | Criar | `isValidAccept()` | [L1308](../firestore.rules#L1308) |
+| `/coachLinks/{linkId}` | Alterar | `isPersonal() && request.auth.uid == resource.data.personalUid && changedOnly(['status', 'updatedAt']) && request.resource.data.updatedAt == request.time && resource.data.status in ['active', 'paused'] && request.resource.data.status in ['active', 'paused']` | [L1311](../firestore.rules#L1311) |
+| `/coachLinks/{linkId}` | Excluir | `(isPersonal() && request.auth.uid == resource.data.personalUid) \|\| isOwner(resource.data.alunoId)` | [L1319](../firestore.rules#L1319) |
+| `/explorerStats/{docId}` | Ler | `false` | [L1344](../firestore.rules#L1344) |
+| `/explorerStats/{docId}` | Criar | `isValidExplorerStat(request.resource.data) && request.resource.data.count == 1` | [L1345](../firestore.rules#L1345) |
+| `/explorerStats/{docId}` | Alterar | `isValidExplorerStat(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count']) && resource.data.count is int && request.resource.data.count == resource.data.count + 1` | [L1347](../firestore.rules#L1347) |
+| `/explorerStats/{docId}` | Excluir | `false` | [L1351](../firestore.rules#L1351) |
+| `/{document=**}` | Ler, Gravar | `false` | [L1357](../firestore.rules#L1357) |
 
 <!-- docs-gen:fim regras -->
 
@@ -186,31 +195,33 @@ Os validadores abaixo declaram uma lista fechada de campos no primeiro nível. A
 
 | Validador | Campos exigidos em `hasAll` | Demais campos aceitos em `hasOnly` |
 | --- | --- | --- |
-| [isValidNewUser](../firestore.rules#L98) | `name`, `email`, `photoURL`, `role`, `createdAt`, `updatedAt` | Nenhum |
-| [isValidProgram](../firestore.rules#L155) | `name`, `active`, `createdBy`, `createdByName`, `days`, `videoUrls`, `createdAt`, `updatedAt` | `goal`, `schemaVersion`, `dayCount` |
-| [validDay](../firestore.rules#L241) | `id`, `name`, `focus`, `items`, `schemaVersion` | `split`, `ladderTrack`, `itemCount` |
-| [validItem](../firestore.rules#L267) | `id`, `exerciseId`, `ex`, `sets`, `restSec` | `repMin`, `repMax`, `loadKg`, `durationSec`, `distanceM`, `groupId`, `note`, `videoUrl` |
-| [isValidExercise](../firestore.rules#L304) | `name`, `aliases`, `group`, `primary`, `secondary`, `view`, `focus`, `equipment`, `place`, `tracking`, `steps`, `custom`, `createdAt`, `updatedAt` | `nameEn` |
-| [isValidSession](../firestore.rules#L362) | `programId`, `programName`, `dayId`, `dayName`, `status`, `startedAt`, `date`, `retro`, `exercises`, `totals`, `prs`, `muscles`, `createdAt`, `updatedAt` | `finishedAt`, `durationSec`, `note`, `previous`, `activeLock`, `schemaVersion`, `exerciseCount` |
-| [validExercise](../firestore.rules#L458) | `itemId`, `exerciseId`, `ex`, `target`, `sets`, `schemaVersion` | `groupId`, `skipped`, `swappedFrom`, `setCount` |
-| [validSet](../firestore.rules#L491) | `type`, `done` | `weightKg`, `reps`, `durationSec`, `distanceM`, `assist`, `height`, `doneAt`, `pr` |
-| [isValidExerciseStats](../firestore.rules#L519) | `name`, `last`, `best`, `history`, `count`, `updatedAt` | Nenhum |
-| [isValidTrainingStats](../firestore.rules#L539) | `lastSession`, `streakWeeks`, `weekKey`, `weekSessions`, `weekVolumeKg`, `weekSets`, `calendar`, `totalSessions`, `recent`, `lastByDay`, `updatedAt` | `programs` |
-| [isValidBodyStats](../firestore.rules#L569) | `last`, `first`, `recent`, `trendKg`, `weeklyRateKg`, `updatedAt` | Nenhum |
-| [isValidReportsStats](../firestore.rules#L600) | `weeks`, `months`, `total`, `days`, `records`, `updatedAt` | Nenhum |
-| [isValidNutritionStats](../firestore.rules#L614) | `days`, `updatedAt` | Nenhum |
-| [isValidSupplementStats](../firestore.rules#L626) | `updatedAt` | `items` |
-| [isValidFoodDay](../firestore.rules#L661) | `date`, `items`, `waterMl`, `totals`, `updatedAt` | `goalSnapshot`, `schemaVersion`, `itemCount`, `itemOrder` |
-| [validFoodItem](../firestore.rules#L711) | `id`, `slot`, `foodId`, `name`, `brand`, `qty`, `per`, `kcal`, `proteinG`, `carbsG`, `fatG`, `fiberG`, `source`, `createdAt` | Nenhum |
-| [isValidFood](../firestore.rules#L739) | `name`, `servingLabel`, `kcal`, `proteinG`, `carbsG`, `fatG`, `fiberG`, `favorite`, `source`, `createdAt`, `updatedAt` | `brand`, `servingGrams`, `barcode` |
-| [isValidMeal](../firestore.rules#L774) | `name`, `slot`, `items`, `totals`, `createdAt`, `updatedAt` | Nenhum |
-| [isValidWeight](../firestore.rules#L798) | `date`, `weightKg`, `updatedAt` | `note` |
-| [isValidNutritionProfile](../firestore.rules#L818) | `sex`, `birthYear`, `heightCm`, `activity`, `goal`, `targetKcal`, `targetProteinG`, `targetCarbsG`, `targetFatG`, `targetFiberG`, `targetWaterMl`, `setBy`, `setByName`, `updatedAt` | `targetWeightKg` |
-| [isValidIntake](../firestore.rules#L864) | `goal`, `experience`, `daysPerWeek`, `sessionMin`, `setup`, `limitations`, `limitationsNote`, `sex`, `birthYear`, `heightCm`, `weightKg`, `targetWeightKg`, `food`, `foodNote`, `updatedAt` | Nenhum |
-| [isValidSupplement](../firestore.rules#L907) | `kind`, `name`, `dose`, `moment`, `schedule`, `active`, `order`, `createdAt`, `updatedAt` | `note` |
-| [isValidSupplementDay](../firestore.rules#L940) | `date`, `updatedAt` | `taken` |
-| [isValidSkillProgress](../firestore.rules#L1038) | `skills`, `xp`, `level`, `lastSkill`, `updatedAt` | Nenhum |
-| [isValidNewInvite](../firestore.rules#L1130) | `personalUid`, `personalName`, `status`, `createdAt`, `expiresAt`, `usedBy` | `note` |
-| [isValidAccept](../firestore.rules#L1197) | `personalUid`, `alunoId`, `status`, `inviteToken`, `personalName`, `alunoName`, `alunoPhotoURL`, `createdAt`, `updatedAt` | Nenhum |
+| [isValidNewUser](../firestore.rules#L107) | `name`, `email`, `photoURL`, `role`, `createdAt`, `updatedAt` | Nenhum |
+| [isValidProgram](../firestore.rules#L164) | `name`, `active`, `createdBy`, `createdByName`, `days`, `videoUrls`, `createdAt`, `updatedAt` | `goal`, `schemaVersion`, `dayCount` |
+| [validDay](../firestore.rules#L250) | `id`, `name`, `focus`, `items`, `schemaVersion` | `split`, `ladderTrack`, `itemCount` |
+| [validItem](../firestore.rules#L276) | `id`, `exerciseId`, `ex`, `sets`, `restSec` | `repMin`, `repMax`, `loadKg`, `durationSec`, `distanceM`, `groupId`, `note`, `videoUrl` |
+| [isValidExercise](../firestore.rules#L313) | `name`, `aliases`, `group`, `primary`, `secondary`, `view`, `focus`, `equipment`, `place`, `tracking`, `steps`, `custom`, `createdAt`, `updatedAt` | `nameEn` |
+| [isValidSession](../firestore.rules#L371) | `programId`, `programName`, `dayId`, `dayName`, `status`, `startedAt`, `date`, `retro`, `exercises`, `totals`, `prs`, `muscles`, `createdAt`, `updatedAt` | `finishedAt`, `durationSec`, `note`, `previous`, `activeLock`, `schemaVersion`, `exerciseCount` |
+| [validExercise](../firestore.rules#L467) | `itemId`, `exerciseId`, `ex`, `target`, `sets`, `schemaVersion` | `groupId`, `skipped`, `swappedFrom`, `setCount` |
+| [validSet](../firestore.rules#L500) | `type`, `done` | `weightKg`, `reps`, `durationSec`, `distanceM`, `assist`, `height`, `doneAt`, `pr` |
+| [isValidExerciseStats](../firestore.rules#L528) | `name`, `last`, `best`, `history`, `count`, `updatedAt` | Nenhum |
+| [isValidTrainingStats](../firestore.rules#L548) | `lastSession`, `streakWeeks`, `weekKey`, `weekSessions`, `weekVolumeKg`, `weekSets`, `calendar`, `totalSessions`, `recent`, `lastByDay`, `updatedAt` | `programs` |
+| [isValidBodyStats](../firestore.rules#L578) | `last`, `first`, `recent`, `trendKg`, `weeklyRateKg`, `updatedAt` | Nenhum |
+| [isValidReportsStats](../firestore.rules#L609) | `weeks`, `months`, `total`, `days`, `records`, `updatedAt` | Nenhum |
+| [isValidNutritionStats](../firestore.rules#L623) | `days`, `updatedAt` | Nenhum |
+| [isValidSupplementStats](../firestore.rules#L635) | `updatedAt` | `items` |
+| [isValidFoodDay](../firestore.rules#L670) | `date`, `items`, `waterMl`, `totals`, `updatedAt` | `goalSnapshot`, `schemaVersion`, `itemCount`, `itemOrder` |
+| [validFoodItem](../firestore.rules#L720) | `id`, `slot`, `foodId`, `name`, `brand`, `qty`, `per`, `kcal`, `proteinG`, `carbsG`, `fatG`, `fiberG`, `source`, `createdAt` | Nenhum |
+| [isValidFood](../firestore.rules#L748) | `name`, `servingLabel`, `kcal`, `proteinG`, `carbsG`, `fatG`, `fiberG`, `favorite`, `source`, `createdAt`, `updatedAt` | `brand`, `servingGrams`, `barcode` |
+| [isValidMeal](../firestore.rules#L783) | `name`, `slot`, `items`, `totals`, `createdAt`, `updatedAt` | Nenhum |
+| [isValidWeight](../firestore.rules#L807) | `date`, `weightKg`, `updatedAt` | `note` |
+| [isValidNutritionProfile](../firestore.rules#L827) | `sex`, `birthYear`, `heightCm`, `activity`, `goal`, `targetKcal`, `targetProteinG`, `targetCarbsG`, `targetFatG`, `targetFiberG`, `targetWaterMl`, `setBy`, `setByName`, `updatedAt` | `targetWeightKg` |
+| [isValidIntake](../firestore.rules#L873) | `goal`, `experience`, `daysPerWeek`, `sessionMin`, `setup`, `limitations`, `limitationsNote`, `sex`, `birthYear`, `heightCm`, `weightKg`, `targetWeightKg`, `food`, `foodNote`, `updatedAt` | Nenhum |
+| [isValidSupplement](../firestore.rules#L916) | `kind`, `name`, `dose`, `moment`, `schedule`, `active`, `order`, `createdAt`, `updatedAt` | `note` |
+| [isValidSupplementDay](../firestore.rules#L949) | `date`, `updatedAt` | `taken` |
+| [isValidSkillProgress](../firestore.rules#L1047) | `skills`, `xp`, `level`, `lastSkill`, `updatedAt` | Nenhum |
+| [isValidExplorerEntry](../firestore.rules#L1181) | `channel`, `page`, `campaign`, `originAt`, `quiz`, `createdAt` | Nenhum |
+| [isValidNewInvite](../firestore.rules#L1210) | `personalUid`, `personalName`, `status`, `createdAt`, `expiresAt`, `usedBy` | `note` |
+| [isValidAccept](../firestore.rules#L1277) | `personalUid`, `alunoId`, `status`, `inviteToken`, `personalName`, `alunoName`, `alunoPhotoURL`, `createdAt`, `updatedAt` | Nenhum |
+| [isValidExplorerStat](../firestore.rules#L1333) | `date`, `event`, `page`, `channel`, `count` | Nenhum |
 
 <!-- docs-gen:fim campos -->

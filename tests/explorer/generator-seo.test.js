@@ -169,13 +169,9 @@ describe('gerador Explorer: SEO, sitemap, JSON-LD e interruptor indexable', () =
 
   test('contratos das paginas: escada do hub, apoio, filtro, CTA /skills/<id> e figura poseSvg', async () => {
     await withTempDist(async (dir) => {
-      const baseCatalog = loadCatalog()
-      const catalogWithPose = {
-        ...baseCatalog,
-        skills: baseCatalog.skills.map((skill) =>
-          skill.publishable ? { ...skill, pose: { alt: `Posição de ${skill.name}` } } : skill,
-        ),
-      }
+      // As 10 publicáveis já têm pose real no catálogo (frente das figuras, integrada pela A.N.A.).
+      const catalogWithPose = loadCatalog()
+      expect(catalogWithPose.skills.filter((skill) => skill.publishable && skill.pose)).toHaveLength(10)
       const result = await buildExplorer({ distDir: dir, catalog: catalogWithPose, env: {} })
 
       // Apenas 10 paginas de skill
