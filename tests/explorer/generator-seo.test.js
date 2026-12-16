@@ -212,7 +212,7 @@ describe('gerador Explorer: SEO, sitemap, JSON-LD e interruptor indexable', () =
       // Musculo: selected ombros e um [data-filter-scope]
       const muscleHtml = readPage(dir, '/calistenia/musculo/ombros/')
       expect(muscleHtml.match(/data-filter-scope/g)).toHaveLength(1)
-      expect(muscleHtml).toContain('data-selected="front-deltoids back-deltoids"')
+      expect(muscleHtml).toMatch(/data-muscle-option="front-deltoids"[^>]*aria-pressed="true"/)
       expect(muscleHtml.match(/data-skill-card="/g)).toHaveLength(10)
       expect(muscleHtml).toMatch(/data-filter-empty\s+hidden/)
     })
