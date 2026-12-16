@@ -31,7 +31,8 @@ describe('gerador Explorer: SEO, sitemap, JSON-LD e interruptor indexable', () =
       const site = { ...loadSite(), indexable: false }
       const result = await buildExplorer({ distDir: dir, site, env: {} })
 
-      expect(result.pages).toHaveLength(16)
+      // 16 páginas de conteúdo + a de "não encontrado".
+      expect(result.pages).toHaveLength(17)
 
       // 3 fontes copiadas
       for (const file of [
@@ -154,9 +155,15 @@ describe('gerador Explorer: SEO, sitemap, JSON-LD e interruptor indexable', () =
 
       for (const page of result.pages) {
         const html = readPage(dir, page.path)
+        if (page.pageKey === 'nao-encontrado') {
+          // A página de "não encontrado" nunca vai para o Google, nem com o interruptor ligado.
+          expect(html).toContain('<meta name="robots" content="noindex,nofollow">')
+          continue
+        }
         expect(html).toContain('<meta name="robots" content="index,follow">')
         expect(html).not.toContain('noindex')
       }
+      expect(readFileSync(result.sitemapPath, 'utf8')).not.toContain('nao-encontrado')
 
       const robots = readFileSync(result.robotsPath, 'utf8')
       expect(robots).toContain('Allow: /')

@@ -85,7 +85,8 @@ function unwrapOuterMain(html) {
 }
 
 export function renderLayout(ctx, page) {
-  const robots = robotsMeta(ctx)
+  // A página de "não encontrado" nunca vai para o Google, nem com o interruptor ligado.
+  const robots = page.noindex ? 'noindex,nofollow' : robotsMeta(ctx)
   const canonical = ctx.absolute(page.path)
   const ogType = page.ogType ?? (page.pageKey === 'inicio' ? 'website' : 'article')
   const ogImage = page.ogImage

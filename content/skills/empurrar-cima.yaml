@@ -171,8 +171,8 @@ skills:
       - Mãos longe demais da parede.
       - Dobrar os cotovelos.
     progressions:
-      - text: Pike hold com os pés num banco
-      - text: Subir e descer caminhando na parede (wall walk)
+      - text: Segure o V invertido com os pés num banco.
+      - text: Suba e desça caminhando com os pés na parede.
       - exercise: parada-parede-barriga
     muscles:
       primary: [front-deltoids]
@@ -815,15 +815,15 @@ skills:
     target: { sets: 1, value: 30 }
     criterion: 30 s em tripé, com mais peso nas mãos do que na cabeça
     cues:
-      - Cabeça e mãos formam um triângulo no chão.
-      - Apoie os joelhos nos cotovelos, como no frog stand, antes de subir as pernas.
-      - Suba as pernas juntas e devagar até esticarem.
-      - Deixe mais peso nas mãos do que na cabeça.
+      - Apoie as mãos no chão na largura dos ombros e o alto da cabeça à frente delas, formando um triângulo.
+      - Suba o quadril e apoie os joelhos nos cotovelos, como no sapinho.
+      - Tire os joelhos dos cotovelos e suba as pernas juntas, devagar, até esticarem.
+      - Empurre o chão com as mãos para o peso ficar mais nelas do que na cabeça.
     commonErrors:
-      - Jogar o peso todo no pescoço.
-      - Subir chutando.
+      - Deixar o peso todo no pescoço.
+      - Subir chutando as pernas.
     progressions:
-      - text: Apoie os joelhos nos cotovelos antes de estender as pernas.
+      - text: Segure só com os joelhos nos cotovelos até ficar firme, depois estique as pernas.
       - exercise: parada-cabeca
     muscles:
       primary: [front-deltoids, abs]

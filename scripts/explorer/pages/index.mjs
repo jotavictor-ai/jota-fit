@@ -6,5 +6,6 @@ import * as trail from './trail.mjs'
 import * as muscle from './muscle.mjs'
 import * as about from './about.mjs'
 import * as quiz from './quiz.mjs'
+import * as notFound from './not-found.mjs'
 
-export const PAGES = [home, hub, skill, trail, muscle, about, quiz]
+export const PAGES = [home, hub, skill, trail, muscle, about, quiz, notFound]

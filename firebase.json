@@ -31,6 +31,10 @@
     ],
     "rewrites": [
       {
+        "source": "/calistenia/**",
+        "destination": "/calistenia/nao-encontrado/index.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

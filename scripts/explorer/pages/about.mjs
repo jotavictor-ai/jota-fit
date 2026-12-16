@@ -29,7 +29,8 @@ export function render(ctx) {
 
   <section class="jf-gen-about-block" aria-labelledby="sobre-dados">
     <h2 id="sobre-dados" class="jf-h2">O que esta página guarda</h2>
-    <p>No seu próprio aparelho, o navegador guarda só duas coisas: de onde você chegou na primeira visita e o resultado do teste de 1 minuto. Nada disso sai do aparelho antes do cadastro: esses dados só vão para a sua conta se você escolher criar uma no Jota Fit.</p>
+    <p>No seu próprio aparelho, o navegador guarda só duas coisas: de onde você chegou na primeira visita e o resultado do teste de 1 minuto. Nada disso sai do aparelho antes do cadastro.</p>
+    <p>Se você criar uma conta no Jota Fit, ela guarda de onde veio a sua primeira visita (Google, Instagram, QR Code ou acesso direto), a página por onde você entrou e, se você fez o teste, as suas respostas e o degrau de cada trilha. Isso serve para saber quais páginas ajudam mais e para abrir o app no seu degrau. Se a conta já existia antes, só o resultado do teste é guardado.</p>
     <p>Para saber quais guias ajudam mais, registramos uma contagem anônima de visitas, cliques nos botões e conclusões do teste, sem cookie de rastreamento e sem nenhum dado pessoal.</p>
   </section>
 
