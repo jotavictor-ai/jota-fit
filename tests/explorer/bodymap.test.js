@@ -43,7 +43,7 @@ describe('renderBodyMap: HTML gerado no build', () => {
     )
     const unusedMuscles = MUSCLES.filter((key) => !usedMuscles.has(key))
 
-    const svgTargets = new Set(extractMatches(html, /<g[^>]*data-muscle="([a-z-]+)"[^>]*role="button"/g))
+    const svgTargets = new Set(extractMatches(html, /<polygon[^>]*data-muscle="([a-z-]+)"[^>]*role="button"/g))
     const listTargets = new Set(extractMatches(html, /data-muscle-option="([a-z-]+)"/g))
 
     expect(svgTargets).toEqual(usedMuscles)

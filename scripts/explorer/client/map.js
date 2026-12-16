@@ -125,6 +125,7 @@ export function initBodyMap(root = document) {
   const statusEl = (mapEl && mapEl.querySelector('[data-filter-status]')) || root.querySelector('[data-filter-status]')
   const fallbackSkills = parseSkillIndex(mapEl?.dataset.skillIndex)
 
+  const regionGroups = mapEl ? [...mapEl.querySelectorAll('[data-muscle-group]')] : []
   const regions = mapEl ? [...mapEl.querySelectorAll('[data-muscle]')] : []
   const muscleButtons = mapEl ? [...mapEl.querySelectorAll('[data-muscle-option]')] : []
   const viewButtons = mapEl ? [...mapEl.querySelectorAll('[data-map-view]')] : []
@@ -197,12 +198,17 @@ export function initBodyMap(root = document) {
     }
 
     const pulsed = []
+    for (const group of regionGroups) {
+      const key = group.dataset.muscleGroup
+      const active = selectedSet.has(key)
+      group.dataset.selected = active ? 'true' : 'false'
+      if (pulseMuscle && key === pulseMuscle && active) pulsed.push(group)
+    }
     for (const region of regions) {
       const key = region.dataset.muscle
       const active = selectedSet.has(key)
       region.setAttribute('aria-pressed', active ? 'true' : 'false')
       region.dataset.selected = active ? 'true' : 'false'
-      if (pulseMuscle && key === pulseMuscle && active) pulsed.push(region)
     }
     if (pulsed.length) triggerIgnite(pulsed)
 
@@ -266,8 +272,11 @@ export function initBodyMap(root = document) {
     apply({ syncUrl: true })
   }
 
+  for (const group of regionGroups) {
+    group.addEventListener('click', () => handleMuscleSelect(group.dataset.muscleGroup, false))
+  }
+
   for (const region of regions) {
-    region.addEventListener('click', () => handleMuscleSelect(region.dataset.muscle, false))
     region.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()

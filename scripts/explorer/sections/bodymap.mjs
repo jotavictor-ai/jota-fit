@@ -87,18 +87,27 @@ function renderViewSvg(ctx, view, { counts, selectedSet }) {
 
   const bodyMarkup = groups
     .map(({ key, points }) => {
-      const polygons = points.map((pts) => `<polygon points="${escapeHtml(pts)}"></polygon>`).join('')
       if (key === 'base') {
+        const polygons = points.map((pts) => `<polygon points="${escapeHtml(pts)}"></polygon>`).join('')
         return `<g class="jf-map-base" fill="${BODY_COLOR}" aria-hidden="true">${polygons}</g>`
       }
       const count = counts.get(key) ?? 0
       if (count === 0) {
+        const polygons = points.map((pts) => `<polygon points="${escapeHtml(pts)}"></polygon>`).join('')
         return `<g class="jf-map-inactive" data-muscle-inactive="${escapeHtml(key)}" fill="${BODY_COLOR}" aria-hidden="true">${polygons}</g>`
       }
       const selected = selectedSet.has(key)
       const muscleName = ctx.muscleLabel(key)
       const fill = selected ? SELECTED_COLOR : ACTIVE_COLOR
-      return `<g class="jf-map-region" data-muscle="${escapeHtml(key)}" data-selected="${selected ? 'true' : 'false'}" fill="${fill}" role="button" tabindex="0" aria-label="${escapeHtml(muscleName)}" aria-pressed="${selected ? 'true' : 'false'}"><title>${escapeHtml(muscleName)}</title>${polygons}</g>`
+      const pressed = selected ? 'true' : 'false'
+      const polygons = points
+        .map((pts, index) =>
+          index === 0
+            ? `<polygon class="jf-map-hit" data-muscle="${escapeHtml(key)}" data-selected="${pressed}" role="button" tabindex="0" aria-label="${escapeHtml(muscleName)}" aria-pressed="${pressed}" points="${escapeHtml(pts)}"></polygon>`
+            : `<polygon class="jf-map-part" data-muscle-part="${escapeHtml(key)}" aria-hidden="true" points="${escapeHtml(pts)}"></polygon>`,
+        )
+        .join('')
+      return `<g class="jf-map-region" data-muscle-group="${escapeHtml(key)}" data-selected="${pressed}" fill="${fill}"><title>${escapeHtml(muscleName)}</title>${polygons}</g>`
     })
     .join('')
 
@@ -180,7 +189,7 @@ export function renderBodyMap(ctx, { skills = [], selected = [] } = {}) {
     `<div class="jf-map-head">` +
       `<div class="jf-map-copy">` +
         `<h2 class="jf-h2 jf-map-title">Mapa muscular</h2>` +
-        `<p class="jf-map-sub">Toque numa região ou escolha um músculo abaixo.</p>` +
+        `<p class="jf-map-sub">Toque no corpo ou escolha um músculo.</p>` +
       `</div>` +
       `<div class="jf-map-switch" role="group" aria-label="Vista do corpo">` +
         `<span class="jf-map-switch-pill" aria-hidden="true"></span>` +

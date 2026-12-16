@@ -111,7 +111,7 @@
   inline-size: min(11.5rem, 56vw);
   block-size: auto;
   aspect-ratio: 1 / 2;
-  overflow: visible;
+  overflow: hidden;
   user-select: none;
 }
 
@@ -126,6 +126,10 @@
 @media (max-width: 639px) {
   .jf-map[data-view='anterior'] .jf-map-figure[data-map-panel='posterior'],
   .jf-map[data-view='posterior'] .jf-map-figure[data-map-panel='anterior'] {
+    display: none;
+  }
+
+  .jf-map-caption {
     display: none;
   }
 
@@ -148,8 +152,9 @@
   }
 
   .jf-map-stage {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 14rem));
+    justify-content: center;
+    gap: clamp(1.5rem, 6vw, 4rem);
     padding: 1.5rem 1.25rem 1.25rem;
   }
 
@@ -171,6 +176,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.jf-map-hit {
+  outline: none;
+}
+
 .jf-map-region polygon {
   fill: var(--jf-map-active);
   stroke: transparent;
@@ -179,11 +188,11 @@
   transition: fill 180ms var(--jf-ease-out), opacity 180ms var(--jf-ease-out), filter 180ms var(--jf-ease-out);
 }
 
-.jf-map[data-has-selection='true'] .jf-map-region[aria-pressed='false'] polygon {
+.jf-map[data-has-selection='true'] .jf-map-region[data-selected='false'] polygon {
   fill: var(--jf-map-active-dim);
 }
 
-.jf-map-region[aria-pressed='true'] polygon {
+.jf-map-region[data-selected='true'] polygon {
   fill: var(--jf-gold-strong);
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--jf-gold) 38%, transparent));
 }
@@ -201,14 +210,14 @@
   }
 }
 
-.jf-map-region:focus-visible polygon {
+.jf-map-region:has(:focus-visible) polygon {
   stroke: var(--jf-text);
   stroke-width: 1.5;
   paint-order: stroke;
   fill: var(--jf-gold);
 }
 
-.jf-map-region[aria-pressed='true']:focus-visible polygon {
+.jf-map-region[data-selected='true']:has(:focus-visible) polygon {
   fill: var(--jf-gold-strong);
 }
 
@@ -217,7 +226,7 @@
     fill: var(--jf-gold);
   }
 
-  .jf-map-region[aria-pressed='true']:hover polygon {
+  .jf-map-region[data-selected='true']:hover polygon {
     fill: var(--jf-gold-strong);
   }
 }
@@ -257,13 +266,14 @@
 .jf-map-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4375rem;
 }
 
 .jf-map-muscle-btn,
 .jf-map-chip {
   min-block-size: 2.75rem;
-  padding: 0 0.9375rem;
+  gap: 0.4375rem;
+  padding: 0 0.75rem;
   transition: transform 160ms var(--jf-ease-out), background-color 160ms var(--jf-ease-out), color 160ms var(--jf-ease-out), box-shadow 160ms var(--jf-ease-out);
   -webkit-tap-highlight-color: transparent;
 }
@@ -301,6 +311,7 @@
   .jf-map-muscle-btn,
   .jf-map-chip {
     min-block-size: 2.5rem;
+    padding: 0 0.875rem;
   }
 }
 
