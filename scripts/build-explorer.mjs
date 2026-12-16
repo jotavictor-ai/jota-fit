@@ -9,6 +9,7 @@ import { rolldown } from 'rolldown'
 import { ROOT, buildContext } from './explorer/context.mjs'
 import { renderLayout } from './explorer/layout.mjs'
 import { PAGES } from './explorer/pages/index.mjs'
+import { renderRobotsTxt, renderSitemapXml, validatePagesSeo } from './explorer/seo.mjs'
 
 export const EXPLORER_FONTS = [
   ['node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2', 'dm-sans-latin-wght-normal.woff2'],
@@ -77,11 +78,7 @@ export async function buildExplorer({ distDir = resolve(ROOT, 'dist'), site, cat
     for (const item of mod.render(ctx)) pages.push(item)
   }
 
-  const paths = pages.map((item) => item.path)
-  if (new Set(paths).size !== paths.length) throw new Error('Explorer: duas páginas no mesmo caminho')
-  if (paths.some((pathname) => !pathname.startsWith('/calistenia/') || !pathname.endsWith('/'))) {
-    throw new Error('Explorer: página fora de /calistenia/ ou sem barra no fim')
-  }
+  validatePagesSeo(pages)
 
   for (const item of pages) {
     const target = resolve(dist, `.${item.path}`, 'index.html')
@@ -89,7 +86,13 @@ export async function buildExplorer({ distDir = resolve(ROOT, 'dist'), site, cat
     writeFileSync(target, renderLayout(ctx, item))
   }
 
-  return { dist, out, pages, assets: ctx.assets, ctx }
+  const sitemapPath = resolve(out, 'sitemap.xml')
+  writeFileSync(sitemapPath, renderSitemapXml(ctx, pages))
+
+  const robotsPath = resolve(dist, 'robots.txt')
+  writeFileSync(robotsPath, renderRobotsTxt(ctx))
+
+  return { dist, out, pages, assets: ctx.assets, ctx, sitemapPath, robotsPath }
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href

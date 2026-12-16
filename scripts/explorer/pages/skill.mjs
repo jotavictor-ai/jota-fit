@@ -1,6 +1,7 @@
 // /calistenia/skill/<slug>/ (uma página por skill publicável). Dono: frente GERADOR.
 import { escapeHtml } from '../html.mjs'
 import { ARROW_SVG, CHEVRON_SVG, distinctCommunityName, renderPoseSlot } from '../layout.mjs'
+import { videoJsonLd } from '../seo.mjs'
 
 function splitJoaoNote(text) {
   if (!text) return null
@@ -92,9 +93,8 @@ export function render(ctx) {
   <figure class="jf-card jf-gen-loop-figure">
     <div class="jf-gen-loop-frame">
       <video class="jf-gen-loop-video" data-loop-src="${escapeHtml(loopSrc)}"${posterSrc ? ` poster="${escapeHtml(posterSrc)}"` : ''} muted playsinline loop preload="none" controls width="720" height="540" aria-label="${escapeHtml(videoDesc)}"></video>
-      <noscript><video class="jf-gen-loop-video" src="${escapeHtml(loopSrc)}"${posterSrc ? ` poster="${escapeHtml(posterSrc)}"` : ''} muted playsinline loop preload="none" controls width="720" height="540" aria-label="${escapeHtml(videoDesc)}"></video></noscript>
     </div>
-    <figcaption class="jf-gen-loop-caption">${escapeHtml(videoDesc)}</figcaption>
+    <figcaption class="jf-gen-loop-caption">${escapeHtml(videoDesc)}<noscript> <a class="jf-gen-inline-link" href="${escapeHtml(loopSrc)}">Abrir vídeo</a>.</noscript></figcaption>
   </figure>
 </section>`
       : ''
@@ -228,10 +228,9 @@ ${joaoSection}
         { name: ctx.site.hub.title, path: hubPath },
         { name: skill.name, path: pagePath },
       ],
+      jsonLd: hasLoop ? [videoJsonLd(ctx, skill, videoDesc)] : [],
       body,
       scripts: ['track'],
-      _skill: skill,
-      _videoDesc: hasLoop ? videoDesc : null,
     }
   })
 }

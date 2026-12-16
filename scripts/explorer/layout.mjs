@@ -2,6 +2,7 @@
 // Page (contrato em .agent-context/FROZEN.md):
 // { path, pageKey, title, description, body, scripts?, jsonLd?, breadcrumb?, ogType?, ogImage?, stickyCta? }
 import { escapeHtml, skillCardAttrs } from './html.mjs'
+import { pageJsonLd, resolveBreadcrumb, robotsMeta, serializeJsonLd } from './seo.mjs'
 
 const PRIMARY_FONT_HREF = '/calistenia/assets/fonts/dm-sans-latin-wght-normal.woff2'
 const DISCLAIMER = 'Conteúdo educativo, igual para todos. Não substitui acompanhamento profissional.'
@@ -69,10 +70,6 @@ export function renderSkillCard(ctx, skill, { idPrefix = 'card' } = {}) {
   </li>`
 }
 
-function safeJsonLd(value) {
-  return JSON.stringify(value).replace(/</g, '\\u003c')
-}
-
 function renderBreadcrumb(items) {
   if (!Array.isArray(items) || items.length < 2) return ''
   const rows = items.map((item, index) => {
@@ -88,17 +85,15 @@ function unwrapOuterMain(html) {
 }
 
 export function renderLayout(ctx, page) {
-  const robots = ctx.indexable ? 'index,follow' : 'noindex,nofollow'
+  const robots = robotsMeta(ctx)
   const canonical = ctx.absolute(page.path)
   const ogType = page.ogType ?? (page.pageKey === 'inicio' ? 'website' : 'article')
   const ogImage = page.ogImage
     ? `<meta property="og:image" content="${escapeHtml(ctx.absolute(page.ogImage))}">`
     : ''
 
-  const jsonLdItems = Array.isArray(page.jsonLd) ? page.jsonLd.filter(Boolean) : []
-  const jsonLdTags = jsonLdItems
-    .map((item) => `<script type="application/ld+json">${safeJsonLd(item)}</script>`)
-    .join('')
+  const breadcrumbItems = resolveBreadcrumb(ctx, page)
+  const jsonLdTags = serializeJsonLd(pageJsonLd(ctx, page, breadcrumbItems))
 
   const scriptNames = [...new Set(page.scripts ?? [])]
   const scriptTags = scriptNames
@@ -121,7 +116,7 @@ export function renderLayout(ctx, page) {
   const isQuiz = page.pageKey === 'teste'
   const isAbout = page.pageKey === 'sobre'
 
-  const breadcrumb = renderBreadcrumb(page.breadcrumb)
+  const breadcrumb = renderBreadcrumb(breadcrumbItems)
   const content = unwrapOuterMain(page.body)
 
   return `<!doctype html>

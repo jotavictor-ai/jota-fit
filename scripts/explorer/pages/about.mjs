@@ -1,6 +1,7 @@
 // /calistenia/sobre/. Dono: frente GERADOR.
 import { escapeHtml } from '../html.mjs'
 import { ARROW_SVG } from '../layout.mjs'
+import { authorPersonJsonLd } from '../seo.mjs'
 
 export function render(ctx) {
   const authorName = ctx.site.author?.name ?? 'João Victor'
@@ -52,6 +53,7 @@ export function render(ctx) {
       { name: 'Início', path: ctx.path() },
       { name: 'Sobre', path: pagePath },
     ],
+    jsonLd: [authorPersonJsonLd(ctx)],
     body,
     scripts: ['track'],
   }]
