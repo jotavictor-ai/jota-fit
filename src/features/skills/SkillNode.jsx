@@ -79,9 +79,9 @@ export function SkillNode({ skill, state, score = 0, size = 64, next = false, cl
       {showPose && state === 'em_progresso' && (
         <span
           data-badge="progresso"
-          className="jf-pose-node-pct jf-num absolute left-1/2 z-[2] inline-flex -translate-x-1/2 items-center rounded-full leading-none text-foreground"
+          className="jf-pose-node-pct jf-num absolute left-1/2 z-[2] inline-flex -translate-x-1/2 items-center rounded-full font-bold leading-none text-foreground"
           style={{
-            bottom: size >= 64 ? -4 : -3,
+            bottom: size >= 64 ? -3 : -2,
             fontSize: size >= 80 ? 13 : size >= 56 ? 12 : 11,
             padding: size >= 64 ? '2px 6px' : '1.5px 5px',
           }}
@@ -98,9 +98,9 @@ function PoseNodeContent({ skill, state, size }) {
   // No app, "aguardando validação" mostra a figura conquistada com o relógio no canto (TASK).
   const poseState = state === 'aguardando' ? 'conquistada' : state
   const isProgress = state === 'em_progresso'
-  const stroke = isProgress ? Math.max(3, size * 0.065) : 2.5
-  const stageInset = Math.ceil(stroke) + (isProgress ? 1 : 0)
-  const poseSize = Math.round(size * (isProgress ? 0.74 : size <= 44 ? 0.82 : 0.8))
+  const stroke = isProgress ? Math.max(3, size * 0.065) : state === 'aguardando' ? 2 : 2.5
+  const stageInset = isProgress ? Math.ceil(stroke) + 1 : state === 'aguardando' ? 2 : 3
+  const poseSize = Math.round(size * (isProgress ? 0.78 : size <= 44 ? 0.8 : 0.78))
 
   return (
     <span
