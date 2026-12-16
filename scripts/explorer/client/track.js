@@ -183,29 +183,53 @@ function initStepReveal() {
   if (!steps.length || prefersReducedMotion() || typeof IntersectionObserver !== 'function') return
 
   const fold = window.innerHeight * 0.92
-  const hiddenSteps = []
+  const pending = new Set()
   for (const step of steps) {
     if (step.getBoundingClientRect().top > fold) {
       step.classList.add('jf-gen-reveal-pending')
-      hiddenSteps.push(step)
+      pending.add(step)
     }
   }
-  if (!hiddenSteps.length) return
+  if (!pending.size) return
+
+  const reveal = (el, delayMs) => {
+    if (!pending.has(el)) return
+    pending.delete(el)
+    el.style.transitionDelay = `${delayMs}ms`
+    el.classList.remove('jf-gen-reveal-pending')
+    el.classList.add('jf-gen-reveal-in')
+    observer.unobserve(el)
+  }
+
+  const revealPassed = () => {
+    if (!pending.size) return
+    const limit = window.innerHeight * 1.04
+    let batch = 0
+    for (const el of [...pending]) {
+      if (el.getBoundingClientRect().top <= limit) {
+        reveal(el, Math.min(batch * 35, 140))
+        batch += 1
+      }
+    }
+    if (!pending.size) {
+      window.removeEventListener('scroll', revealPassed)
+      window.removeEventListener('resize', revealPassed)
+    }
+  }
 
   const observer = new IntersectionObserver((entries) => {
     let batch = 0
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
-      const el = entry.target
-      el.style.transitionDelay = `${Math.min(batch * 35, 140)}ms`
-      el.classList.remove('jf-gen-reveal-pending')
-      el.classList.add('jf-gen-reveal-in')
-      observer.unobserve(el)
+      reveal(entry.target, Math.min(batch * 35, 140))
       batch += 1
     }
+    revealPassed()
   }, { rootMargin: '0px 0px -24px 0px', threshold: 0.05 })
 
-  for (const step of hiddenSteps) observer.observe(step)
+  for (const step of pending) observer.observe(step)
+  window.addEventListener('scroll', revealPassed, { passive: true })
+  window.addEventListener('resize', revealPassed, { passive: true })
 }
 
 export function bootExplorerClient() {

@@ -46,13 +46,22 @@ async function bundleClients(assetsDir) {
   return files
 }
 
+function minifyCss(css) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,])\s*/g, (match, ch) => (ch === ':' ? (match.startsWith(' ') ? ' :' : ':') : ch))
+    .replace(/;}/g, '}')
+    .trim()
+}
+
 function bundleStyles(assetsDir) {
   const dir = resolve(ROOT, 'scripts/explorer/styles')
   const parts = [readFileSync(resolve(ROOT, 'scripts/explorer/tokens.css'), 'utf8')]
   for (const name of readdirSync(dir).filter((file) => file.endsWith('.css')).sort()) {
     parts.push(readFileSync(resolve(dir, name), 'utf8'))
   }
-  const css = parts.join('\n')
+  const css = minifyCss(parts.join('\n'))
   const file = `explorer-${hash(css)}.css`
   writeFileSync(resolve(assetsDir, file), css)
   return `/calistenia/assets/${file}`

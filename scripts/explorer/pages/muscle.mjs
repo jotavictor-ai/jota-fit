@@ -20,7 +20,7 @@ export function render(ctx) {
   <p class="jf-lead">${skills.length} progressões públicas de calistenia que trabalham ${escapeHtml(regionLabels.toLowerCase())}.</p>
 
   <div class="jf-gen-actions">
-    <a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada: ${escapeHtml(ctx.site.hub.title)} ${ARROW_SVG}</a>
+    <a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada da parada de mão ${ARROW_SVG}</a>
   </div>
 </section>
 

@@ -76,7 +76,7 @@ export function render(ctx) {
   </dl>
 
   <div class="jf-gen-actions">
-    ${trail.track === ctx.site.hub.track ? `<a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada: ${escapeHtml(ctx.site.hub.title)} ${ARROW_SVG}</a>` : ''}
+    ${trail.track === ctx.site.hub.track ? `<a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada da parada de mão ${ARROW_SVG}</a>` : ''}
     <a class="jf-btn jf-btn--ghost" href="${escapeHtml(quizPath)}">Descubra seu degrau</a>
   </div>
 </section>

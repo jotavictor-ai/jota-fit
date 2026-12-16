@@ -109,8 +109,8 @@ export function render(ctx) {
 </section>`
       : ''
 
-    const body = `<section class="jf-gen-skill-hero jf-gen-enter">
-  <div class="jf-gen-skill-hero-head">
+    const body = `<section class="jf-gen-skill-hero">
+  <div class="jf-gen-skill-hero-head jf-gen-enter">
     <div class="jf-gen-skill-tags">
       ${trailPath && track ? `<a class="jf-gen-pill jf-gen-pill--link" href="${escapeHtml(trailPath)}">${escapeHtml(track.name)}</a>` : track ? `<span class="jf-gen-pill">${escapeHtml(track.name)}</span>` : ''}
       <span class="jf-gen-pill jf-gen-pill--gold">Nível ${escapeHtml(skill.tier)}</span>
@@ -121,7 +121,7 @@ export function render(ctx) {
     ${comm ? `<p class="jf-gen-comm-name jf-gen-comm-name--hero">${escapeHtml(comm)}</p>` : ''}
   </div>
 
-  <div class="jf-gen-skill-hero-stage">
+  <div class="jf-gen-skill-hero-stage jf-gen-enter">
     ${poseStage}
   </div>
 

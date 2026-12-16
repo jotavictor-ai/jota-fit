@@ -21,8 +21,7 @@
   color: var(--jf-text);
 }
 
-.jf-gen-body a {
-  color: inherit;
+.jf-gen-body :where(a) {
   text-underline-offset: 3px;
 }
 
@@ -75,10 +74,10 @@
 
 .jf-gen-brand {
   display: inline-flex;
-  align-items: baseline;
   gap: 0.5rem;
   min-height: 2.75rem;
   align-items: center;
+  color: var(--jf-text);
   text-decoration: none;
   flex-shrink: 0;
 }
@@ -181,6 +180,7 @@
 }
 
 .jf-gen-crumb-item a {
+  color: var(--jf-muted);
   text-decoration: none;
   transition-property: color;
   transition-duration: 150ms;
@@ -585,10 +585,8 @@
 
 .jf-gen-preview-name {
   font-weight: 600;
+  line-height: 1.25;
   color: var(--jf-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .jf-gen-preview-target {
@@ -680,6 +678,7 @@
   align-items: center;
   gap: 0.875rem;
   padding: 0.875rem 1rem;
+  color: var(--jf-text);
   text-decoration: none;
   transition-property: transform, box-shadow, background-color;
   transition-duration: 180ms;
@@ -790,9 +789,9 @@
   display: none;
 }
 
-/* Revelacao progressiva no hub: nunca esconde sem JS (opacity minima 0.28 so com JS) */
+/* Revelacao progressiva no hub: nunca esconde sem JS (opacity minima 0.38 so com JS) */
 .jf-gen-reveal-pending {
-  opacity: 0.28;
+  opacity: 0.38;
   transform: translateY(10px);
 }
 
@@ -853,6 +852,7 @@
   align-items: center;
   gap: 0.875rem;
   padding: 1rem;
+  color: var(--jf-text);
   text-decoration: none;
   transition-property: transform, box-shadow, background-color;
   transition-duration: 180ms;
@@ -930,6 +930,12 @@
 .jf-gen-closing-copy .jf-lead {
   margin-top: 0.5rem;
   max-width: 52ch;
+}
+
+.jf-gen-closing .jf-btn {
+  padding-inline: clamp(0.875rem, 3.5vw, 1.5rem);
+  font-size: clamp(0.875rem, 3.75vw, 1rem);
+  white-space: nowrap;
 }
 
 /* Pagina de Skill */
@@ -1124,6 +1130,7 @@
   border-radius: var(--jf-radius-sm);
   background: var(--jf-surface-raised);
   box-shadow: var(--jf-hairline);
+  color: var(--jf-text);
   text-decoration: none;
   transition-property: background-color, transform;
   transition-duration: 150ms;
@@ -1170,11 +1177,14 @@
   max-width: 36rem;
   margin-inline: auto;
   display: flex;
+  padding-inline: clamp(0.875rem, 3.5vw, 1.5rem);
+  font-size: clamp(0.875rem, 3.75vw, 1rem);
+  white-space: nowrap;
   text-align: center;
 }
 
 .jf-gen-has-sticky-cta .jf-gen-footer {
-  padding-bottom: 6.5rem;
+  padding-bottom: 6.75rem;
 }
 
 /* Trilha e Musculo */
@@ -1287,10 +1297,10 @@
   color: var(--jf-gold);
 }
 
-/* Movimento de abertura (sutil, rapido, sempre visivel sem JS) */
+/* Movimento de abertura (sutil, rapido, sempre visivel sem JS; backwards nao prende position:fixed) */
 @media (prefers-reduced-motion: no-preference) {
   .jf-gen-enter {
-    animation: jf-gen-enter 260ms var(--jf-ease-out) both;
+    animation: jf-gen-enter 260ms var(--jf-ease-out) backwards;
   }
   @keyframes jf-gen-enter {
     from {
