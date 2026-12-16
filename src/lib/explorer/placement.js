@@ -1,3 +1,4 @@
+import { byLevelComparator } from './order.js'
 // Cálculo puro do teste de 1 minuto (sem DOM, sem React, sem Node).
 // Usado pela página pública /calistenia/descubra-seu-degrau/ e pelo app.
 
@@ -127,11 +128,8 @@ export function buildPlacementIndex(catalog) {
   const tracks = catalog?.tracks ?? []
   const skillsById = new Map(skills.map((skill) => [skill.id, skill]))
   const order = new Map(skills.map((skill, index) => [skill.id, index]))
-  const byLevel = (a, b) => {
-    const sa = skillsById.get(a)
-    const sb = skillsById.get(b)
-    return (sa?.tier ?? 0) - (sb?.tier ?? 0) || (order.get(a) ?? 0) - (order.get(b) ?? 0)
-  }
+  // Pré-requisito sempre antes (empate de nível não pode inverter a escada): ver order.js.
+  const byLevel = byLevelComparator(skills)
   const trackById = new Map(tracks.map((track) => [track.id, track]))
   const placementTracks = QUIZ_QUESTIONS
     .map((question) => {

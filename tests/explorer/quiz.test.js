@@ -164,16 +164,17 @@ describe('metas, degraus que faltam e destino do botão', () => {
     })
     // prereqClosure('flexao') inclui flexao-inclinada e prancha
     expect(result.done).toEqual(ctx.prereqClosure('flexao'))
+    // A flexão vem antes da flexão escapular: é pré-requisito dela (empate de nível não inverte; QA A.N.A.).
     expect(result.remaining).toEqual([
-      'flexao-escapular',
       'flexao',
+      'flexao-escapular',
       'flexao-ombro-frente',
       'chute-parada',
       'parada-parede-costas',
       'parada-parede-barriga',
       'parada-livre',
     ])
-    expect(result.destination).toBe('flexao-escapular')
+    expect(result.destination).toBe('flexao')
   })
 
   test('15 flexões marca flexão como feita e reduz parada de mão para 6 degraus', () => {

@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { parse } from 'yaml'
 import { MUSCLE_LABELS } from '../../src/lib/catalog/muscles.js'
 import { renderPoseSvg } from '../../src/lib/pose/render.js'
+import { byLevelComparator } from '../../src/lib/explorer/order.js'
 
 export const ROOT = resolve(import.meta.dirname, '../..')
 export const SITE_FILE = resolve(ROOT, 'content/explorer/site.yaml')
@@ -39,8 +40,8 @@ export function prereqClosure(skillsById, id) {
 export function buildContext({ site = loadSite(), catalog = loadCatalog(), env = process.env } = {}) {
   const problems = []
   const skillsById = new Map(catalog.skills.map((skill) => [skill.id, skill]))
-  const order = new Map(catalog.skills.map((skill, index) => [skill.id, index]))
-  const byLevel = (a, b) => skillsById.get(a).tier - skillsById.get(b).tier || order.get(a) - order.get(b)
+  // Pré-requisito sempre antes; nível e ordem do catálogo só desempatam (src/lib/explorer/order.js).
+  const byLevel = byLevelComparator(catalog.skills)
   const publishable = catalog.skills.filter((skill) => skill.publishable)
   for (const skill of publishable) if (!site.slugs?.[skill.id]) problems.push(`skill publicável sem slug em site.yaml: ${skill.id}`)
   for (const id of Object.keys(site.slugs ?? {})) if (!skillsById.get(id)?.publishable) problems.push(`slug de skill que não é publicável: ${id}`)

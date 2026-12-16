@@ -56,6 +56,19 @@ describe('contexto das páginas', () => {
     expect(tiers).toEqual([...tiers].sort((a, b) => a - b))
   })
 
+  test('escadas sempre com o pré-requisito antes da skill que depende dele', () => {
+    const ctx = buildContext({ env: {} })
+    for (const goal of [...ctx.site.goals.map((item) => item.skill), ctx.site.hub.goal]) {
+      const ladder = [...ctx.prereqClosure(goal), goal]
+      ladder.forEach((id, index) => {
+        for (const prereq of ctx.skillsById.get(id).prereqs) {
+          if (ladder.includes(prereq)) expect(ladder.indexOf(prereq), `${prereq} antes de ${id}`).toBeLessThan(index)
+        }
+      })
+    }
+    expect(ctx.prereqClosure('parada-livre').indexOf('flexao')).toBeLessThan(ctx.prereqClosure('parada-livre').indexOf('flexao-escapular'))
+  })
+
   test('recusa skill publicável sem slug', () => {
     const site = loadSite()
     const slugs = { ...site.slugs }
