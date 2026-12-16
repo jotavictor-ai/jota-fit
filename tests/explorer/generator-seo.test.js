@@ -201,7 +201,7 @@ describe('gerador Explorer: SEO, sitemap, JSON-LD e interruptor indexable', () =
       // Skill: poseSvg grande + CTA para /skills/<id>
       const skillHtml = readPage(dir, '/calistenia/skill/parada-de-mao-livre/')
       expect(skillHtml).toContain('class="jf-pose jf-pose--conquistada"')
-      expect(skillHtml).toContain('Posição de Parada de mão livre')
+      expect(skillHtml).toContain('Parada de mão livre vista de lado')
       expect(skillHtml).toContain('data-cta href="/skills/parada-livre"')
 
       // Trilha: 24 degraus, link so nos 10 publicaveis
