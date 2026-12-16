@@ -157,8 +157,8 @@ skills:
         shoulder: 140
         elbow: 0
         wrist: 0
-        hip: { left: 52, right: 52 }
-        knee: { left: 88, right: 88 }
+        hip: { left: 58, right: 58 }
+        knee: { left: 102, right: 102 }
         ankle: -46
       contact: [maos]
       props: [{ type: poste, side: left }, { type: chao }]

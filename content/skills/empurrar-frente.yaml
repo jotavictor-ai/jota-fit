@@ -114,7 +114,7 @@ skills:
     pose:
       alt: Sapinho visto de lado, mãos espalmadas no chão, cotovelos dobrados para trás com os joelhos apoiados sobre eles e pés fora do chão.
       view: side
-      joints: { trunk: 108, spine: 14, neck: -28, scapula: 10, shoulder: 62, elbow: 78, wrist: 74, hip: 128, knee: 132, ankle: -48 }
+      joints: { trunk: 104, spine: 14, neck: -28, scapula: 10, shoulder: 54, elbow: 84, wrist: 74, hip: 128, knee: 134, ankle: -48 }
       contact: [maos]
       props: [{ type: chao }]
 
@@ -343,8 +343,8 @@ skills:
         trunk: 64
         spine: 0
         neck: -14
-        shoulder: { right: -14, left: -18 }
-        elbow: { right: 92, left: 22 }
+        shoulder: { right: -14, left: -34 }
+        elbow: { right: 92, left: 46 }
         wrist: { right: 80, left: 0 }
         hip: { right: 0, left: 8 }
         knee: { right: 0, left: 10 }
@@ -381,8 +381,8 @@ skills:
         trunk: 82
         spine: 0
         neck: -16
-        shoulder: { right: 8, left: -20 }
-        elbow: { right: 90, left: 20 }
+        shoulder: { right: 8, left: -36 }
+        elbow: { right: 90, left: 44 }
         wrist: { right: 90, left: 0 }
         hip: { right: 0, left: 6 }
         knee: { right: 0, left: 8 }
@@ -416,7 +416,7 @@ skills:
     pose:
       alt: Inclinação da planche vista de lado, pontas dos pés e mãos no chão, braços esticados, escápulas afastadas e ombros avançados bem à frente das mãos.
       view: side
-      joints: { trunk: 72, spine: 10, neck: -18, scapula: 22, shoulder: 46, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: 14 }
+      joints: { trunk: 68, spine: 10, neck: -18, scapula: 22, shoulder: 56, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: 16 }
       contact: [maos, pontas-pes]
       props: [{ type: chao }]
 
@@ -507,7 +507,7 @@ skills:
     pose:
       alt: Planche grupada de costas retas vista de lado, braços esticados, ombros à frente das mãos, coluna reta na horizontal e quadril aberto com joelhos dobrados.
       view: side
-      joints: { trunk: 90, spine: 0, neck: -20, scapula: 18, shoulder: 64, elbow: 0, wrist: 90, hip: 86, knee: 118, ankle: -54 }
+      joints: { trunk: 90, spine: 0, neck: -20, scapula: 18, shoulder: 64, elbow: 0, wrist: 90, hip: 88, knee: 128, ankle: -54 }
       contact: [maos]
       props: [{ type: chao }]
 
@@ -607,7 +607,7 @@ skills:
     pose:
       alt: Inclinação maltesa com os pés no chão vista de lado, braços esticados bem recuados até a linha do quadril e tronco muito baixo rente ao chão.
       view: side
-      joints: { trunk: 82, spine: 4, neck: -18, scapula: 12, shoulder: 20, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: 12 }
+      joints: { trunk: 84, spine: 4, neck: -18, scapula: 12, shoulder: 16, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: 12 }
       contact: [maos, pontas-pes]
       props: [{ type: chao }]
 

@@ -1,4 +1,4 @@
-// Testes da frente FIGURAS: formato/validação da pose, renderizador SVG, 38 skills no catálogo e PoseFigure.
+// Testes da frente POSES-A: formato/validação da pose, novos aparelhos, renderizador SVG, 96 skills no catálogo e PoseFigure.
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
@@ -49,6 +49,80 @@ const TARGET_38 = [
   'afundo',
   'muscle-up',
   'pistol',
+]
+
+const NEW_58 = [
+  // empurrar-frente (23 novas; com as 4 anteriores fecha 27/27)
+  'frog-stand',
+  'elbow-lever',
+  'apoio-paralela',
+  'paralela',
+  'paralela-peso',
+  'flexao-um-braco-inclinada',
+  'flexao-um-braco',
+  'planche-lean',
+  'pseudo-planche-flexao',
+  'tuck-planche',
+  'advanced-tuck-planche',
+  'straddle-planche',
+  'full-planche',
+  'maltesa-lean',
+  'maltesa-straddle',
+  'maltesa',
+  'maltesa-argolas',
+  'skin-the-cat',
+  'german-hang',
+  'tuck-back-lever',
+  'advanced-tuck-back-lever',
+  'straddle-back-lever',
+  'back-lever',
+  // puxar-vertical (16 novas; com as 5 anteriores fecha 21/21)
+  'barra-escapular',
+  'barra-negativa',
+  'barra-peso',
+  'balanco-barra',
+  'balanco-impulso',
+  'barra-explosiva',
+  'peito-acima-barra',
+  'dip-barra-reta',
+  'transicao-pendulo',
+  'muscle-up-negativo',
+  'muscle-up-limpo',
+  'barra-l',
+  'archer-barra',
+  'barra-typewriter',
+  'barra-um-braco-assistida',
+  'barra-um-braco',
+  // puxar-horizontal (12/12)
+  'remada-inclinada',
+  'remada-australiana',
+  'remada-pes-elevados',
+  'remada-arqueira',
+  'remada-um-braco',
+  'tuck-front-lever',
+  'remada-front-lever-grupada',
+  'advanced-tuck-front-lever',
+  'one-leg-front-lever',
+  'straddle-front-lever',
+  'front-lever',
+  'front-lever-remada',
+  // bandeira (7/7)
+  'clutch-flag',
+  'bandeira-vertical',
+  'bandeira-descida',
+  'tuck-flag',
+  'bandeira-uma-perna',
+  'straddle-flag',
+  'bandeira',
+]
+
+const TARGET_96 = [...TARGET_38, ...NEW_58]
+const COMPLETE_TRACKS = [
+  ['empurrar-cima', 24],
+  ['empurrar-frente', 27],
+  ['puxar-vertical', 21],
+  ['puxar-horizontal', 12],
+  ['bandeira', 7],
 ]
 
 const basePose = (overrides = {}) => ({
@@ -170,30 +244,40 @@ describe('schema da pose (validatePose)', () => {
   })
 })
 
-describe('catálogo publicado: 38 poses válidas', () => {
+describe('catálogo publicado: 96 poses válidas (38 originais + 58 novas de POSES-A)', () => {
   const catalog = loadCatalog()
   const byId = new Map(catalog.skills.map((skill) => [skill.id, skill]))
 
-  test('todas as 38 skills obrigatórias (incluindo as 24 de empurrar-cima) possuem pose válida', () => {
+  test('todas as 96 skills obrigatórias (5 trilhas completas + teste de 1 minuto) possuem pose válida com alt limpo', () => {
     expect(TARGET_38).toHaveLength(38)
-    for (const id of TARGET_38) {
+    expect(NEW_58).toHaveLength(58)
+    expect(new Set(TARGET_96).size).toBe(96)
+    expect(catalog.skills.filter((skill) => skill.pose !== null).length).toBeGreaterThanOrEqual(96)
+
+    for (const id of TARGET_96) {
       const skill = byId.get(id)
       expect(skill, `skill ausente: ${id}`).toBeDefined()
       expect(skill.pose, `pose ausente: ${id}`).not.toBeNull()
       expect(validatePose(skill.pose, id), id).toEqual([])
+      expect(skill.pose.alt.trim().length, `alt curto: ${id}`).toBeGreaterThanOrEqual(8)
+      expect(skill.pose.alt, `travessão proibido no alt: ${id}`).not.toMatch(/[—–]/)
     }
-    const pushUpTrack = catalog.skills.filter((skill) => skill.track === 'empurrar-cima')
-    expect(pushUpTrack).toHaveLength(24)
-    expect(pushUpTrack.every((skill) => skill.pose !== null)).toBe(true)
+    for (const [trackId, expectedCount] of COMPLETE_TRACKS) {
+      const skills = catalog.skills.filter((skill) => skill.track === trackId)
+      expect(skills, trackId).toHaveLength(expectedCount)
+      expect(skills.every((skill) => skill.pose !== null), trackId).toBe(true)
+    }
   })
 
-  test('todas as 38 figuras usam o mesmo viewBox fixo, ficam abaixo de 4 kB e sem NaN', () => {
+  test('todas as 96 figuras usam o mesmo viewBox fixo, ficam abaixo de 4 kB, são determinísticas e sem NaN', () => {
     const viewBoxes = new Set()
-    for (const id of TARGET_38) {
+    for (const id of TARGET_96) {
       const skill = byId.get(id)
       for (const state of POSE_STATES) {
-        const svg = renderPoseSvg(skill.pose, { state, title: skill.name, idSuffix: `-${id}-${state}` })
+        const opts = { state, title: skill.name, idSuffix: `-${id}-${state}` }
+        const svg = renderPoseSvg(skill.pose, opts)
         expect(svg).toBeTypeOf('string')
+        expect(svg).toBe(renderPoseSvg(skill.pose, opts))
         expect(svg).not.toMatch(/NaN|undefined|Infinity/)
         const bytes = Buffer.byteLength(svg, 'utf8')
         expect(bytes, `${id} (${state}): ${bytes} bytes`).toBeLessThan(4096)
@@ -203,6 +287,26 @@ describe('catálogo publicado: 38 poses válidas', () => {
       }
     }
     expect(viewBoxes.size).toBe(1)
+  })
+
+  test('variações próximas (planche, maltesa, front lever, back lever, bandeira e cargas) geram SVGs distintos', () => {
+    const families = [
+      ['planche-lean', 'pseudo-planche-flexao', 'tuck-planche', 'advanced-tuck-planche', 'straddle-planche', 'full-planche'],
+      ['maltesa-lean', 'maltesa-straddle', 'maltesa', 'maltesa-argolas'],
+      ['tuck-front-lever', 'remada-front-lever-grupada', 'advanced-tuck-front-lever', 'one-leg-front-lever', 'straddle-front-lever', 'front-lever', 'front-lever-remada'],
+      ['skin-the-cat', 'german-hang', 'tuck-back-lever', 'advanced-tuck-back-lever', 'straddle-back-lever', 'back-lever'],
+      ['clutch-flag', 'bandeira-vertical', 'bandeira-descida', 'tuck-flag', 'bandeira-uma-perna', 'straddle-flag', 'bandeira'],
+      ['paralela', 'paralela-peso'],
+      ['barra', 'barra-10', 'barra-peso'],
+      ['archer-barra', 'barra-typewriter', 'barra-um-braco-assistida', 'barra-um-braco'],
+    ]
+    for (const ids of families) {
+      const svgs = ids.map((id) => renderPoseSvg(byId.get(id).pose, { state: 'disponivel', idSuffix: '-cmp' }))
+      expect(new Set(svgs).size, ids.join(', ')).toBe(ids.length)
+    }
+    const flagSkills = catalog.skills.filter((skill) => skill.track === 'bandeira')
+    expect(flagSkills.every((skill) => skill.pose.view === 'front')).toBe(true)
+    expect(flagSkills.every((skill) => skill.pose.props.some((p) => p.type === 'poste'))).toBe(true)
   })
 
   test('HSPU aberto em déficit diferencia espessura do elástico (grosso > médio > fino) e versão sem elástico', () => {
@@ -312,14 +416,13 @@ describe('renderizador SVG (renderPoseSvg) e contexto', () => {
     }
   })
 
-  test('ctx.poseSvg funciona para as 38 skills e devolve null para skill sem pose', () => {
+  test('ctx.poseSvg funciona para as 96 skills e devolve null para id sem pose', () => {
     const ctx = buildContext({ env: {} })
-    for (const id of TARGET_38) {
+    for (const id of TARGET_96) {
       const svg = ctx.poseSvg(id, { state: 'disponivel', size: 120, idSuffix: `-${id}` })
       expect(svg, id).toContain('<svg')
       expect(svg, id).toContain('<title')
     }
-    expect(ctx.poseSvg('bandeira')).toContain('<svg')
     expect(ctx.poseSvg('skill-inexistente')).toBeNull()
   })
 })
@@ -327,7 +430,7 @@ describe('renderizador SVG (renderPoseSvg) e contexto', () => {
 describe('componente PoseFigure (pronto para o app)', () => {
   const catalog = loadCatalog()
   const handstand = catalog.skills.find((skill) => skill.id === 'parada-livre')
-  const withoutPose = catalog.skills.find((skill) => !skill.pose)
+  const withoutPose = { id: 'sem-pose', name: 'Sem pose', pose: null }
 
   test('renderiza SVG com o estado certo, mapeia aguardando e devolve vazio sem pose', () => {
     const html = renderToStaticMarkup(createElement(PoseFigure, { skill: handstand, state: 'conquistada', size: 64, idSuffix: '-app' }))

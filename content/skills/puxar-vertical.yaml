@@ -75,7 +75,7 @@ skills:
     pose:
       alt: Barra escapular vista de lado, mãos na barra no alto, braços esticados, ombros puxados para baixo longe das orelhas e peito aberto para cima.
       view: side
-      joints: { trunk: -14, spine: -14, neck: -16, scapula: -20, shoulder: 152, elbow: 0, wrist: 0, hip: 10, knee: 0, ankle: -42 }
+      joints: { trunk: -6, spine: -12, neck: -14, scapula: -20, shoulder: 162, elbow: 0, wrist: 0, hip: 4, knee: 0, ankle: -42 }
       contact: [maos]
       props: [{ type: barra, y: 0.12 }, { type: chao }]
 
@@ -199,9 +199,9 @@ skills:
     pose:
       alt: Barra com peso vista de lado, queixo acima da barra no topo da puxada, corpo vertical e anilha presa ao cinto pendurada abaixo do quadril.
       view: side
-      joints: { trunk: -4, spine: -2, neck: -8, scapula: -10, shoulder: 22, elbow: 140, wrist: 12, hip: -6, knee: 26, ankle: -44 }
+      joints: { trunk: -4, spine: -2, neck: -8, scapula: -10, shoulder: 22, elbow: 140, wrist: 12, hip: -14, knee: 42, ankle: -46 }
       contact: [maos]
-      props: [{ type: barra, y: 0.25 }, { type: carga, kind: anilha, drop: 0.15 }, { type: chao }]
+      props: [{ type: barra, y: 0.25 }, { type: carga, kind: anilha, drop: 0.14 }, { type: chao }]
 
   - id: balanco-barra
     media: { loop: media/skills/balanco-barra.mp4, poster: media/skills/balanco-barra.jpg }
@@ -228,7 +228,7 @@ skills:
     pose:
       alt: Balanço na barra visto de lado, braços esticados com ombros ativos e corpo balançando em arco amplo à frente da barra.
       view: side
-      joints: { trunk: -32, spine: -14, neck: -14, scapula: -8, shoulder: 148, elbow: 0, wrist: 0, hip: -18, knee: 12, ankle: -54 }
+      joints: { trunk: -36, spine: -18, neck: -14, scapula: -8, shoulder: 138, elbow: 0, wrist: 0, hip: -28, knee: 18, ankle: -54 }
       contact: [maos]
       props: [{ type: barra, y: 0.14 }, { type: chao }]
 
@@ -344,9 +344,9 @@ skills:
     pose:
       alt: Passar o peito da barra visto de lado, puxada muito alta com o peito inteiro acima da barra chegando perto do abdômen.
       view: side
-      joints: { trunk: -16, spine: -6, neck: -16, scapula: -10, shoulder: -48, elbow: 102, wrist: 24, hip: 22, knee: 14, ankle: -50 }
+      joints: { trunk: -12, spine: -6, neck: -16, scapula: -10, shoulder: -54, elbow: 96, wrist: 24, hip: 22, knee: 14, ankle: -50 }
       contact: [maos]
-      props: [{ type: barra, y: 0.44 }, { type: chao }]
+      props: [{ type: barra, y: 0.46 }, { type: chao }]
 
   - id: dip-barra-reta
     media: { loop: media/skills/dip-barra-reta.mp4, poster: media/skills/dip-barra-reta.jpg }
@@ -632,11 +632,11 @@ skills:
       alt: Barra de um braço assistida vista de lado, uma mão na barra puxando o queixo acima dela enquanto a outra mão segura o antebraço do braço de apoio.
       view: side
       joints:
-        trunk: -6
+        trunk: -10
         spine: -2
         neck: -10
-        shoulder: { right: 24, left: -2 }
-        elbow: { right: 138, left: 122 }
+        shoulder: { right: 26, left: -16 }
+        elbow: { right: 136, left: 102 }
         wrist: { right: 12, left: 0 }
         hip: 6
         knee: 12

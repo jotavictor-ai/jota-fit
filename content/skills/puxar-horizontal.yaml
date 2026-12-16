@@ -297,11 +297,11 @@ skills:
         spine: 0
         neck: 14
         scapula: -12
-        shoulder: 70
+        shoulder: 72
         elbow: 0
         wrist: 0
-        hip: { right: 0, left: 118 }
-        knee: { right: 0, left: 126 }
+        hip: { right: 0, left: 98 }
+        knee: { right: 0, left: 112 }
         ankle: { right: -60, left: -48 }
       contact: [maos]
       props: [{ type: barra, y: 0.22 }, { type: chao }]
