@@ -78,7 +78,7 @@ export function buildContext({ site = loadSite(), catalog = loadCatalog(), env =
     // SVG em texto ou null (skill sem figura).
     poseSvg: (id, options = {}) => {
       const skill = skillsById.get(id)
-      return renderPoseSvg(skill?.pose, { title: skill?.poseAlt ?? skill?.name ?? '', ...options })
+      return renderPoseSvg(skill?.pose, { title: skill?.pose?.alt ?? skill?.name ?? '', ...options })
     },
     measurement: site.measurement === true && projectId && apiKey ? { projectId, apiKey } : null,
     storageKey: STORAGE_KEY,
