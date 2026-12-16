@@ -89,7 +89,7 @@ O gerador confere IDs, referências de exercício, pré-requisitos, ciclos e XP 
 
 | Atalho usado nos gates ou no catálogo | O que o npm executa |
 | --- | --- |
-| `build` | `vite build` |
+| `build` | `vite build && node scripts/build-explorer.mjs` |
 | `lint` | `eslint .` |
 | `pretest` | `vitest run --dir docs docs/tests/docs-gen.test.js` |
 | `test` | `vitest run` |

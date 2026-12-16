@@ -1,12 +1,148 @@
-// /calistenia/ (início do mapa). Dono: frente do gerador. FUNDAÇÃO: stub.
+// /calistenia/ (início do mapa). Dono: frente GERADOR.
 import { escapeHtml } from '../html.mjs'
+import { ARROW_SVG, distinctCommunityName, formatTarget, renderPoseSlot, renderSkillCard } from '../layout.mjs'
 import { renderBodyMap, renderEquipmentFilter } from '../sections/bodymap.mjs'
 
+function renderHeroMilestones(ctx, goal) {
+  const closure = [...ctx.prereqClosure(goal.id), goal.id]
+  const picks = [closure[0], 'chute-parada', 'parada-parede-barriga', goal.id]
+    .map((id) => ctx.skillsById.get(id))
+    .filter(Boolean)
+
+  const svg = ctx.poseSvg(goal.id, { state: 'conquistada', size: 220, idSuffix: '-home-hero' })
+  if (svg) {
+    return `<div class="jf-gen-conquest-stage jf-gen-conquest-stage--svg" data-pose-slot="${escapeHtml(goal.id)}">
+      ${svg}
+      <p class="jf-gen-stage-caption">${escapeHtml(goal.name)} · ${escapeHtml(formatTarget(goal))}</p>
+    </div>`
+  }
+
+  const rows = picks.map((item, index) => {
+    const isGoal = item.id === goal.id
+    return `<li class="jf-gen-preview-step${isGoal ? ' jf-gen-preview-step--goal' : ''}">
+      <span class="jf-gen-preview-dot" aria-hidden="true">${index === 0 ? '1' : isGoal ? '★' : `N${escapeHtml(item.tier)}`}</span>
+      <span class="jf-gen-preview-name">${escapeHtml(item.name)}</span>
+      <span class="jf-gen-preview-target">${escapeHtml(formatTarget(item))}</span>
+    </li>`
+  }).join('')
+
+  return `<div class="jf-gen-conquest-stage jf-gen-conquest-stage--ladder" data-pose-slot="${escapeHtml(goal.id)}">
+    <p class="jf-gen-stage-label">Caminho até o topo</p>
+    <ol class="jf-gen-preview-list">${rows}</ol>
+  </div>`
+}
+
 export function render(ctx) {
-  const cards = ctx.publishable.map((skill) => `<li><a href="${ctx.skillPath(skill.id)}">${escapeHtml(skill.name)}</a></li>`).join('')
+  const goal = ctx.skillsById.get(ctx.site.hub.goal)
+  const goalComm = distinctCommunityName(goal)
+  const ladderIds = [...ctx.prereqClosure(goal.id), goal.id]
+  const publishableSorted = [...ctx.publishable].sort((a, b) => ctx.byLevel(a.id, b.id))
+
+  const hubPath = ctx.path(ctx.site.hub.slug)
+  const quizPath = ctx.path('descubra-seu-degrau')
+  const firstTrail = ctx.site.trails?.[0]
+  const trailPath = firstTrail ? ctx.path(`trilha/${firstTrail.slug}`) : null
+  const trailTrack = firstTrail ? ctx.trackById.get(firstTrail.track) : null
+  const trailCount = firstTrail ? ctx.catalog.skills.filter((s) => s.track === firstTrail.track).length : 0
+  const firstMuscle = ctx.site.muscles?.[0]
+  const musclePath = firstMuscle ? ctx.path(`musculo/${firstMuscle.slug}`) : null
+
+  const minTier = Math.min(...ladderIds.map((id) => ctx.skillsById.get(id).tier))
+  const cards = publishableSorted.map((skill) => renderSkillCard(ctx, skill, { idPrefix: 'home' })).join('')
+  const heroVisual = renderHeroMilestones(ctx, goal)
+
+  const body = `<section class="jf-gen-hero jf-gen-enter">
+  <div class="jf-gen-hero-copy">
+    <h1 class="jf-h1">O mapa da calistenia</h1>
+    <p class="jf-lead">${escapeHtml(ctx.site.tagline)}</p>
+  </div>
+
+  <div class="jf-gen-conquest-wrap" aria-labelledby="conquista-titulo">
+    <div class="jf-gen-section-head">
+      <h2 id="conquista-titulo" class="jf-h2">O que você quer conquistar</h2>
+      ${trailPath && trailTrack ? `<a class="jf-gen-text-link" href="${escapeHtml(trailPath)}">Trilha ${escapeHtml(trailTrack.name)} (${trailCount} degraus)</a>` : ''}
+    </div>
+
+    <article class="jf-card jf-gen-conquest">
+      <div class="jf-gen-conquest-main">
+        <div class="jf-gen-conquest-head">
+          <span class="jf-gen-pill jf-gen-pill--gold">Conquista em destaque</span>
+          <h3 class="jf-gen-conquest-title">${escapeHtml(ctx.site.hub.title)}</h3>
+          ${goalComm ? `<p class="jf-gen-comm-name">${escapeHtml(goalComm)}</p>` : ''}
+        </div>
+
+        <dl class="jf-gen-kpis">
+          <div class="jf-gen-kpi">
+            <dt>Degraus</dt>
+            <dd>${ladderIds.length}</dd>
+          </div>
+          <div class="jf-gen-kpi">
+            <dt>Nível</dt>
+            <dd>${minTier} a ${goal.tier}</dd>
+          </div>
+          <div class="jf-gen-kpi">
+            <dt>Meta final</dt>
+            <dd>${escapeHtml(formatTarget(goal))}</dd>
+          </div>
+        </dl>
+
+        <p class="jf-gen-conquest-criterion">${escapeHtml(goal.criterion)}</p>
+
+        <div class="jf-gen-actions">
+          <a class="jf-btn" href="${escapeHtml(hubPath)}">Ver a escada completa ${ARROW_SVG}</a>
+        </div>
+      </div>
+
+      ${heroVisual}
+    </article>
+  </div>
+</section>
+
+<section class="jf-gen-section" aria-labelledby="teste-entrada-titulo">
+  <div class="jf-card jf-gen-quiz-strip">
+    <div class="jf-gen-quiz-copy">
+      <span class="jf-gen-pill">4 perguntas · 1 minuto</span>
+      <h2 id="teste-entrada-titulo" class="jf-h2">Descubra em que degrau você está</h2>
+      <p class="jf-lead">Informe quantas flexões, barras, prancha e agachamentos você faz hoje e veja onde começar em cada trilha.</p>
+    </div>
+    <div class="jf-gen-quiz-action">
+      <a class="jf-btn jf-btn--ghost" href="${escapeHtml(quizPath)}">Fazer o teste de 1 minuto ${ARROW_SVG}</a>
+    </div>
+  </div>
+</section>
+
+<section class="jf-gen-section jf-gen-explore" data-filter-scope aria-labelledby="explorar-titulo">
+  <div class="jf-gen-section-head">
+    <div>
+      <h2 id="explorar-titulo" class="jf-h2">Explore por músculo ou equipamento</h2>
+      <p class="jf-gen-section-sub">Filtre as ${publishableSorted.length} progressões públicas pelo músculo trabalhado ou pelo que você tem para treinar.</p>
+    </div>
+    ${musclePath && firstMuscle ? `<a class="jf-gen-text-link" href="${escapeHtml(musclePath)}">Ver página de ${escapeHtml(firstMuscle.label)}</a>` : ''}
+  </div>
+
+  <div class="jf-gen-filter-shell">
+    ${renderEquipmentFilter(ctx, { skills: publishableSorted })}
+    ${renderBodyMap(ctx, { skills: publishableSorted })}
+  </div>
+
+  <ul class="jf-gen-skill-grid">
+    ${cards}
+  </ul>
+
+  <p class="jf-gen-empty" data-filter-empty hidden>Nenhuma skill combina esse músculo com esse equipamento. Limpe um filtro para ver todas as ${publishableSorted.length} progressões.</p>
+</section>`
+
   return [{
-    path: ctx.path(), pageKey: 'inicio', title: ctx.site.name, description: ctx.site.tagline,
-    body: `<main><h1>${escapeHtml(ctx.site.name)}</h1><p>${escapeHtml(ctx.site.tagline)}</p><a href="${ctx.path(ctx.site.hub.slug)}">${escapeHtml(ctx.site.hub.title)}</a> <a href="${ctx.path('descubra-seu-degrau')}">Descubra seu degrau</a>${renderEquipmentFilter(ctx, { skills: ctx.publishable })}${renderBodyMap(ctx, { skills: ctx.publishable })}<ul>${cards}</ul></main>`,
+    path: ctx.path(),
+    pageKey: 'inicio',
+    title: 'Jota Fit: Mapa da Calistenia',
+    description: ctx.site.tagline,
+    ogType: 'website',
+    breadcrumb: [{ name: 'Início', path: ctx.path() }],
+    body,
     scripts: ['track', 'map'],
   }]
 }
+
+// Re-exporta helper se algum consumidor inspecionar o estágio de pose da home.
+export { renderPoseSlot }
