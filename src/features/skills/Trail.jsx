@@ -12,7 +12,7 @@ import { Unbroken } from './Unbroken'
 const TONE_STROKE = { done: 'hsl(var(--primary))', next: 'hsl(var(--primary) / 0.85)' }
 const BRANCH_HEIGHT = 78
 
-function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, nextLabel, coachName }) {
+function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, nextLabel, coachName, isPlacementStart = false }) {
   const state = view.states?.get(skill.id)
   const entry = view.progress?.skills[skill.id]
   const isNext = nextId === skill.id
@@ -25,7 +25,7 @@ function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, n
     <li id={`skill-${skill.id}`} className="absolute inset-x-0 scroll-my-40" style={{ top: point.y - TRAIL.node / 2, height: TRAIL.node }}>
       <Link
         to={linkFor(skill)}
-        aria-label={[`${skill.name}, ${formatTarget(skill)}`, ...badges, isNext && nextLabel, text].filter(Boolean).join('. ')}
+        aria-label={[`${skill.name}, ${formatTarget(skill)}`, ...badges, isPlacementStart && 'Seu degrau pelo teste', isNext && nextLabel, text].filter(Boolean).join('. ')}
         className="group absolute -inset-y-3 inset-x-0 rounded-[1.75rem] transition-colors duration-150 ease-out focus-visible:-outline-offset-2 [@media(hover:hover)]:hover:bg-white/[0.025]"
       >
         <span className="absolute top-3" style={{ left: point.x - TRAIL.node / 2 }}>
@@ -49,12 +49,13 @@ function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, n
               {badges.map((badge) => <span key={badge} className="rounded-full bg-primary/[0.14] px-2 py-0.5 text-xs font-semibold text-primary">{badge}</span>)}
             </span>
           )}
-          <span className={cn('line-clamp-2 text-[17px] font-semibold leading-tight', state === 'bloqueada' ? 'text-secondary-foreground/80' : 'text-foreground')}>
+          <span className={cn('line-clamp-2 shrink-0 text-[17px] font-semibold leading-tight', state === 'bloqueada' ? 'text-secondary-foreground/80' : 'text-foreground')}>
             <Unbroken text={skill.name} />
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn('jf-num text-[16px] leading-none', state === 'bloqueada' ? 'text-muted-foreground' : 'text-secondary-foreground')}>{formatTarget(skill)}</span>
             {isNext && !badges.includes(nextLabel) && <span className="inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-[12px] font-bold leading-none text-primary-foreground">{nextLabel}</span>}
+            {isPlacementStart && <span className="inline-flex h-5 items-center rounded-full bg-primary/[0.14] px-2 text-[12px] font-semibold leading-none text-primary">Seu degrau pelo teste</span>}
           </span>
           {text && !(isNext && state === 'disponivel') && (
             <span
@@ -96,7 +97,7 @@ function TrailStop({ skill, variants, point, view, linkFor, highlight, nextId, n
 
 // Caminho de uma trilha (como trilha de jogo): um nó por linha na ordem pedagógica, o trecho entre duas
 // conquistadas em ouro e o trecho até a próxima aberta pontilhado. `linkFor(skill)` diz para onde cada nó leva.
-export function Trail({ view, track, linkFor, highlight = null, coachName = null, nextLabel = 'Próxima' }) {
+export function Trail({ view, track, linkFor, highlight = null, coachName = null, nextLabel = 'Próxima', placementStarts = null }) {
   const branches = trailBranches(view.catalog.byTrack.get(track.id) ?? [])
   const skills = branches.map(({ skill }) => skill)
   let extraHeight = 0
@@ -145,6 +146,7 @@ export function Trail({ view, track, linkFor, highlight = null, coachName = null
             nextId={nextId}
             nextLabel={nextLabel}
             coachName={coachName}
+            isPlacementStart={placementStarts?.has(skill.id) ?? false}
           />
         ))}
       </ol>

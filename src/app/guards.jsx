@@ -4,6 +4,7 @@ import { AppOpening } from '@/components/AppOpening'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { entryRedirect } from '@/lib/intake/model'
+import { safeNext } from '@/lib/invite-model'
 
 // Logado + perfil carregado. Sem nome, manda pro /bem-vindo; conta nova, depois do nome, para a ficha (uma vez).
 // Quem já tinha conta nunca é levado: o Hoje mostra o card para completar.
@@ -33,7 +34,11 @@ export function RequireAuth() {
     return <><AppOpening profile />{OpeningQueries && <OpeningQueries uid={user.uid} />}</>
   }
   const redirect = entryRedirect(profile, location.pathname)
-  if (redirect) return <Navigate to={redirect} replace state={{ from: here }} />
+  if (redirect) {
+    const next = safeNext(here)
+    const target = next && next !== '/' ? `${redirect}?next=${encodeURIComponent(next)}` : redirect
+    return <Navigate to={target} replace state={{ from: here }} />
+  }
 
   return <Outlet />
 }

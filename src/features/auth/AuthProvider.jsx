@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { onIdTokenChanged } from 'firebase/auth'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { auth } from '@/lib/firebase'
+import { useExplorerSync } from '@/lib/explorer/queries'
 import { ensureProfile } from '@/lib/profile'
 import { resolveRole } from '@/lib/profile-model'
 import { markStartup } from '@/lib/startup-performance'
@@ -42,6 +43,8 @@ export function AuthProvider({ children }) {
     staleTime: Infinity,
     retry: 1,
   })
+
+  useExplorerSync(state.user, profileQuery.data)
 
   const value = useMemo(
     () => ({
