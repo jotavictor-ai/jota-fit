@@ -167,19 +167,21 @@ export function footPath(leg, dir, groundY) {
   }
 
   if (mode === 'toes') {
-    // Apoio na ponta do pé (flexão, prancha, pike, pé de trás no afundo): calcanhar alto e dedos firmes no chão.
-    const floorY = Math.abs(toe.y - groundY) < 10 ? groundY : toe.y + 1.2
-    const toeSign = ankle.x >= toe.x ? 1 : -1
+    // Apoio na ponta do pé (flexão, prancha, pike, pé de trás no afundo): tornozelo cheio, calcanhar alto e dedos firmes no chão.
+    const floorY = Math.abs(toe.y - groundY) < 12 ? groundY : toe.y + 1.2
+    const toeSign = dir
     const ballX = toe.x
-    const tipX = ballX + toeSign * 5.6
-    const heelBack = add(ankle, scale(fwd, -4.6))
+    const tipX = ballX + toeSign * 6.2
+    const heelBack = add(ankle, add(scale(fwd, -4.6), scale(sole, 1.0)))
+    const ankleFront = add(ankle, add(scale(fwd, 3.2), scale(up, 1.2)))
+    const archMid = lerp(heelBack, { x: ballX - toeSign * 1.8, y: floorY }, 0.55)
     return [
       `M${pt(heelBack)}`,
-      `Q${pt(add(ankle, scale(up, 2.6)))} ${pt(add(ankle, scale(fwd, 3.6)))}`,
-      `L${r1(ballX + toeSign * 1.6)} ${r1(floorY - 3.0)}`,
-      `Q${r1(tipX + toeSign * 1.2)} ${r1(floorY - 2.2)} ${r1(tipX)} ${r1(floorY)}`,
-      `L${r1(ballX - toeSign * 2.2)} ${r1(floorY)}`,
-      `Q${r1(ballX - toeSign * 4.2)} ${r1(floorY - 0.6)} ${pt(heelBack)}Z`,
+      `Q${pt(add(ankle, scale(up, 3.0)))} ${pt(ankleFront)}`,
+      `L${r1(ballX + toeSign * 2.0)} ${r1(floorY - 3.6)}`,
+      `Q${r1(tipX + toeSign * 1.6)} ${r1(floorY - 2.6)} ${r1(tipX)} ${r1(floorY)}`,
+      `L${r1(ballX - toeSign * 2.4)} ${r1(floorY)}`,
+      `Q${pt(archMid)} ${pt(heelBack)}Z`,
     ].join('')
   }
 

@@ -45,7 +45,7 @@ skills:
     pose:
       alt: Pendurado na barra visto de lado, mãos na barra no alto, braços esticados e corpo reto suspenso acima do chão.
       view: side
-      joints: { trunk: 0, spine: 0, neck: -6, scapula: 12, shoulder: 180, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -38 }
+      joints: { trunk: 0, spine: 0, neck: 14, scapula: 10, shoulder: 180, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -38 }
       contact: [maos]
       props: [{ type: barra, y: 0.10 }, { type: chao }]
 
@@ -159,7 +159,7 @@ skills:
       view: side
       joints: { trunk: -8, spine: 4, neck: -8, shoulder: 22, elbow: 140, wrist: 10, hip: 24, knee: 0, ankle: -48 }
       contact: [maos]
-      props: [{ type: barra, y: 0.24 }, { type: chao }]
+      props: [{ type: barra, y: 0.25 }, { type: chao }]
 
   - id: barra-peso
     name: Weighted pull-up
@@ -256,9 +256,9 @@ skills:
     pose:
       alt: Barra explosiva com elástico vista de lado, puxada alta com o peito chegando na barra e o elástico preso da barra ao pé.
       view: side
-      joints: { trunk: -16, spine: -8, neck: -14, shoulder: -18, elbow: 132, wrist: 22, hip: 12, knee: 18, ankle: -22 }
+      joints: { trunk: -18, spine: -8, neck: -14, shoulder: -28, elbow: 126, wrist: 22, hip: 14, knee: 18, ankle: -22 }
       contact: [maos]
-      props: [{ type: barra, y: 0.31 }, { type: elastico, from: barra, to: pes }, { type: chao }]
+      props: [{ type: barra, y: 0.34 }, { type: elastico, from: barra, to: pes }, { type: chao }]
 
   - id: barra-explosiva
     name: Chest-to-bar
@@ -402,7 +402,7 @@ skills:
     pose:
       alt: Muscle up no apoio acima da barra visto de lado, braços esticados empurrando a barra na linha do quadril e tronco acima dela.
       view: side
-      joints: { trunk: 10, spine: 2, neck: -8, shoulder: 10, elbow: 0, wrist: 20, hip: 6, knee: 0, ankle: -40 }
+      joints: { trunk: 16, spine: 2, neck: -10, shoulder: 16, elbow: 0, wrist: 20, hip: 10, knee: 0, ankle: -40 }
       contact: [maos]
       props: [{ type: barra, y: 0.48 }, { type: chao }]
 

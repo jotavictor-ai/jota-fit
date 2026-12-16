@@ -38,9 +38,9 @@ function stateTheme(state, gradId) {
     return {
       nearFill: color,
       farFill: color,
-      nearOpacity: '0.94',
-      farOpacity: '0.42',
-      groundStroke: 'hsl(240 5% 26%)',
+      nearOpacity: '0.78',
+      farOpacity: '0.36',
+      groundStroke: 'hsl(240 5% 24%)',
       groundAccent: color,
       propStroke: 'hsl(41 25% 38%)',
       propFill: 'hsl(240 6% 14%)',
@@ -50,15 +50,15 @@ function stateTheme(state, gradId) {
   }
   if (state === 'conquistada') {
     const color = 'var(--jf-state-conquistada, hsl(42 96% 66%))'
-    const defs = `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="hsl(46 100% 80%)"/><stop offset="52%" stop-color="${color}"/><stop offset="100%" stop-color="hsl(38 88% 50%)"/></linearGradient></defs>`
+    const defs = `<defs><linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="214"><stop offset="0%" stop-color="hsl(48 100% 86%)"/><stop offset="48%" stop-color="${color}"/><stop offset="100%" stop-color="hsl(39 92% 52%)"/></linearGradient></defs>`
     return {
       nearFill: `url(#${gradId})`,
       farFill: color,
       nearOpacity: '1',
-      farOpacity: '0.48',
+      farOpacity: '0.50',
       groundStroke: color,
       groundAccent: color,
-      propStroke: 'hsl(41 42% 46%)',
+      propStroke: 'hsl(41 46% 48%)',
       propFill: 'hsl(38 14% 15%)',
       bandStroke: color,
       defs,
@@ -87,7 +87,8 @@ function renderPropsBack(props, shadows, theme, state) {
       const y = r1(prop.y)
       if (state === 'em_progresso' && theme.groundAccent) {
         parts.push(`<line class="jf-pose-line" x1="${r1(prop.x1)}" y1="${y}" x2="${r1(prop.x2)}" y2="${y}" stroke="${theme.groundStroke}" stroke-width="2" stroke-linecap="round"/>`)
-        parts.push(`<line class="jf-pose-line" x1="${r1(prop.x1)}" y1="${y}" x2="132" y2="${y}" stroke="${theme.groundAccent}" stroke-width="2.4" stroke-linecap="round"/>`)
+        parts.push(`<line class="jf-pose-line" x1="${r1(prop.x1)}" y1="${y}" x2="132" y2="${y}" stroke="${theme.groundAccent}" stroke-width="2.6" stroke-linecap="round"/>`)
+        parts.push(`<circle cx="132" cy="${y}" r="2.8" fill="${theme.groundAccent}"/>`)
       } else if (state === 'conquistada') {
         parts.push(`<line class="jf-pose-line" x1="${r1(prop.x1)}" y1="${y}" x2="${r1(prop.x2)}" y2="${y}" stroke="${theme.groundStroke}" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>`)
       } else {
@@ -179,7 +180,8 @@ export function renderPoseSvg(pose, { state = 'disponivel', title = '', size, id
 
   const backProps = renderPropsBack(props, shadows, theme, activeState)
   const frontProps = renderPropsFront(props, theme)
-  const nearOp = theme.nearOpacity !== '1' ? ` opacity="${theme.nearOpacity}"` : ''
+  const bodyOpen = theme.nearOpacity !== '1' ? `<g opacity="${theme.nearOpacity}">` : ''
+  const bodyClose = theme.nearOpacity !== '1' ? '</g>' : ''
 
-  return `<svg class="jf-pose jf-pose--${activeState}" viewBox="0 0 ${viewBox} ${viewBox}"${dims} role="img" aria-labelledby="${titleId} ${descId}" xmlns="http://www.w3.org/2000/svg"><title id="${titleId}">${escape(accessibleTitle)}</title><desc id="${descId}">${escape(accessibleDesc)}</desc>${theme.defs}${backProps}<g class="jf-pose-body"><g class="jf-pose-far" fill="${theme.farFill}" opacity="${theme.farOpacity}"><path d="${far.leg}"/><path d="${far.arm}"/></g><g class="jf-pose-near" fill="${theme.nearFill}"${nearOp}><path d="${torso}${neck}${head}"/><path d="${near.leg}"/><path d="${near.arm}"/></g></g>${frontProps}</svg>`
+  return `<svg class="jf-pose jf-pose--${activeState}" viewBox="0 0 ${viewBox} ${viewBox}"${dims} role="img" aria-labelledby="${titleId} ${descId}" xmlns="http://www.w3.org/2000/svg"><title id="${titleId}">${escape(accessibleTitle)}</title><desc id="${descId}">${escape(accessibleDesc)}</desc>${theme.defs}${backProps}<g class="jf-pose-body">${bodyOpen}<g class="jf-pose-far" fill="${theme.farFill}" opacity="${theme.farOpacity}"><path d="${far.leg}"/><path d="${far.arm}"/></g><g class="jf-pose-near" fill="${theme.nearFill}"><path d="${torso}${neck}${head}"/><path d="${near.leg}"/><path d="${near.arm}"/></g>${bodyClose}</g>${frontProps}</svg>`
 }

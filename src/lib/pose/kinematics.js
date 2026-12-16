@@ -264,7 +264,7 @@ function resolveProps(props, skeleton, groundY, contact) {
         : (barProp?.y ?? 0.22) * VIEWBOX
       const anchorX = skeleton.near.arm.wrist.x
       let target
-      if (prop.to === 'pes') target = { x: (skeleton.near.leg.ankle.x + skeleton.near.leg.toe.x) / 2, y: skeleton.near.leg.toe.y }
+      if (prop.to === 'pes') target = { x: (skeleton.near.leg.ankle.x + skeleton.near.leg.toe.x) / 2, y: (skeleton.near.leg.heel.y + skeleton.near.leg.toe.y) / 2 + 2 }
       else if (prop.to === 'joelhos') target = { x: skeleton.near.leg.knee.x, y: skeleton.near.leg.knee.y + 4 }
       else target = { x: skeleton.hip.x, y: skeleton.hip.y + 4 }
       resolved.push({ type: 'elastico', from: prop.from, to: prop.to, x1: anchorX, y1: anchorY, x2: target.x, y2: target.y })
@@ -334,19 +334,27 @@ export function solvePose(pose) {
   const upperTrunkAngle = joints.trunk + joints.spine
   const rawShoulder = add(midSpine, vec(upperTrunkAngle, SEGMENTS.upperSpine, dir))
 
-  // Protração/elevação escapular sutil (essencial na flexão escapular e na parada empurrada).
+  // Protração escapular (em prancha/flexão) ou elevação ao longo da coluna (parada/barra), sem deslocar a cabeça para fora do eixo.
   const scap = joints.scapula ?? 0
+  const shSample = typeof joints.shoulder === 'number' ? joints.shoulder : (joints.shoulder.left + joints.shoulder.right) / 2
+  const overhead = shSample > 135
   const scapShift = scap !== 0
-    ? add(
-        vec(upperTrunkAngle + 90, (scap / 25) * 4.4, dir),
-        vec(upperTrunkAngle, (scap / 25) * 1.4, dir),
-      )
+    ? (overhead
+        ? vec(upperTrunkAngle, (scap / 25) * 3.2, dir)
+        : add(vec(upperTrunkAngle + 90, (scap / 25) * 4.2, dir), vec(upperTrunkAngle, (scap / 25) * 0.8, dir)))
     : { x: 0, y: 0 }
   const shoulder = add(rawShoulder, scapShift)
 
   const headAngle = upperTrunkAngle + joints.neck
-  const neckBase = add(rawShoulder, vec(headAngle, SEGMENTS.neck * 0.45, dir))
-  const headCenter = add(rawShoulder, vec(headAngle, SEGMENTS.neck + SEGMENTS.headOffset, dir))
+  // A coluna cervical sai ligeiramente à frente da linha posterior das escápulas; com braços acima da cabeça,
+  // mantém o rosto visível na lateral anterior sem fundir a cabeça com o braço.
+  const neckForward = overhead ? vec(upperTrunkAngle + 90, 2.2, dir) : { x: 0, y: 0 }
+  const headAnchor = add(
+    overhead ? add(rawShoulder, vec(upperTrunkAngle, (scap / 25) * 1.0, dir)) : rawShoulder,
+    neckForward,
+  )
+  const neckBase = add(headAnchor, vec(headAngle, SEGMENTS.neck * 0.45, dir))
+  const headCenter = add(headAnchor, vec(headAngle, SEGMENTS.neck + SEGMENTS.headOffset, dir))
   const crown = add(headCenter, vec(headAngle, SEGMENTS.headRy, dir))
 
   const base = { hip, midSpine, shoulder, upperTrunkAngle }

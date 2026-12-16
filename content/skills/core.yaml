@@ -43,7 +43,7 @@ skills:
     pose:
       alt: Prancha abdominal vista de lado, antebraços apoiados no chão com cotovelos sob os ombros e corpo reto da cabeça aos calcanhares.
       view: side
-      joints: { trunk: 85, spine: 0, neck: -12, shoulder: 85, elbow: 90, wrist: 0, hip: 0, knee: 0, ankle: 12 }
+      joints: { trunk: 84, spine: 0, neck: -12, shoulder: 84, elbow: 90, wrist: 0, hip: 0, knee: 0, ankle: 12 }
       contact: [antebracos, pontas-pes]
       props: [{ type: chao }]
 
@@ -98,7 +98,7 @@ skills:
     pose:
       alt: Canoa vista de lado, lombar colada no chão, ombros elevados com braços esticados atrás da cabeça e pernas esticadas no ar.
       view: side
-      joints: { trunk: -78, spine: 20, neck: 18, shoulder: 170, elbow: 0, wrist: 0, hip: 22, knee: 0, ankle: -52 }
+      joints: { trunk: -78, spine: 26, neck: 30, shoulder: 176, elbow: 0, wrist: 0, hip: 22, knee: 0, ankle: -52 }
       contact: [lombar]
       props: [{ type: chao }]
 

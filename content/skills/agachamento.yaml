@@ -43,7 +43,7 @@ skills:
     pose:
       alt: Agachamento livre no fundo visto de lado, calcanhares firmes no chão, quadril abaixo dos joelhos e braços à frente para equilibrar.
       view: side
-      joints: { trunk: 34, spine: -4, neck: -18, shoulder: 108, elbow: 0, wrist: 0, hip: 128, knee: 128, ankle: 34 }
+      joints: { trunk: 34, spine: -4, neck: -18, shoulder: 108, elbow: 0, wrist: 0, hip: 132, knee: 134, ankle: 36 }
       contact: [pes]
       props: [{ type: chao }]
 
@@ -78,8 +78,8 @@ skills:
         trunk: 4
         spine: 0
         neck: -4
-        shoulder: { right: 8, left: 16 }
-        elbow: { right: 18, left: 22 }
+        shoulder: { right: -12, left: 26 }
+        elbow: { right: 72, left: 68 }
         wrist: 0
         hip: { right: 94, left: -10 }
         knee: { right: 90, left: 86 }
@@ -191,7 +191,7 @@ skills:
         shoulder: 118
         elbow: 0
         wrist: 0
-        hip: { right: 138, left: 122 }
+        hip: { right: 138, left: 128 }
         knee: { right: 132, left: 0 }
         ankle: { right: 32, left: -46 }
       contact: [pe-dir]
