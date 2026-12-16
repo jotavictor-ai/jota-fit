@@ -30,6 +30,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, back-deltoids]
+    pose:
+      alt: Remada inclinada vista de lado na barra baixa, calcanhares firmes no chão, corpo reto inclinado a 45 graus e braços puxando o peito até a barra.
+      view: side
+      joints: { trunk: -44, spine: -2, neck: 12, scapula: -10, shoulder: -32, elbow: 104, wrist: 0, hip: 0, knee: 0, ankle: 16 }
+      contact: [maos, calcanhares]
+      props: [{ type: barra-baixa }, { type: chao }]
 
   - id: remada-australiana
     name: Australian row
@@ -55,6 +61,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, back-deltoids]
+    pose:
+      alt: Remada australiana vista de lado na barra baixa, calcanhares no chão, corpo reto quase horizontal e cotovelos dobrados puxando o peito até a barra.
+      view: side
+      joints: { trunk: -72, spine: -2, neck: 16, scapula: -12, shoulder: -32, elbow: 108, wrist: 0, hip: 0, knee: 0, ankle: 10 }
+      contact: [maos, calcanhares]
+      props: [{ type: barra-baixa }, { type: chao }]
 
   - id: remada-pes-elevados
     name: Remada com os pés no alto
@@ -77,6 +89,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, back-deltoids]
+    pose:
+      alt: Remada com os pés no alto vista de lado, calcanhares apoiados no banco, corpo reto na horizontal e braços puxando o peito até a barra baixa.
+      view: side
+      joints: { trunk: -88, spine: -2, neck: 18, scapula: -12, shoulder: -34, elbow: 108, wrist: 0, hip: 0, knee: 0, ankle: 6 }
+      contact: [maos, calcanhares]
+      props: [{ type: barra-baixa, y: 0.56, width: 0.24 }, { type: banco, side: right, support: pes, width: 0.22 }, { type: chao }]
 
   - id: remada-arqueira
     name: Archer row
@@ -100,6 +118,22 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, back-deltoids]
+    pose:
+      alt: Remada arqueira vista de lado na barra baixa, calcanhares no chão, um braço dobrado puxando o peito até a mão e o outro braço esticado ao longo da barra.
+      view: side
+      joints:
+        trunk: -66
+        spine: -2
+        neck: 14
+        scapula: -10
+        shoulder: { right: -30, left: -153 }
+        elbow: { right: 108, left: 0 }
+        wrist: 0
+        hip: 0
+        knee: 0
+        ankle: 10
+      contact: [maos, calcanhares]
+      props: [{ type: barra-baixa }, { type: chao }]
 
   - id: remada-um-braco
     name: One arm inverted row
@@ -123,6 +157,22 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, back-deltoids]
+    pose:
+      alt: Remada de um braço vista de lado na barra baixa, uma mão puxando o peito até a barra, braço livre estendido no ar sem apoio e calcanhares firmes no chão.
+      view: side
+      joints:
+        trunk: -66
+        spine: -2
+        neck: 14
+        scapula: -10
+        shoulder: { right: -30, left: 62 }
+        elbow: { right: 106, left: 16 }
+        wrist: 0
+        hip: 0
+        knee: 0
+        ankle: 12
+      contact: [mao-dir, calcanhares]
+      props: [{ type: barra-baixa }, { type: chao }]
 
   - id: tuck-front-lever
     name: Tuck front lever
@@ -148,6 +198,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [abs, back-deltoids, biceps]
+    pose:
+      alt: Front lever grupado visto de lado na barra, braços esticados, costas paralelas ao chão arredondadas e joelhos recolhidos no peito.
+      view: side
+      joints: { trunk: -92, spine: 22, neck: 16, scapula: -10, shoulder: 96, elbow: 0, wrist: 0, hip: 128, knee: 138, ankle: -48 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: remada-front-lever-grupada
     name: Tuck front lever row
@@ -171,6 +227,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, abs, lower-back, back-deltoids]
+    pose:
+      alt: Remada no front lever grupado vista de lado na barra, costas na horizontal com joelhos no peito e cotovelos dobrados puxando o tronco até a barra.
+      view: side
+      joints: { trunk: -90, spine: 14, neck: 14, scapula: -14, shoulder: 20, elbow: 100, wrist: 0, hip: 132, knee: 142, ankle: -48 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: advanced-tuck-front-lever
     name: Advanced tuck front lever
@@ -196,6 +258,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [abs, back-deltoids, lower-back]
+    pose:
+      alt: Front lever grupado de costas retas visto de lado na barra, braços esticados, costas retas na horizontal e quadril aberto a 90 graus com joelhos dobrados.
+      view: side
+      joints: { trunk: -90, spine: 0, neck: 14, scapula: -12, shoulder: 74, elbow: 0, wrist: 0, hip: 86, knee: 102, ankle: -54 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: one-leg-front-lever
     name: One leg front lever
@@ -221,6 +289,22 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [abs, back-deltoids, lower-back, gluteal]
+    pose:
+      alt: Front lever com uma perna visto de lado na barra, braços esticados, corpo horizontal com uma perna esticada reta e a outra dobrada junto ao peito.
+      view: side
+      joints:
+        trunk: -90
+        spine: 0
+        neck: 14
+        scapula: -12
+        shoulder: 72
+        elbow: 0
+        wrist: 0
+        hip: { right: 0, left: 98 }
+        knee: { right: 0, left: 112 }
+        ankle: { right: -60, left: -48 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: straddle-front-lever
     name: Straddle front lever
@@ -246,6 +330,22 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [abs, lower-back, back-deltoids, gluteal]
+    pose:
+      alt: Front lever aberto visto de lado na barra, braços esticados, costas retas paralelas ao chão e pernas esticadas e abertas no ar.
+      view: side
+      joints:
+        trunk: -90
+        spine: 0
+        neck: 14
+        scapula: -12
+        shoulder: 66
+        elbow: 0
+        wrist: 0
+        hip: { right: 16, left: -18 }
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: front-lever
     name: Front lever
@@ -270,6 +370,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [abs, lower-back, back-deltoids, gluteal]
+    pose:
+      alt: Front lever completo visto de lado na barra, braços esticados puxando em direção ao quadril, corpo reto paralelo ao chão e pernas juntas em ponta.
+      view: side
+      joints: { trunk: -90, spine: 0, neck: 14, scapula: -14, shoulder: 64, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: front-lever-remada
     name: Front lever row
@@ -294,3 +400,9 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, abs, lower-back, back-deltoids]
+    pose:
+      alt: Remada no front lever vista de lado na barra, corpo reto paralelo ao chão com pernas juntas e cotovelos dobrados puxando o peito até a barra.
+      view: side
+      joints: { trunk: -90, spine: -2, neck: 14, scapula: -14, shoulder: 30, elbow: 90, wrist: 0, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]

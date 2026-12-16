@@ -31,6 +31,21 @@ skills:
     muscles:
       primary: [gluteal]
       secondary: [hamstring, lower-back]
+    pose:
+      alt: Ponte com uma perna no topo vista de lado, ombros e braços no chão, um pé firme perto do glúteo, quadril elevado em linha reta e a outra perna esticada no ar.
+      view: side
+      joints:
+        trunk: -122
+        spine: 11
+        neck: 24
+        shoulder: -21
+        elbow: 0
+        wrist: 0
+        hip: { right: 0, left: 6 }
+        knee: { right: 122, left: 0 }
+        ankle: { right: 0, left: -52 }
+      contact: [pe-dir, maos]
+      props: [{ type: chao }]
 
   - id: flexao-perna-deslizante
     name: Flexão de perna deslizando o calcanhar
@@ -53,6 +68,21 @@ skills:
     muscles:
       primary: [hamstring]
       secondary: [gluteal, calves]
+    pose:
+      alt: Flexão de perna deslizante vista de lado, deitado de costas com o quadril elevado, braços no chão e os dois calcanhares firmes puxando com as pontas dos pés para cima.
+      view: side
+      joints:
+        trunk: -115
+        spine: 14
+        neck: 22
+        shoulder: -11
+        elbow: 0
+        wrist: 0
+        hip: 0
+        knee: 76
+        ankle: 48
+      contact: [calcanhares, maos]
+      props: [{ type: chao }]
 
   - id: nordica-elastico
     name: Nórdica com elástico
@@ -75,6 +105,25 @@ skills:
     muscles:
       primary: [hamstring]
       secondary: [gluteal, calves]
+    pose:
+      alt: Nórdica com elástico vista de lado, ajoelhado com os tornozelos presos sob o apoio, corpo reto inclinado à frente e elástico preso na barra acima sustentando o quadril.
+      view: side
+      joints:
+        trunk: 42
+        spine: 0
+        neck: -14
+        shoulder: -10
+        elbow: 148
+        wrist: 0
+        hip: 0
+        knee: 44
+        ankle: -65
+      contact: [pes]
+      props:
+        - { type: chao }
+        - { type: banco, x: 0.25, width: 0.13, height: 0.08 }
+        - { type: barra, y: 0.14, support: elastico }
+        - { type: elastico, from: barra, to: quadril, weight: medio }
 
   - id: nordica-negativa
     name: Descida da nórdica
@@ -99,6 +148,23 @@ skills:
     muscles:
       primary: [hamstring]
       secondary: [gluteal, calves]
+    pose:
+      alt: Descida da nórdica vista de lado, ajoelhado com os pés presos sob o apoio, corpo reto descendo à frente e braços estendidos para amortecer a chegada no chão.
+      view: side
+      joints:
+        trunk: 54
+        spine: 0
+        neck: -16
+        shoulder: 44
+        elbow: 76
+        wrist: 16
+        hip: 0
+        knee: 32
+        ankle: -65
+      contact: [pes]
+      props:
+        - { type: chao }
+        - { type: banco, x: 0.22, width: 0.13, height: 0.08 }
 
   - id: nordica
     name: Nordic curl
@@ -123,3 +189,20 @@ skills:
     muscles:
       primary: [hamstring]
       secondary: [gluteal, calves]
+    pose:
+      alt: Nórdica completa vista de lado, ajoelhado com os tornozelos presos sob o apoio, corpo esticado quase rente ao chão e braços junto ao corpo sem tocar o solo.
+      view: side
+      joints:
+        trunk: 72
+        spine: 0
+        neck: -18
+        shoulder: -16
+        elbow: 14
+        wrist: 0
+        hip: 0
+        knee: 14
+        ankle: -65
+      contact: [pes]
+      props:
+        - { type: chao }
+        - { type: banco, x: 0.22, width: 0.13, height: 0.08 }

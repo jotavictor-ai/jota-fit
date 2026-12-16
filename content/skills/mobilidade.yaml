@@ -30,6 +30,21 @@ skills:
     muscles:
       primary: [hamstring]
       secondary: [calves, lower-back]
+    pose:
+      alt: Dobra em pé vista de lado, pernas juntas e joelhos esticados com pés inteiros no chão, tronco dobrado pelo quadril e mãos apoiadas no chão à frente dos pés.
+      view: side
+      joints:
+        trunk: 118
+        spine: 8
+        neck: 14
+        shoulder: 126
+        elbow: 0
+        wrist: 90
+        hip: 118
+        knee: 0
+        ankle: 0
+      contact: [maos, pes]
+      props: [{ type: chao }]
 
   - id: mob-pike-sentado
     name: Dobra sentado (pike)
@@ -52,6 +67,21 @@ skills:
     muscles:
       primary: [hamstring]
       secondary: [calves, lower-back]
+    pose:
+      alt: Dobra sentado vista de lado, pernas juntas e esticadas no chão, tronco inclinado sobre as coxas e braços estendidos com as mãos passando das pontas dos pés.
+      view: side
+      joints:
+        trunk: 52
+        spine: 14
+        neck: -6
+        shoulder: 148
+        elbow: 0
+        wrist: 0
+        hip: 140
+        knee: 0
+        ankle: 0
+      contact: [lombar, calcanhares]
+      props: [{ type: chao }]
 
   - id: mob-compressao-pike
     name: Levantar as pernas sentado (compressão)
@@ -74,6 +104,21 @@ skills:
     muscles:
       primary: [quadriceps, abs]
       secondary: [hamstring]
+    pose:
+      alt: Compressão sentado vista de lado, quadril no chão, tronco inclinado à frente com mãos apoiadas no chão ao lado das coxas e as duas pernas esticadas levantadas do solo.
+      view: side
+      joints:
+        trunk: 36
+        spine: 12
+        neck: -16
+        shoulder: 95
+        elbow: 0
+        wrist: 43
+        hip: 136
+        knee: 0
+        ankle: -55
+      contact: [lombar, maos]
+      props: [{ type: chao }]
 
   - id: mob-sapo
     name: Sapo (abertura de quadril)
@@ -96,6 +141,21 @@ skills:
     muscles:
       primary: [adductor]
       secondary: [hamstring, gluteal]
+    pose:
+      alt: Posição do sapo vista de lado, antebraços apoiados no chão à frente, quadril baixo recuado e joelhos afastados com as canelas apoiadas no solo.
+      view: side
+      joints:
+        trunk: 82
+        spine: 2
+        neck: -14
+        shoulder: 78
+        elbow: 90
+        wrist: 0
+        hip: { right: 138, left: 148 }
+        knee: { right: 142, left: 152 }
+        ankle: -65
+      contact: [antebracos, pes]
+      props: [{ type: chao }]
 
   - id: mob-afastamento-sentado
     name: Pernas abertas sentado
@@ -118,6 +178,21 @@ skills:
     muscles:
       primary: [adductor]
       secondary: [hamstring, gluteal]
+    pose:
+      alt: Afastamento sentado visto de lado, tronco alto levemente inclinado à frente com mãos apoiadas no chão e pernas abertas e esticadas apoiadas no solo.
+      view: side
+      joints:
+        trunk: 24
+        spine: -6
+        neck: -6
+        shoulder: 50
+        elbow: 0
+        wrist: 60
+        hip: { right: 112, left: 119 }
+        knee: 0
+        ankle: 0
+      contact: [lombar, maos]
+      props: [{ type: chao }]
 
   - id: mob-pancake-antebracos
     name: Pancake nos antebraços
@@ -140,6 +215,21 @@ skills:
     muscles:
       primary: [adductor]
       secondary: [hamstring, gluteal]
+    pose:
+      alt: Pancake nos antebraços visto de lado, sentado com as pernas abertas e esticadas no chão, tronco inclinado à frente e os dois antebraços apoiados no solo.
+      view: side
+      joints:
+        trunk: 58
+        spine: 4
+        neck: -16
+        shoulder: 84
+        elbow: 68
+        wrist: 0
+        hip: { right: 146, left: -30 }
+        knee: 0
+        ankle: { right: 0, left: -65 }
+      contact: [lombar, antebracos]
+      props: [{ type: chao }]
 
   - id: mob-pancake
     name: Pancake (peito no chão)
@@ -162,6 +252,21 @@ skills:
     muscles:
       primary: [adductor]
       secondary: [hamstring, gluteal]
+    pose:
+      alt: Pancake completo visto de lado, sentado com as pernas abertas e esticadas no chão, tronco totalmente inclinado com o peito no solo e braços estendidos à frente.
+      view: side
+      joints:
+        trunk: 76
+        spine: 8
+        neck: -18
+        shoulder: 156
+        elbow: 0
+        wrist: 18
+        hip: { right: 160, left: -12 }
+        knee: 0
+        ankle: { right: 0, left: -65 }
+      contact: [lombar, maos]
+      props: [{ type: chao }]
 
   - id: mob-espacate-lateral-alto
     name: Espacate lateral com as mãos no chão
@@ -184,6 +289,21 @@ skills:
     muscles:
       primary: [adductor]
       secondary: [hamstring, gluteal]
+    pose:
+      alt: Espacate lateral alto visto de lado, pernas abertas e esticadas com pés no chão, quadril a um palmo do solo e mãos apoiadas à frente sustentando o peso.
+      view: side
+      joints:
+        trunk: 66
+        spine: 4
+        neck: -16
+        shoulder: 90
+        elbow: 0
+        wrist: 70
+        hip: { right: 130, left: 2 }
+        knee: 0
+        ankle: { right: -64, left: -65 }
+      contact: [maos, pes]
+      props: [{ type: chao }]
 
   - id: mob-espacate-lateral
     name: Espacate lateral
@@ -206,6 +326,21 @@ skills:
     muscles:
       primary: [adductor]
       secondary: [hamstring, gluteal]
+    pose:
+      alt: Espacate lateral completo visto de lado, pernas totalmente abertas e esticadas em linha no solo, quadril encostado no chão e mãos apoiadas à frente controlando o peso.
+      view: side
+      joints:
+        trunk: 46
+        spine: -4
+        neck: -14
+        shoulder: 88
+        elbow: 0
+        wrist: 46
+        hip: { right: 134, left: -42 }
+        knee: 0
+        ankle: { right: -64, left: -65 }
+      contact: [maos, lombar]
+      props: [{ type: chao }]
 
   - id: mob-ombro-parede
     name: Ombro na parede (braços para cima)
@@ -228,3 +363,19 @@ skills:
     muscles:
       primary: [front-deltoids, upper-back]
       secondary: [chest, trapezius]
+    pose:
+      alt: Mobilidade de ombro na parede vista de lado, em pé com pés ligeiramente à frente, costas encostadas na parede e braços esticados para cima junto às orelhas.
+      view: side
+      joints:
+        trunk: 0
+        spine: 0
+        neck: 0
+        scapula: 12
+        shoulder: 180
+        elbow: 0
+        wrist: 0
+        hip: 14
+        knee: 14
+        ankle: 0
+      contact: [pes]
+      props: [{ type: chao }, { type: parede, side: left, x: 0.45 }]

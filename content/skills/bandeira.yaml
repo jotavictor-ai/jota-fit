@@ -32,6 +32,21 @@ skills:
     muscles:
       primary: [obliques]
       secondary: [upper-back, abs, forearm]
+    pose:
+      alt: Bandeira agarrada vista de frente no poste vertical, ombro encostado no poste com o braço de cima dobrado abraçando o apoio, braço de baixo segurando mais embaixo e corpo horizontal.
+      view: front
+      joints:
+        trunk: -90
+        spine: 0
+        neck: 24
+        shoulder: { left: 98, right: 117 }
+        elbow: { left: 116, right: 0 }
+        wrist: 0
+        hip: 0
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: poste, side: left }, { type: chao }]
 
   - id: bandeira-vertical
     name: Vertical flag
@@ -56,6 +71,21 @@ skills:
     muscles:
       primary: [obliques, front-deltoids]
       secondary: [upper-back, triceps, abs]
+    pose:
+      alt: Bandeira vertical vista de frente no poste vertical, corpo esticado quase na vertical com pés para cima, braço de cima puxando e braço de baixo empurrando esticados.
+      view: front
+      joints:
+        trunk: -164
+        spine: 14
+        neck: 0
+        shoulder: { left: 52, right: 200 }
+        elbow: 0
+        wrist: 0
+        hip: 0
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: poste, side: left }, { type: chao }]
 
   - id: bandeira-descida
     name: Descida da bandeira vertical
@@ -78,6 +108,21 @@ skills:
     muscles:
       primary: [obliques, front-deltoids]
       secondary: [upper-back, triceps, abs]
+    pose:
+      alt: Descida da bandeira vertical vista de frente no poste, braços esticados segurando o apoio enquanto o corpo reto desce de lado na diagonal com controle.
+      view: front
+      joints:
+        trunk: -130
+        spine: 4
+        neck: 0
+        shoulder: { left: 90, right: 183 }
+        elbow: 0
+        wrist: 0
+        hip: 0
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: poste, side: left }, { type: chao }]
 
   - id: tuck-flag
     name: Tuck flag
@@ -102,6 +147,21 @@ skills:
     muscles:
       primary: [obliques]
       secondary: [front-deltoids, upper-back, triceps, abs]
+    pose:
+      alt: Bandeira grupada vista de frente no poste vertical, braços esticados formando base no poste, tronco na horizontal e joelhos dobrados e recolhidos.
+      view: front
+      joints:
+        trunk: -90
+        spine: 0
+        neck: 0
+        shoulder: 140
+        elbow: 0
+        wrist: 0
+        hip: { left: 58, right: 58 }
+        knee: { left: 102, right: 102 }
+        ankle: -46
+      contact: [maos]
+      props: [{ type: poste, side: left }, { type: chao }]
 
   - id: bandeira-uma-perna
     name: Bandeira com uma perna
@@ -124,6 +184,21 @@ skills:
     muscles:
       primary: [obliques]
       secondary: [front-deltoids, upper-back, triceps, adductor]
+    pose:
+      alt: Bandeira com uma perna vista de frente no poste vertical, braços esticados segurando o poste, tronco horizontal com uma perna esticada e a outra dobrada.
+      view: front
+      joints:
+        trunk: -90
+        spine: 0
+        neck: 0
+        shoulder: 140
+        elbow: 0
+        wrist: 0
+        hip: { left: 0, right: 54 }
+        knee: { left: 0, right: 94 }
+        ankle: { left: -60, right: -46 }
+      contact: [maos]
+      props: [{ type: poste, side: left }, { type: chao }]
 
   - id: straddle-flag
     name: Straddle flag
@@ -148,6 +223,21 @@ skills:
     muscles:
       primary: [obliques]
       secondary: [front-deltoids, upper-back, triceps, adductor]
+    pose:
+      alt: Bandeira aberta vista de frente no poste vertical, braços esticados no poste, corpo alinhado na horizontal e pernas esticadas e abertas em V.
+      view: front
+      joints:
+        trunk: -90
+        spine: 0
+        neck: 0
+        shoulder: 140
+        elbow: 0
+        wrist: 0
+        hip: { left: 36, right: 36 }
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: poste, side: left }, { type: chao }]
 
   - id: bandeira
     name: Human flag
@@ -172,3 +262,18 @@ skills:
     muscles:
       primary: [obliques]
       secondary: [front-deltoids, upper-back, triceps, abs]
+    pose:
+      alt: Bandeira humana completa vista de frente no poste vertical, mão de cima puxando e mão de baixo empurrando com braços esticados, corpo reto paralelo ao chão e pernas juntas.
+      view: front
+      joints:
+        trunk: -90
+        spine: 0
+        neck: 0
+        shoulder: 140
+        elbow: 0
+        wrist: 0
+        hip: 0
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: poste, side: left }, { type: chao }]

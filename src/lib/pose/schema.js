@@ -4,7 +4,7 @@
 // Estrutura da pose (cinemática direta vista de lado, ângulos anatômicos em graus):
 // {
 //   alt: string (8..240 caracteres, descrição acessível da posição em português),
-//   view: 'side',
+//   view: 'side' | 'front' (padrão 'side'; 'front' mostra o plano frontal do atleta, usado na bandeira),
 //   facing?: 'right' | 'left' (padrão 'right'; direção frontal do atleta em pé),
 //   ground?: number (0.20..0.96, padrão 0.88; altura relativa da linha do chão no viewBox),
 //   joints: {
@@ -12,7 +12,7 @@
 //     spine: -45..60      // flexão (+) ou extensão (-) da coluna torácica em relação ao tronco
 //     neck: -70..70       // flexão (+) queixo no peito ou extensão (-) olhando para cima/mãos
 //     scapula?: -20..25   // opcional: protração/elevação escapular (+) ou retração (-)
-//     shoulder: -90..200  // flexão do ombro (0 = braço ao lado, 90 = à frente, 180 = acima da cabeça) ou { left, right }
+//     shoulder: -165..200 // flexão/extensão do ombro (0 = braço ao lado, 90 = à frente, 180 = acima, -165 = hiperextensão) ou { left, right }
 //     elbow: 0..155       // flexão anatômica do cotovelo (0 = esticado, 90 = dobrado a 90°) ou { left, right }
 //     wrist: -95..95      // extensão (+) ou flexão (-) do punho (90 = mão espalmada no chão) ou { left, right }
 //     hip: -45..160       // flexão (+) ou extensão (-) do quadril (0 = alinhado, 90 = em L) ou { left, right }
@@ -20,10 +20,10 @@
 //     ankle: -65..65      // dorsiflexão (+) ou ponta de pé (-) (0 = pé a 90° da canela) ou { left, right }
 //   },
 //   contact: string[]     // pontos apoiados (1..6 itens sem repetição de POSE_CONTACTS),
-//   props?: Array<Prop>   // aparelhos desenhados (padrão [{ type: 'chao' }]): chao, parede, banco, barra, paralelas, elastico
+//   props?: Array<Prop>   // aparelhos desenhados (padrão [{ type: 'chao' }]): chao, parede, banco, barra, paralelas, elastico, argolas, barra-baixa, poste, paralelas-baixas, carga
 // }
 
-export const POSE_VIEWS = ['side']
+export const POSE_VIEWS = ['side', 'front']
 export const POSE_FACINGS = ['right', 'left']
 
 export const POSE_JOINT_RANGES = Object.freeze({
@@ -31,7 +31,7 @@ export const POSE_JOINT_RANGES = Object.freeze({
   spine: [-45, 60],
   neck: [-70, 70],
   scapula: [-20, 25],
-  shoulder: [-90, 200],
+  shoulder: [-165, 200],
   elbow: [0, 155],
   wrist: [-95, 95],
   hip: [-45, 160],
@@ -56,7 +56,19 @@ export const POSE_CONTACTS = [
   'lombar',
 ]
 
-export const POSE_PROPS = ['chao', 'parede', 'banco', 'barra', 'paralelas', 'elastico']
+export const POSE_PROPS = [
+  'chao',
+  'parede',
+  'banco',
+  'barra',
+  'paralelas',
+  'elastico',
+  'argolas',
+  'barra-baixa',
+  'poste',
+  'paralelas-baixas',
+  'carga',
+]
 
 const TOP_KEYS = new Set(['alt', 'view', 'facing', 'ground', 'joints', 'contact', 'props'])
 const JOINT_KEYS = new Set(Object.keys(POSE_JOINT_RANGES))
@@ -68,6 +80,7 @@ const PARALLEL_MODES = new Set(['horizontais', 'rack'])
 const ELASTIC_FROM = new Set(['barra', 'paralelas'])
 const ELASTIC_TO = new Set(['pes', 'joelhos', 'quadril'])
 const ELASTIC_WEIGHTS = new Set(['grosso', 'medio', 'fino'])
+const CARGA_KINDS = new Set(['anilha', 'colete'])
 
 const PROP_ALLOWED_KEYS = {
   chao: new Set(['type']),
@@ -76,6 +89,11 @@ const PROP_ALLOWED_KEYS = {
   barra: new Set(['type', 'y', 'width', 'support']),
   paralelas: new Set(['type', 'y', 'width', 'mode', 'x']),
   elastico: new Set(['type', 'from', 'to', 'weight']),
+  argolas: new Set(['type', 'y']),
+  'barra-baixa': new Set(['type', 'y', 'width']),
+  poste: new Set(['type', 'side', 'x']),
+  'paralelas-baixas': new Set(['type', 'width', 'height']),
+  carga: new Set(['type', 'kind', 'drop']),
 }
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -145,6 +163,20 @@ function validateProp(prop, index, at, problems) {
     if (!ELASTIC_FROM.has(prop.from)) problems.push(`${at}: ${label}.from precisa ser "barra" ou "paralelas"`)
     if (!ELASTIC_TO.has(prop.to)) problems.push(`${at}: ${label}.to precisa ser "pes", "joelhos" ou "quadril"`)
     if (prop.weight !== undefined && !ELASTIC_WEIGHTS.has(prop.weight)) problems.push(`${at}: ${label}.weight precisa ser "grosso", "medio" ou "fino"`)
+  } else if (prop.type === 'argolas') {
+    if (prop.y !== undefined && !inRange(prop.y, 0.18, 0.84)) problems.push(`${at}: ${label}.y precisa estar entre 0.18 e 0.84`)
+  } else if (prop.type === 'barra-baixa') {
+    if (prop.y !== undefined && !inRange(prop.y, 0.24, 0.82)) problems.push(`${at}: ${label}.y precisa estar entre 0.24 e 0.82`)
+    if (prop.width !== undefined && !inRange(prop.width, 0.14, 0.85)) problems.push(`${at}: ${label}.width precisa estar entre 0.14 e 0.85`)
+  } else if (prop.type === 'poste') {
+    if (prop.side !== undefined && !PROP_SIDES.has(prop.side)) problems.push(`${at}: ${label}.side precisa ser "left" ou "right"`)
+    if (prop.x !== undefined && !inRange(prop.x, 0.08, 0.92)) problems.push(`${at}: ${label}.x precisa estar entre 0.08 e 0.92`)
+  } else if (prop.type === 'paralelas-baixas') {
+    if (prop.width !== undefined && !inRange(prop.width, 0.14, 0.48)) problems.push(`${at}: ${label}.width precisa estar entre 0.14 e 0.48`)
+    if (prop.height !== undefined && !inRange(prop.height, 0.05, 0.18)) problems.push(`${at}: ${label}.height precisa estar entre 0.05 e 0.18`)
+  } else if (prop.type === 'carga') {
+    if (prop.kind !== undefined && !CARGA_KINDS.has(prop.kind)) problems.push(`${at}: ${label}.kind precisa ser "anilha" ou "colete"`)
+    if (prop.drop !== undefined && !inRange(prop.drop, 0.06, 0.24)) problems.push(`${at}: ${label}.drop precisa estar entre 0.06 e 0.24`)
   }
 }
 
@@ -159,7 +191,7 @@ export function validatePose(pose, at) {
     problems.push(`${at}: pose.alt precisa descrever a posição em português (8 a 240 caracteres)`)
   }
   if (!POSE_VIEWS.includes(pose.view)) {
-    problems.push(`${at}: pose.view precisa ser "${POSE_VIEWS[0]}"`)
+    problems.push(`${at}: pose.view precisa ser ${POSE_VIEWS.map((v) => `"${v}"`).join(' ou ')}`)
   }
   if (pose.facing !== undefined && !POSE_FACINGS.includes(pose.facing)) {
     problems.push(`${at}: pose.facing precisa ser "right" ou "left"`)

@@ -52,6 +52,53 @@ function hasSideContact(contact, side, facing, allKey, leftKey, rightKey) {
 function isHandBarProp(prop) {
   return (prop.type === 'barra' && prop.support !== 'elastico')
     || (prop.type === 'paralelas' && prop.mode !== 'rack')
+    || prop.type === 'argolas'
+    || prop.type === 'barra-baixa'
+    || prop.type === 'paralelas-baixas'
+    || prop.type === 'poste'
+}
+
+const FRONT_SHOULDER_HALF_W = 11.2
+const FRONT_HIP_HALF_W = 6.2
+
+function jointOfSide(value, sideKey) {
+  if (typeof value === 'number') return value
+  return value[sideKey]
+}
+
+function buildFrontSide(sideKey, sideSign, joints, base, facing, dir, contact, props) {
+  const shoulderAng = jointOfSide(joints.shoulder, sideKey)
+  const elbowAng = jointOfSide(joints.elbow, sideKey)
+  const wristAng = jointOfSide(joints.wrist, sideKey)
+  const hipAng = jointOfSide(joints.hip, sideKey)
+  const kneeAng = jointOfSide(joints.knee, sideKey)
+  const ankleAng = jointOfSide(joints.ankle, sideKey)
+
+  const shoulder = add(base.shoulder, vec(base.upperTrunkAngle + 90 * sideSign, FRONT_SHOULDER_HALF_W, dir))
+  const upperArmAngle = base.upperTrunkAngle + 180 - sideSign * shoulderAng
+  const elbow = add(shoulder, vec(upperArmAngle, SEGMENTS.upperArm, dir))
+  const forearmAngle = upperArmAngle - sideSign * elbowAng
+  const wrist = add(elbow, vec(forearmAngle, SEGMENTS.forearm, dir))
+  const handAngle = forearmAngle - sideSign * wristAng
+  const handTip = add(wrist, vec(handAngle, SEGMENTS.handLen, dir))
+  const sideLabel = sideKey === 'left' ? 'far' : 'near'
+  const handMode = resolveHandMode(contact, props, sideLabel, facing)
+
+  const hip = add(base.hip, vec(joints.trunk + 90 * sideSign, FRONT_HIP_HALF_W, dir))
+  const thighAngle = joints.trunk + 180 - sideSign * hipAng
+  const knee = add(hip, vec(thighAngle, SEGMENTS.thigh, dir))
+  const shinAngle = thighAngle + sideSign * kneeAng
+  const ankle = add(knee, vec(shinAngle, SEGMENTS.shin, dir))
+  const footAngle = shinAngle - sideSign * (60 + ankleAng)
+  const soleBase = add(ankle, vec(footAngle + 90 * sideSign, SEGMENTS.footHeight, dir))
+  const heel = add(soleBase, vec(footAngle + 180, SEGMENTS.footHeel, dir))
+  const toe = add(soleBase, vec(footAngle, SEGMENTS.footFore, dir))
+  const footMode = resolveFootMode(contact, props, sideLabel, facing)
+
+  return {
+    arm: { side: sideKey, sideSign, shoulder, elbow, wrist, handTip, upperArmAngle, forearmAngle, handAngle, mode: handMode },
+    leg: { side: sideKey, sideSign, hip, knee, ankle, heel, toe, thighAngle, shinAngle, footAngle, mode: footMode },
+  }
 }
 
 function resolveHandMode(contact, props, side, facing) {
@@ -146,7 +193,8 @@ function collectFloorY(skeleton, contact, props) {
     }
   }
 
-  if (bench?.support !== 'maos') addHands()
+  const hasElevatedHands = props.some((p) => p.type === 'barra-baixa' || p.type === 'paralelas-baixas' || p.type === 'argolas' || p.type === 'poste')
+  if (bench?.support !== 'maos' && !hasElevatedHands) addHands()
   if (contact.includes('antebracos')) {
     ys.push(Math.max(near.arm.elbow.y + 4.6, near.arm.wrist.y + 3.4))
   }
@@ -194,6 +242,25 @@ function figureBoundsX(s) {
     s.far.leg.toe.x - 2, s.far.leg.toe.x + 2,
   ]
   return { minX: Math.min(...xs), maxX: Math.max(...xs) }
+}
+
+function figureBoundsY(s) {
+  const ys = [
+    s.hip.y - 9, s.hip.y + 9,
+    s.shoulder.y - 11, s.shoulder.y + 11,
+    s.headCenter.y - SEGMENTS.headRy - 1, s.headCenter.y + SEGMENTS.headRy + 1,
+    s.near.arm.elbow.y - 4, s.near.arm.elbow.y + 4,
+    s.near.arm.wrist.y - 5, s.near.arm.wrist.y + 5,
+    s.far.arm.elbow.y - 4, s.far.arm.elbow.y + 4,
+    s.far.arm.wrist.y - 5, s.far.arm.wrist.y + 5,
+    s.near.leg.knee.y - 5, s.near.leg.knee.y + 5,
+    s.near.leg.ankle.y - 4, s.near.leg.ankle.y + 4,
+    s.near.leg.toe.y - 2, s.near.leg.toe.y + 2,
+    s.far.leg.knee.y - 5, s.far.leg.knee.y + 5,
+    s.far.leg.ankle.y - 4, s.far.leg.ankle.y + 4,
+    s.far.leg.toe.y - 2, s.far.leg.toe.y + 2,
+  ]
+  return { minY: Math.min(...ys), maxY: Math.max(...ys) }
 }
 
 function shiftSkeleton(s, dx, dy) {
@@ -318,14 +385,83 @@ function resolveProps(props, skeleton, groundY, contact) {
           : skeleton.near.arm.wrist.x
         resolved.push({ type: 'elastico', mode: 'loop', weight, from: prop.from, to: prop.to, x1: anchorX, y1: anchorY, x2: target.x, y2: target.y })
       }
+    } else if (prop.type === 'argolas') {
+      resolved.push({
+        type: 'argolas',
+        topY: 14,
+        near: { x: skeleton.near.arm.wrist.x, y: skeleton.near.arm.wrist.y },
+        far: { x: skeleton.far.arm.wrist.x, y: skeleton.far.arm.wrist.y },
+        groundY,
+      })
+    } else if (prop.type === 'barra-baixa') {
+      const nearTouch = hasSideContact(contact, 'near', skeleton.facing, 'maos', 'mao-esq', 'mao-dir')
+      const farTouch = hasSideContact(contact, 'far', skeleton.facing, 'maos', 'mao-esq', 'mao-dir')
+      const gripArm = nearTouch ? skeleton.near.arm : skeleton.far.arm
+      const barY = Math.min(groundY - 16, gripArm.wrist.y)
+      const xs = []
+      if (nearTouch) xs.push(skeleton.near.arm.wrist.x)
+      if (farTouch) xs.push(skeleton.far.arm.wrist.x)
+      if (!xs.length) xs.push(skeleton.near.arm.wrist.x)
+      const minGripX = Math.min(...xs)
+      const maxGripX = Math.max(...xs)
+      const span = Math.max((prop.width ?? 0.28) * VIEWBOX, maxGripX - minGripX + 26)
+      const cx = (minGripX + maxGripX) / 2
+      const x1 = Math.max(18, Math.min(VIEWBOX - 18 - span, cx - span / 2))
+      resolved.push({
+        type: 'barra-baixa',
+        y: barY,
+        x1,
+        x2: x1 + span,
+        gripX: gripArm.wrist.x,
+        groundY,
+      })
+    } else if (prop.type === 'poste') {
+      const side = prop.side ?? 'left'
+      const x = prop.x !== undefined
+        ? prop.x * VIEWBOX
+        : (skeleton.near.arm.wrist.x + skeleton.far.arm.wrist.x) / 2
+      resolved.push({ type: 'poste', side, x, y1: 14, y2: groundY })
+    } else if (prop.type === 'paralelas-baixas') {
+      const height = (prop.height ?? 0.11) * VIEWBOX
+      const width = (prop.width ?? 0.24) * VIEWBOX
+      const topY = Math.min(groundY - 12, Math.max(groundY - height - 2, skeleton.near.arm.wrist.y))
+      const cx = skeleton.near.arm.wrist.x
+      const x1 = Math.max(18, Math.min(VIEWBOX - 18 - width, cx - width / 2))
+      resolved.push({
+        type: 'paralelas-baixas',
+        y: topY,
+        x1,
+        x2: x1 + width,
+        groundY,
+      })
+    } else if (prop.type === 'carga') {
+      const kind = prop.kind ?? 'anilha'
+      const drop = (prop.drop ?? 0.13) * VIEWBOX
+      const plateY = Math.min(groundY - 14, skeleton.hip.y + drop)
+      resolved.push({
+        type: 'carga',
+        kind,
+        hip: skeleton.hip,
+        midSpine: skeleton.midSpine,
+        shoulder: skeleton.shoulder,
+        trunkAngle: skeleton.trunkAngle,
+        upperTrunkAngle: skeleton.upperTrunkAngle,
+        dir: skeleton.dir,
+        plateX: skeleton.hip.x + skeleton.dir * 2.5,
+        plateY,
+      })
     }
   }
   return resolved
 }
 
 function resolveShadows(skeleton, contact, props, groundY) {
-  const hasBar = props.some(isHandBarProp)
-  if (hasBar) return []
+  const hasSuspended = props.some((p) => (p.type === 'barra' && p.support !== 'elastico')
+    || (p.type === 'paralelas' && p.mode !== 'rack')
+    || p.type === 'argolas'
+    || p.type === 'poste')
+  if (hasSuspended) return []
+  const hasLowSupport = props.some((p) => p.type === 'barra-baixa' || p.type === 'paralelas-baixas')
   const bench = props.find((p) => p.type === 'banco')
   const wall = props.find((p) => p.type === 'parede')
   const shadows = []
@@ -337,7 +473,7 @@ function resolveShadows(skeleton, contact, props, groundY) {
     shadows.push({ cx: (min + max) / 2, cy: y + 1.6, rx: Math.max(rxMin, (max - min) / 2 + 8), ry: 2.3 })
   }
 
-  if (bench?.support !== 'maos') {
+  if (bench?.support !== 'maos' && !hasLowSupport) {
     const handXs = []
     if (hasSideContact(contact, 'near', facing, 'maos', 'mao-esq', 'mao-dir')) handXs.push(near.arm.wrist.x, near.arm.handTip.x)
     if (hasSideContact(contact, 'far', facing, 'maos', 'mao-esq', 'mao-dir')) handXs.push(far.arm.wrist.x, far.arm.handTip.x)
@@ -372,12 +508,71 @@ function resolveShadows(skeleton, contact, props, groundY) {
 }
 
 export function solvePose(pose) {
+  const view = pose.view ?? 'side'
   const facing = pose.facing ?? 'right'
   const dir = facing === 'left' ? -1 : 1
   const groundY = (pose.ground ?? DEFAULT_GROUND) * VIEWBOX
   const joints = pose.joints
   const contact = pose.contact ?? ['pes']
   const props = pose.props?.length ? pose.props : [{ type: 'chao' }]
+
+  if (view === 'front') {
+    const hip = { x: 0, y: 0 }
+    const midSpine = add(hip, vec(joints.trunk, SEGMENTS.lowerSpine, dir))
+    const upperTrunkAngle = joints.trunk + joints.spine
+    const shoulder = add(midSpine, vec(upperTrunkAngle, SEGMENTS.upperSpine, dir))
+    const neckAngle = upperTrunkAngle + joints.neck * 0.35
+    const headAngle = upperTrunkAngle + joints.neck
+    const neckBase = add(shoulder, vec(neckAngle, SEGMENTS.neck * 0.25, dir))
+    const skullPivot = add(shoulder, vec(neckAngle, SEGMENTS.neck, dir))
+    const headCenter = add(skullPivot, vec(headAngle, SEGMENTS.headOffset, dir))
+    const crown = add(headCenter, vec(headAngle, SEGMENTS.headRy, dir))
+
+    const base = { hip, midSpine, shoulder, upperTrunkAngle }
+    const near = buildFrontSide('left', 1, joints, base, facing, dir, contact, props)
+    const far = buildFrontSide('right', -1, joints, base, facing, dir, contact, props)
+
+    const raw = {
+      view: 'front',
+      facing,
+      dir,
+      trunkAngle: joints.trunk,
+      upperTrunkAngle,
+      headAngle,
+      scapula: joints.scapula ?? 0,
+      hip,
+      midSpine,
+      shoulder,
+      neckBase,
+      headCenter,
+      crown,
+      near,
+      far,
+    }
+
+    const boundsY = figureBoundsY(raw)
+    const topMargin = 22
+    const botLimit = groundY - 16
+    const centerTarget = (topMargin + botLimit) / 2
+    let dy = centerTarget - (boundsY.minY + boundsY.maxY) / 2
+    if (boundsY.maxY + dy > botLimit) dy = botLimit - boundsY.maxY
+    if (boundsY.minY + dy < topMargin) dy = topMargin - boundsY.minY
+
+    const boundsX = figureBoundsX(raw)
+    const dx = VIEWBOX / 2 - (boundsX.minX + boundsX.maxX) / 2
+
+    const skeleton = shiftSkeleton(raw, dx, dy)
+    const resolvedProps = resolveProps(props, skeleton, groundY, contact)
+    const shadows = resolveShadows(skeleton, contact, props, groundY)
+
+    return {
+      viewBox: VIEWBOX,
+      groundY,
+      skeleton,
+      props: resolvedProps,
+      shadows,
+    }
+  }
 
   const hip = { x: 0, y: 0 }
   const midSpine = add(hip, vec(joints.trunk, SEGMENTS.lowerSpine, dir))
@@ -431,9 +626,13 @@ export function solvePose(pose) {
     far,
   }
 
-  // Ancoragem vertical a partir do ponto de apoio principal (barra de mãos, paralelas horizontais, step de déficit ou chão).
+  // Ancoragem vertical a partir do ponto de apoio principal (barra, paralelas, argolas, barra baixa, paralelas baixas, step ou chão).
   const barProp = props.find((p) => p.type === 'barra' && p.support !== 'elastico')
   const parProp = props.find((p) => p.type === 'paralelas' && p.mode !== 'rack')
+  const ringsProp = props.find((p) => p.type === 'argolas')
+  const lowBarProp = props.find((p) => p.type === 'barra-baixa')
+  const lowParProp = props.find((p) => p.type === 'paralelas-baixas')
+  const benchFeetProp = props.find((p) => p.type === 'banco' && p.support === 'pes')
   const stepHandProp = props.find((p) => p.type === 'banco' && p.support === 'maos' && p.height !== undefined)
   const hasFootOnFloor = contact.some((c) => ['pes', 'pe-esq', 'pe-dir', 'calcanhares', 'pontas-pes'].includes(c))
   let dy
@@ -443,6 +642,15 @@ export function solvePose(pose) {
   } else if (parProp) {
     const railY = (parProp.y ?? 0.56) * VIEWBOX
     dy = railY - raw.near.arm.wrist.y
+  } else if (ringsProp && !hasFootOnFloor) {
+    const ringY = (ringsProp.y ?? 0.56) * VIEWBOX
+    dy = ringY - raw.near.arm.wrist.y
+  } else if (lowBarProp && (lowBarProp.y !== undefined || !hasFootOnFloor || benchFeetProp)) {
+    const barY = (lowBarProp.y ?? 0.50) * VIEWBOX
+    dy = barY - raw.near.arm.wrist.y
+  } else if (lowParProp && !hasFootOnFloor) {
+    const topY = groundY - (lowParProp.height ?? 0.11) * VIEWBOX
+    dy = topY - raw.near.arm.wrist.y
   } else if (stepHandProp && !hasFootOnFloor) {
     const stepTopY = groundY - stepHandProp.height * VIEWBOX
     dy = stepTopY - (raw.near.arm.wrist.y + SEGMENTS.handPalmDepth)
