@@ -1,6 +1,8 @@
 // Testes do teste de 1 minuto: faixas nos limites exatos, entradas inválidas, metas, descer degrau e carga da página.
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { buildContext } from '../../scripts/explorer/context.mjs'
+import { render as renderQuizPage } from '../../scripts/explorer/pages/quiz.mjs'
 import {
   ANSWER_LIMITS,
   buildQuizPayload,
@@ -257,5 +259,42 @@ describe('metas, degraus que faltam e destino do botão', () => {
         expect(slim.goalReached).toBe(full.goalReached)
       }
     }
+  })
+})
+
+describe('página estática do teste (quiz.mjs e quiz.css)', () => {
+  test('respeita o contrato de página sem main/header/footer, sem travessão e com aviso sem JS', () => {
+    const pages = renderQuizPage(ctx)
+    expect(pages).toHaveLength(1)
+    const [page] = pages
+    expect(page.path).toBe('/calistenia/descubra-seu-degrau/')
+    expect(page.pageKey).toBe('teste')
+    expect(page.scripts).toEqual(['track', 'quiz'])
+    expect(page.body).not.toMatch(/<(main|header|footer)\b/i)
+    expect(page.body).not.toMatch(/[—–]/)
+    expect(page.body).toContain('data-quiz-nojs')
+    expect(page.body).toContain('JavaScript')
+    expect(page.body).toContain('data-cta')
+    expect(page.body).toContain('Começar do meu degrau no Jota Fit')
+  })
+
+  test('pré-renderiza figuras de pose em <template data-pose> quando ctx.poseSvg devolve SVG', () => {
+    const mockCtx = {
+      ...ctx,
+      poseSvg: (id, opts) => (id === 'flexao' || id === 'flexao-escapular'
+        ? `<svg data-mock-pose="${id}" data-state="${opts.state}"></svg>`
+        : null),
+    }
+    const [page] = renderQuizPage(mockCtx)
+    expect(page.body).toContain('<template data-pose="flexao"><svg data-mock-pose="flexao" data-state="disponivel"></svg></template>')
+    expect(page.body).toContain('<template data-pose="flexao-escapular"><svg data-mock-pose="flexao-escapular" data-state="disponivel"></svg></template>')
+    expect(page.body).not.toContain('<template data-pose="prancha">')
+  })
+
+  test('CSS do teste não usa travessão, transition: all nem scale(0)', () => {
+    const css = readFileSync(new URL('../../scripts/explorer/styles/quiz.css', import.meta.url), 'utf8')
+    expect(css).not.toMatch(/[—–]/)
+    expect(css).not.toMatch(/transition\s*:\s*all\b/)
+    expect(css).not.toMatch(/scale\(\s*0\s*\)/)
   })
 })
