@@ -319,7 +319,8 @@ describe('renderizador SVG (renderPoseSvg) e contexto', () => {
       expect(svg, id).toContain('<svg')
       expect(svg, id).toContain('<title')
     }
-    expect(ctx.poseSvg('bandeira')).toBeNull()
+    expect(ctx.poseSvg('bandeira')).toContain('<svg')
+    expect(ctx.poseSvg('skill-inexistente')).toBeNull()
   })
 })
 
