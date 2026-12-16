@@ -74,10 +74,10 @@ skills:
       alt: Prancha lateral vista de lado, apoiada num antebraço sob o ombro com o corpo reto e elevado em diagonal, pés empilhados no chão e o outro braço esticado para cima.
       view: side
       joints:
-        trunk: -78
+        trunk: -77
         spine: 0
         neck: 10
-        shoulder: { right: -78, left: 32 }
+        shoulder: { right: -77, left: 43 }
         elbow: { right: 90, left: 0 }
         wrist: 0
         hip: 0

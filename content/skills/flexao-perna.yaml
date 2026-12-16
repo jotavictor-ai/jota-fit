@@ -152,14 +152,14 @@ skills:
       alt: Descida da nórdica vista de lado, ajoelhado com os pés presos sob o apoio, corpo reto descendo à frente e braços estendidos para amortecer a chegada no chão.
       view: side
       joints:
-        trunk: 56
+        trunk: 54
         spine: 0
         neck: -16
-        shoulder: 56
-        elbow: 48
-        wrist: 32
+        shoulder: 44
+        elbow: 76
+        wrist: 16
         hip: 0
-        knee: 30
+        knee: 32
         ankle: -65
       contact: [pes]
       props:
@@ -190,17 +190,17 @@ skills:
       primary: [hamstring]
       secondary: [gluteal, calves]
     pose:
-      alt: Nórdica completa vista de lado, ajoelhado com os tornozelos presos sob o apoio, corpo esticado quase rente ao chão e braços recolhidos junto ao peito sem tocar o solo.
+      alt: Nórdica completa vista de lado, ajoelhado com os tornozelos presos sob o apoio, corpo esticado quase rente ao chão e braços junto ao corpo sem tocar o solo.
       view: side
       joints:
-        trunk: 70
+        trunk: 72
         spine: 0
         neck: -18
-        shoulder: -24
-        elbow: 152
+        shoulder: -16
+        elbow: 14
         wrist: 0
         hip: 0
-        knee: 16
+        knee: 14
         ankle: -65
       contact: [pes]
       props:

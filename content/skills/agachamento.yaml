@@ -193,8 +193,8 @@ skills:
         trunk: 24
         spine: 2
         neck: -14
-        shoulder: 104
-        elbow: 8
+        shoulder: 102
+        elbow: 14
         wrist: 0
         hip: { right: 126, left: 114 }
         knee: { right: 138, left: 0 }
@@ -309,8 +309,8 @@ skills:
         trunk: 38
         spine: 4
         neck: -20
-        shoulder: { right: -34, left: 108 }
-        elbow: { right: 16, left: 0 }
+        shoulder: { right: -44, left: 108 }
+        elbow: { right: 12, left: 0 }
         wrist: 0
         hip: { right: -12, left: 136 }
         knee: { right: 148, left: 132 }

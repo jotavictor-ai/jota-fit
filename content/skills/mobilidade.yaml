@@ -227,7 +227,7 @@ skills:
         wrist: 0
         hip: { right: 146, left: -30 }
         knee: 0
-        ankle: { right: -30, left: -65 }
+        ankle: { right: 0, left: -65 }
       contact: [lombar, antebracos]
       props: [{ type: chao }]
 
@@ -259,12 +259,12 @@ skills:
         trunk: 76
         spine: 8
         neck: -18
-        shoulder: 160
+        shoulder: 156
         elbow: 0
-        wrist: 14
+        wrist: 18
         hip: { right: 160, left: -12 }
         knee: 0
-        ankle: { right: -30, left: -65 }
+        ankle: { right: 0, left: -65 }
       contact: [lombar, maos]
       props: [{ type: chao }]
 
