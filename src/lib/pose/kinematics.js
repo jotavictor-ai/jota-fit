@@ -119,7 +119,7 @@ function collectFloorY(skeleton, contact, props) {
       const arm = skeleton[side].arm
       // Lado próximo determina a linha exata do chão; o lado distante fica levemente recuado em perspectiva.
       if (side === 'near' || !hasSideContact(contact, 'near', facing, 'maos', 'mao-esq', 'mao-dir')) {
-        ys.push(Math.max(arm.wrist.y + SEGMENTS.handPalmDepth, arm.handTip.y + 1.4))
+        ys.push(arm.wrist.y + SEGMENTS.handPalmDepth)
       }
     }
   }
@@ -236,8 +236,8 @@ function resolveProps(props, skeleton, groundY, contact) {
       let topY
       let cx
       if (prop.support === 'maos') {
-        topY = Math.max(skeleton.near.arm.wrist.y + SEGMENTS.handPalmDepth, skeleton.near.arm.handTip.y + 1.4)
-        cx = (skeleton.near.arm.wrist.x + skeleton.near.arm.handTip.x) / 2
+        topY = skeleton.near.arm.wrist.y + SEGMENTS.handPalmDepth
+        cx = skeleton.near.arm.wrist.x + (skeleton.near.arm.handTip.x >= skeleton.near.arm.wrist.x ? 5 : -5)
       } else if (prop.support === 'pes') {
         topY = Math.max(skeleton.near.leg.toe.y, skeleton.near.leg.heel.y)
         cx = (skeleton.near.leg.toe.x + skeleton.near.leg.heel.x) / 2

@@ -40,6 +40,12 @@ skills:
     muscles:
       primary: [quadriceps]
       secondary: [gluteal, adductor]
+    pose:
+      alt: Agachamento livre no fundo visto de lado, calcanhares firmes no chão, quadril abaixo dos joelhos e braços à frente para equilibrar.
+      view: side
+      joints: { trunk: 34, spine: -4, neck: -18, shoulder: 108, elbow: 0, wrist: 0, hip: 128, knee: 128, ankle: 34 }
+      contact: [pes]
+      props: [{ type: chao }]
 
   - id: afundo
     equipment: [chao]
@@ -65,6 +71,21 @@ skills:
     muscles:
       primary: [quadriceps, gluteal]
       secondary: [hamstring, adductor]
+    pose:
+      alt: Afundo no fundo visto de lado, tronco reto, perna da frente dobrada com o pé inteiro no chão e joelho de trás quase tocando o solo.
+      view: side
+      joints:
+        trunk: 4
+        spine: 0
+        neck: -4
+        shoulder: { right: 8, left: 16 }
+        elbow: { right: 18, left: 22 }
+        wrist: 0
+        hip: { right: 94, left: -10 }
+        knee: { right: 90, left: 86 }
+        ankle: { right: 0, left: 24 }
+      contact: [pe-dir, pontas-pes]
+      props: [{ type: chao }]
 
   - id: agachamento-lateral
     name: Cossack squat
@@ -160,6 +181,21 @@ skills:
     muscles:
       primary: [quadriceps, gluteal]
       secondary: [abs, adductor, calves]
+    pose:
+      alt: Pistol no fundo visto de lado, agachado numa perna com o calcanhar no chão, a outra perna esticada à frente no ar e braços à frente.
+      view: side
+      joints:
+        trunk: 38
+        spine: 6
+        neck: -22
+        shoulder: 118
+        elbow: 0
+        wrist: 0
+        hip: { right: 138, left: 122 }
+        knee: { right: 132, left: 0 }
+        ankle: { right: 32, left: -46 }
+      contact: [pe-dir]
+      props: [{ type: chao }]
 
   - id: shrimp
     name: Shrimp squat
