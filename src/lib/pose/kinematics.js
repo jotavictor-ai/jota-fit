@@ -10,21 +10,21 @@ const RAD = Math.PI / 180
 
 // Proporções antropométricas atléticas (Drillis & Contini ajustadas para calistenia, soma vertical = 1.000 H).
 export const SEGMENTS = Object.freeze({
-  footHeight: 0.042 * H,
-  footHeel: 0.038 * H,
-  footFore: 0.112 * H,
+  footHeight: 0.046 * H,
+  footHeel: 0.042 * H,
+  footFore: 0.116 * H,
   shin: 0.242 * H,
   thigh: 0.246 * H,
   lowerSpine: 0.14 * H,
   upperSpine: 0.15 * H,
   neck: 0.056 * H,
-  headOffset: 0.059 * H,
-  headRy: 0.065 * H,
-  headRx: 0.054 * H,
+  headOffset: 0.062 * H,
+  headRy: 0.074 * H,
+  headRx: 0.062 * H,
   upperArm: 0.184 * H,
   forearm: 0.158 * H,
-  handLen: 0.095 * H,
-  handPalmDepth: 0.02 * H,
+  handLen: 0.12 * H,
+  handPalmDepth: 0.036 * H,
 })
 
 export function vec(deg, len, dir) {
@@ -49,8 +49,13 @@ function hasSideContact(contact, side, facing, allKey, leftKey, rightKey) {
   return contact.includes(isLeft ? leftKey : rightKey)
 }
 
+function isHandBarProp(prop) {
+  return (prop.type === 'barra' && prop.support !== 'elastico')
+    || (prop.type === 'paralelas' && prop.mode !== 'rack')
+}
+
 function resolveHandMode(contact, props, side, facing) {
-  const hasBar = props.some((p) => p.type === 'barra' || p.type === 'paralelas')
+  const hasBar = props.some(isHandBarProp)
   const touches = hasSideContact(contact, side, facing, 'maos', 'mao-esq', 'mao-dir')
   if (touches && hasBar) return 'grip'
   if (touches) return 'flat'
@@ -76,10 +81,10 @@ function buildSide(side, joints, base, facing, dir, contact, props) {
   const kneeAng = pairOf(joints.knee, facing)[side]
   const ankleAng = pairOf(joints.ankle, facing)[side]
 
-  // Leve paralaxe de profundidade no lado distante (mantém a silhueta limpa em 48 px e dá volume em 480 px).
+  // Leve paralaxe de profundidade no lado distante (mantém a silhueta limpa em 48 px e mostra os dois apoios em 480 px).
   const inverted = Math.abs(joints.trunk) > 155
-  const armOff = isFar ? { x: (inverted ? 2.1 : 2.5) * dir, y: inverted ? -1.8 : -2.2 } : { x: 0, y: 0 }
-  const legOff = isFar ? { x: (inverted ? 1.4 : 2.2) * dir, y: inverted ? -1.0 : -1.9 } : { x: 0, y: 0 }
+  const armOff = isFar ? { x: (inverted ? 5.6 : 3.0) * dir, y: inverted ? -1.6 : -2.2 } : { x: 0, y: 0 }
+  const legOff = isFar ? { x: (inverted ? 2.0 : 2.5) * dir, y: inverted ? -1.0 : -1.9 } : { x: 0, y: 0 }
 
   const shoulder = add(base.shoulder, armOff)
   const upperArmAngle = base.upperTrunkAngle + 180 - shoulderAng
@@ -102,8 +107,8 @@ function buildSide(side, joints, base, facing, dir, contact, props) {
   const footMode = resolveFootMode(contact, props, side, facing)
 
   return {
-    arm: { shoulder, elbow, wrist, handTip, upperArmAngle, forearmAngle, handAngle, mode: handMode },
-    leg: { hip, knee, ankle, heel, toe, thighAngle, shinAngle, footAngle, mode: footMode },
+    arm: { side, shoulder, elbow, wrist, handTip, upperArmAngle, forearmAngle, handAngle, mode: handMode },
+    leg: { side, hip, knee, ankle, heel, toe, thighAngle, shinAngle, footAngle, mode: footMode },
   }
 }
 
@@ -143,13 +148,13 @@ function collectFloorY(skeleton, contact, props) {
 
   if (bench?.support !== 'maos') addHands()
   if (contact.includes('antebracos')) {
-    ys.push(Math.max(near.arm.elbow.y + 3.4, near.arm.wrist.y + 2.4))
+    ys.push(Math.max(near.arm.elbow.y + 4.6, near.arm.wrist.y + 3.4))
   }
   if (contact.includes('cabeca')) {
     ys.push(crown.y)
   }
   if (contact.includes('lombar')) {
-    ys.push(Math.max(hip.y + 7.2, midSpine.y + 5.8))
+    ys.push(Math.max(hip.y + 8.4, midSpine.y + 6.8))
   }
   if (!wall && bench?.support !== 'pes') addFeet()
 
@@ -212,6 +217,7 @@ function resolveProps(props, skeleton, groundY, contact) {
   const resolved = []
   const barProp = props.find((p) => p.type === 'barra')
   const parProp = props.find((p) => p.type === 'paralelas')
+  let resolvedRack = null
 
   for (const prop of props) {
     if (prop.type === 'chao') {
@@ -237,7 +243,7 @@ function resolveProps(props, skeleton, groundY, contact) {
       let cx
       if (prop.support === 'maos') {
         topY = skeleton.near.arm.wrist.y + SEGMENTS.handPalmDepth
-        cx = skeleton.near.arm.wrist.x + (skeleton.near.arm.handTip.x >= skeleton.near.arm.wrist.x ? 5 : -5)
+        cx = skeleton.near.arm.wrist.x + (skeleton.near.arm.handTip.x >= skeleton.near.arm.wrist.x ? 6 : -6)
       } else if (prop.support === 'pes') {
         topY = Math.max(skeleton.near.leg.toe.y, skeleton.near.leg.heel.y)
         cx = (skeleton.near.leg.toe.x + skeleton.near.leg.heel.x) / 2
@@ -245,36 +251,80 @@ function resolveProps(props, skeleton, groundY, contact) {
         topY = groundY - (prop.height ?? 0.2) * VIEWBOX
         cx = prop.x !== undefined ? prop.x * VIEWBOX : (prop.side === 'left' ? 56 : 184)
       }
-      topY = Math.min(topY, groundY - 14)
+      topY = Math.min(topY, groundY - 12)
       const x1 = Math.max(18, Math.min(VIEWBOX - 18 - width, cx - width / 2))
       resolved.push({ type: 'banco', x: x1, y: topY, width, height: groundY - topY, groundY })
     } else if (prop.type === 'barra') {
       const y = (prop.y ?? 0.14) * VIEWBOX
       const width = (prop.width ?? 0.72) * VIEWBOX
       const x1 = (VIEWBOX - width) / 2
-      resolved.push({ type: 'barra', y, x1, x2: x1 + width, gripX: skeleton.near.arm.wrist.x })
+      resolved.push({ type: 'barra', y, x1, x2: x1 + width, groundY, support: prop.support ?? 'maos', gripX: skeleton.near.arm.wrist.x })
     } else if (prop.type === 'paralelas') {
-      const y = (prop.y ?? 0.56) * VIEWBOX
-      const width = (prop.width ?? 0.62) * VIEWBOX
-      const x1 = (VIEWBOX - width) / 2
-      resolved.push({ type: 'paralelas', y, x1, x2: x1 + width, groundY })
+      if (prop.mode === 'rack') {
+        // Duas barras verticais (estrutura do agachamento) para HSPU aberto em déficit com pés abertos nas barras.
+        const clampX = (v) => Math.max(26, Math.min(VIEWBOX - 26, v))
+        let xNear
+        let xFar
+        if (prop.x !== undefined) {
+          const cx = prop.x * VIEWBOX
+          xNear = clampX(cx - 14)
+          xFar = clampX(cx + 18)
+        } else {
+          const nFoot = (skeleton.near.leg.ankle.x + skeleton.near.leg.toe.x) / 2
+          const fFoot = (skeleton.far.leg.ankle.x + skeleton.far.leg.toe.x) / 2
+          xNear = clampX(nFoot)
+          xFar = clampX(fFoot)
+          if (Math.abs(xFar - xNear) < 22) {
+            const mid = (xNear + xFar) / 2
+            xNear = clampX(mid - 14)
+            xFar = clampX(mid + 14)
+          }
+        }
+        const anchorY = Math.max(40, Math.min(groundY - 36, skeleton.hip.y - 16))
+        resolvedRack = { type: 'paralelas', mode: 'rack', x1: xNear, x2: xFar, y1: 20, y2: groundY, anchorY }
+        resolved.push(resolvedRack)
+      } else {
+        const y = (prop.y ?? 0.56) * VIEWBOX
+        const width = (prop.width ?? 0.62) * VIEWBOX
+        const x1 = (VIEWBOX - width) / 2
+        resolved.push({ type: 'paralelas', mode: 'horizontais', y, x1, x2: x1 + width, groundY })
+      }
     } else if (prop.type === 'elastico') {
-      const anchorY = prop.from === 'paralelas'
-        ? (parProp?.y ?? 0.56) * VIEWBOX
-        : (barProp?.y ?? 0.22) * VIEWBOX
-      const anchorX = skeleton.near.arm.wrist.x
+      const weight = prop.weight ?? 'medio'
       let target
       if (prop.to === 'pes') target = { x: (skeleton.near.leg.ankle.x + skeleton.near.leg.toe.x) / 2, y: (skeleton.near.leg.heel.y + skeleton.near.leg.toe.y) / 2 + 2 }
       else if (prop.to === 'joelhos') target = { x: skeleton.near.leg.knee.x, y: skeleton.near.leg.knee.y + 4 }
-      else target = { x: skeleton.hip.x, y: skeleton.hip.y + 4 }
-      resolved.push({ type: 'elastico', from: prop.from, to: prop.to, x1: anchorX, y1: anchorY, x2: target.x, y2: target.y })
+      else target = { x: skeleton.hip.x, y: skeleton.hip.y + 5 }
+
+      if (prop.from === 'paralelas' && parProp?.mode === 'rack' && resolvedRack) {
+        resolved.push({
+          type: 'elastico',
+          mode: 'sling',
+          weight,
+          from: prop.from,
+          to: prop.to,
+          x1: resolvedRack.x1,
+          x2: resolvedRack.x2,
+          y1: resolvedRack.anchorY,
+          tx: target.x,
+          ty: target.y,
+        })
+      } else {
+        const anchorY = prop.from === 'paralelas'
+          ? (parProp?.y ?? 0.56) * VIEWBOX
+          : (barProp?.y ?? 0.22) * VIEWBOX
+        const anchorX = prop.from === 'barra' && barProp?.support === 'elastico'
+          ? target.x
+          : skeleton.near.arm.wrist.x
+        resolved.push({ type: 'elastico', mode: 'loop', weight, from: prop.from, to: prop.to, x1: anchorX, y1: anchorY, x2: target.x, y2: target.y })
+      }
     }
   }
   return resolved
 }
 
 function resolveShadows(skeleton, contact, props, groundY) {
-  const hasBar = props.some((p) => p.type === 'barra' || p.type === 'paralelas')
+  const hasBar = props.some(isHandBarProp)
   if (hasBar) return []
   const bench = props.find((p) => p.type === 'banco')
   const wall = props.find((p) => p.type === 'parede')
@@ -334,27 +384,30 @@ export function solvePose(pose) {
   const upperTrunkAngle = joints.trunk + joints.spine
   const rawShoulder = add(midSpine, vec(upperTrunkAngle, SEGMENTS.upperSpine, dir))
 
-  // Protração escapular (em prancha/flexão) ou elevação ao longo da coluna (parada/barra), sem deslocar a cabeça para fora do eixo.
+  // Protração escapular (em prancha/flexão) ou elevação ao longo da coluna (parada/barra), mantendo a cabeça entre os braços.
   const scap = joints.scapula ?? 0
   const shSample = typeof joints.shoulder === 'number' ? joints.shoulder : (joints.shoulder.left + joints.shoulder.right) / 2
   const overhead = shSample > 135
+  const inverted = Math.abs(joints.trunk) > 155
   const scapShift = scap !== 0
     ? (overhead
-        ? vec(upperTrunkAngle, (scap / 25) * 3.2, dir)
-        : add(vec(upperTrunkAngle + 90, (scap / 25) * 4.2, dir), vec(upperTrunkAngle, (scap / 25) * 0.8, dir)))
+        ? vec(upperTrunkAngle, (scap / 25) * 4.0, dir)
+        : add(vec(upperTrunkAngle + 90, (scap / 25) * 4.4, dir), vec(upperTrunkAngle, (scap / 25) * 0.8, dir)))
     : { x: 0, y: 0 }
   const shoulder = add(rawShoulder, scapShift)
 
+  const neckAngle = upperTrunkAngle + joints.neck * 0.3
   const headAngle = upperTrunkAngle + joints.neck
-  // A coluna cervical sai ligeiramente à frente da linha posterior das escápulas; com braços acima da cabeça,
-  // mantém o rosto visível na lateral anterior sem fundir a cabeça com o braço.
-  const neckForward = overhead ? vec(upperTrunkAngle + 90, 2.2, dir) : { x: 0, y: 0 }
-  const headAnchor = add(
-    overhead ? add(rawShoulder, vec(upperTrunkAngle, (scap / 25) * 1.0, dir)) : rawShoulder,
-    neckForward,
-  )
-  const neckBase = add(headAnchor, vec(headAngle, SEGMENTS.neck * 0.45, dir))
-  const headCenter = add(headAnchor, vec(headAngle, SEGMENTS.neck + SEGMENTS.headOffset, dir))
+  // A coluna cervical nasce dentro da linha do ombro/clavícula (nunca fora do contorno do peito);
+  // com braços acima da cabeça, o rosto projeta-se ligeiramente à frente do braço olhando para o chão.
+  const gazeShift = inverted && overhead ? Math.max(0, -joints.neck) * 0.16 : 0
+  const neckOrigin = overhead
+    ? add(rawShoulder, vec(upperTrunkAngle, (scap / 25) * 0.8, dir))
+    : rawShoulder
+  const neckBase = add(neckOrigin, add(vec(upperTrunkAngle + 90, overhead ? 1.4 : 0, dir), vec(neckAngle, SEGMENTS.neck * 0.25, dir)))
+  const headShift = overhead ? vec(upperTrunkAngle + 90, (inverted ? 4.4 : 2.2) + gazeShift, dir) : { x: 0, y: 0 }
+  const skullPivot = add(add(neckOrigin, headShift), vec(neckAngle, SEGMENTS.neck, dir))
+  const headCenter = add(skullPivot, vec(headAngle, SEGMENTS.headOffset, dir))
   const crown = add(headCenter, vec(headAngle, SEGMENTS.headRy, dir))
 
   const base = { hip, midSpine, shoulder, upperTrunkAngle }
@@ -378,9 +431,11 @@ export function solvePose(pose) {
     far,
   }
 
-  // Ancoragem vertical a partir do ponto de apoio principal (barra, paralelas ou chão).
-  const barProp = props.find((p) => p.type === 'barra')
-  const parProp = props.find((p) => p.type === 'paralelas')
+  // Ancoragem vertical a partir do ponto de apoio principal (barra de mãos, paralelas horizontais, step de déficit ou chão).
+  const barProp = props.find((p) => p.type === 'barra' && p.support !== 'elastico')
+  const parProp = props.find((p) => p.type === 'paralelas' && p.mode !== 'rack')
+  const stepHandProp = props.find((p) => p.type === 'banco' && p.support === 'maos' && p.height !== undefined)
+  const hasFootOnFloor = contact.some((c) => ['pes', 'pe-esq', 'pe-dir', 'calcanhares', 'pontas-pes'].includes(c))
   let dy
   if (barProp) {
     const barY = (barProp.y ?? 0.14) * VIEWBOX
@@ -388,6 +443,9 @@ export function solvePose(pose) {
   } else if (parProp) {
     const railY = (parProp.y ?? 0.56) * VIEWBOX
     dy = railY - raw.near.arm.wrist.y
+  } else if (stepHandProp && !hasFootOnFloor) {
+    const stepTopY = groundY - stepHandProp.height * VIEWBOX
+    dy = stepTopY - (raw.near.arm.wrist.y + SEGMENTS.handPalmDepth)
   } else {
     const maxFloorY = collectFloorY(raw, contact, props)
     dy = groundY - maxFloorY

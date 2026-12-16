@@ -155,9 +155,9 @@ skills:
       primary: [upper-back]
       secondary: [biceps, forearm, back-deltoids]
     pose:
-      alt: Dez barras limpas vistas de lado, queixo acima da barra, tronco firme e pernas juntas esticadas um pouco à frente.
+      alt: Dez barras estritas vistas de lado, queixo acima da barra, tronco firme, braços puxando forte e pernas esticadas para baixo sem balanço.
       view: side
-      joints: { trunk: -8, spine: 4, neck: -8, shoulder: 22, elbow: 140, wrist: 10, hip: 24, knee: 0, ankle: -48 }
+      joints: { trunk: -3, spine: 2, neck: -8, shoulder: 18, elbow: 144, wrist: 12, hip: 5, knee: 0, ankle: -46 }
       contact: [maos]
       props: [{ type: barra, y: 0.25 }, { type: chao }]
 
@@ -400,11 +400,11 @@ skills:
       primary: [upper-back, triceps]
       secondary: [chest, biceps, abs]
     pose:
-      alt: Muscle up no apoio acima da barra visto de lado, braços esticados empurrando a barra na linha do quadril e tronco acima dela.
+      alt: Muscle up no apoio acima da barra visto de lado, tronco inteiro acima da barra, braços esticados e travados empurrando a barra, quadril perto dela e pernas firmes um pouco à frente.
       view: side
-      joints: { trunk: 16, spine: 2, neck: -10, shoulder: 16, elbow: 0, wrist: 20, hip: 10, knee: 0, ankle: -40 }
+      joints: { trunk: 20, spine: 4, neck: -14, scapula: 6, shoulder: 35, elbow: 0, wrist: 18, hip: 34, knee: 0, ankle: -50 }
       contact: [maos]
-      props: [{ type: barra, y: 0.48 }, { type: chao }]
+      props: [{ type: barra, y: 0.50 }, { type: chao }]
 
   - id: muscle-up-limpo
     name: Strict muscle-up

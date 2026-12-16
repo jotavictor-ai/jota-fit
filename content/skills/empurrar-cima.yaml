@@ -105,14 +105,14 @@ skills:
       joints:
         trunk: 162
         spine: 3
-        neck: 12
-        scapula: 10
+        neck: -16
+        scapula: 14
         shoulder: 164
         elbow: 0
         wrist: 88
         hip: { right: -8, left: 66 }
         knee: { right: 4, left: 26 }
-        ankle: { right: -52, left: -30 }
+        ankle: { right: -60, left: -34 }
       contact: [maos]
       props: [{ type: chao }]
 
@@ -145,7 +145,7 @@ skills:
       alt: Parada na parede de costas vista de lado, com as mãos a um palmo da parede, braços esticados e calcanhares apoiados nela.
       view: side
       facing: right
-      joints: { trunk: 174, spine: -3, neck: 14, scapula: 12, shoulder: 174, elbow: 0, wrist: 90, hip: -2, knee: 0, ankle: 8 }
+      joints: { trunk: 174, spine: -3, neck: -16, scapula: 16, shoulder: 174, elbow: 0, wrist: 90, hip: -2, knee: 0, ankle: 8 }
       contact: [maos, calcanhares]
       props: [{ type: chao }, { type: parede, side: right }]
 
@@ -181,7 +181,7 @@ skills:
       alt: Parada na parede de barriga vista de lado, com a barriga voltada para a parede, mãos a um palmo dela, braços esticados e pontas dos pés na parede.
       view: side
       facing: left
-      joints: { trunk: 178, spine: 1, neck: 10, scapula: 14, shoulder: 179, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -50 }
+      joints: { trunk: 174, spine: 0, neck: -16, scapula: 16, shoulder: 174, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -58 }
       contact: [maos, pontas-pes]
       props: [{ type: chao }, { type: parede, side: right }]
 
@@ -240,6 +240,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius]
+    pose:
+      alt: Pike com elástico na barra vista de lado, mãos e pontas dos pés no chão formando V invertido e elástico preso na barra alta sustentando o quadril.
+      view: side
+      joints: { trunk: 126, spine: 4, neck: -14, shoulder: 120, elbow: 54, wrist: 74, hip: 112, knee: 0, ankle: 26 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }, { type: barra, y: 0.12, support: elastico }, { type: elastico, from: barra, to: quadril, weight: medio }]
 
   - id: flexao-pike
     publishable: true
@@ -329,6 +335,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [triceps, trapezius]
+    pose:
+      alt: Pike quase na vertical vista de lado, pés apoiados em suporte alto na linha do quadril, mãos no chão e tronco quase vertical com cotovelos dobrando.
+      view: side
+      joints: { trunk: 172, spine: 2, neck: -18, shoulder: 128, elbow: 52, wrist: 82, hip: 92, knee: 0, ankle: 16 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }, { type: banco, side: left, support: pes, width: 0.24 }]
 
   - id: hspu-negativa-parede
     name: Negative wall HSPU
@@ -352,6 +364,13 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, chest]
+    pose:
+      alt: Descida controlada de HSPU na parede vista de lado, costas para a parede com calcanhares apoiados, cotovelos dobrando no meio da descida e cabeça avançando à frente das mãos.
+      view: side
+      facing: right
+      joints: { trunk: 172, spine: -2, neck: -20, scapula: 8, shoulder: 124, elbow: 52, wrist: 86, hip: -2, knee: 0, ankle: 8 }
+      contact: [maos, calcanhares]
+      props: [{ type: chao }, { type: parede, side: right }]
 
   - id: hspu-parede-costas
     media: { loop: media/skills/hspu-parede-costas.mp4, poster: media/skills/hspu-parede-costas.jpg }
@@ -377,6 +396,13 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, chest]
+    pose:
+      alt: HSPU na parede de costas visto de lado, fundo da repetição com calcanhares na parede, mãos espalmadas no chão, cotovelos dobrados e cabeça tocando de leve à frente das mãos.
+      view: side
+      facing: right
+      joints: { trunk: 172, spine: -2, neck: -8, scapula: 4, shoulder: 76, elbow: 102, wrist: 82, hip: -2, knee: 0, ankle: 8 }
+      contact: [maos, cabeca, calcanhares]
+      props: [{ type: chao }, { type: parede, side: right }]
 
   - id: hspu-parede-barriga
     media: { loop: media/skills/hspu-parede-barriga.mp4, poster: media/skills/hspu-parede-barriga.jpg }
@@ -401,6 +427,13 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, chest]
+    pose:
+      alt: HSPU na parede de barriga visto de lado, corpo reto com barriga e pontas dos pés na parede, cotovelos dobrados sem bater na parede e cabeça tocando de leve à frente das mãos.
+      view: side
+      facing: left
+      joints: { trunk: 164, spine: 0, neck: -10, scapula: 4, shoulder: 82, elbow: 94, wrist: 78, hip: 0, knee: 0, ankle: -58 }
+      contact: [maos, cabeca, pontas-pes]
+      props: [{ type: chao }, { type: parede, side: right }]
 
   - id: parada-livre
     publishable: true
@@ -431,10 +464,10 @@ skills:
       primary: [front-deltoids, forearm]
       secondary: [triceps, trapezius, abs]
     pose:
-      alt: Parada de mão livre vista de lado, corpo reto e alongado na vertical sobre as mãos abertas no chão, braços esticados e pés em ponta.
+      alt: Parada de mão livre vista de lado, mãos espalmadas no chão, braços esticados ao lado da cabeça olhando para o chão, ombros empurrando para cima, corpo reto, pernas juntas e pés em ponta.
       view: side
       facing: right
-      joints: { trunk: 180, spine: 0, neck: 14, scapula: 12, shoulder: 180, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -54 }
+      joints: { trunk: 180, spine: 0, neck: -18, scapula: 18, shoulder: 180, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -64 }
       contact: [maos]
       props: [{ type: chao }]
 
@@ -462,6 +495,27 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, abs, forearm]
+    pose:
+      alt: HSPU aberto em déficit com elástico grosso, mãos no step atrás das barras, cabeça abaixo das mãos, pés abertos nas barras e faixa grossa na cintura.
+      view: side
+      facing: right
+      joints:
+        trunk: 174
+        spine: 2
+        neck: -10
+        scapula: 4
+        shoulder: 50
+        elbow: 126
+        wrist: 90
+        hip: { right: 6, left: -30 }
+        knee: { right: 4, left: 4 }
+        ankle: { right: -56, left: -56 }
+      contact: [maos]
+      props:
+        - { type: chao }
+        - { type: banco, support: maos, width: 0.16, height: 0.11 }
+        - { type: paralelas, mode: rack }
+        - { type: elastico, from: paralelas, to: quadril, weight: grosso }
 
   - id: hspu-straddle-elastico-medio
     media: { loop: media/skills/hspu-straddle-elastico-medio.mp4, poster: media/skills/hspu-straddle-elastico-medio.jpg }
@@ -487,6 +541,27 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, abs, forearm]
+    pose:
+      alt: HSPU aberto em déficit com elástico médio, mãos no step atrás das barras, cabeça abaixo das mãos, pés abertos nas barras e faixa média na cintura.
+      view: side
+      facing: right
+      joints:
+        trunk: 174
+        spine: 2
+        neck: -10
+        scapula: 4
+        shoulder: 50
+        elbow: 126
+        wrist: 90
+        hip: { right: 6, left: -30 }
+        knee: { right: 4, left: 4 }
+        ankle: { right: -56, left: -56 }
+      contact: [maos]
+      props:
+        - { type: chao }
+        - { type: banco, support: maos, width: 0.16, height: 0.105 }
+        - { type: paralelas, mode: rack }
+        - { type: elastico, from: paralelas, to: quadril, weight: medio }
 
   - id: hspu-straddle-elastico-fino
     media: { loop: media/skills/hspu-straddle-elastico-fino.mp4, poster: media/skills/hspu-straddle-elastico-fino.jpg }
@@ -512,6 +587,27 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, abs, forearm]
+    pose:
+      alt: HSPU aberto em déficit com elástico fino, mãos no step atrás das barras, cabeça abaixo das mãos, pés abertos nas barras e faixa fina na cintura.
+      view: side
+      facing: right
+      joints:
+        trunk: 174
+        spine: 2
+        neck: -10
+        scapula: 4
+        shoulder: 50
+        elbow: 126
+        wrist: 90
+        hip: { right: 6, left: -30 }
+        knee: { right: 4, left: 4 }
+        ankle: { right: -56, left: -56 }
+      contact: [maos]
+      props:
+        - { type: chao }
+        - { type: banco, support: maos, width: 0.16, height: 0.10 }
+        - { type: paralelas, mode: rack }
+        - { type: elastico, from: paralelas, to: quadril, weight: fino }
 
   - id: hspu-straddle
     media: { loop: media/skills/hspu-straddle.mp4, poster: media/skills/hspu-straddle.jpg }
@@ -537,6 +633,26 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, abs, forearm]
+    pose:
+      alt: HSPU aberto em déficit sem elástico, mãos no step atrás das duas barras verticais, cabeça abaixo das mãos e pés abertos apoiados nas barras.
+      view: side
+      facing: right
+      joints:
+        trunk: 174
+        spine: 2
+        neck: -10
+        scapula: 4
+        shoulder: 50
+        elbow: 126
+        wrist: 90
+        hip: { right: 6, left: -30 }
+        knee: { right: 4, left: 4 }
+        ankle: { right: -56, left: -56 }
+      contact: [maos]
+      props:
+        - { type: chao }
+        - { type: banco, support: maos, width: 0.16, height: 0.09 }
+        - { type: paralelas, mode: rack }
 
   - id: hspu-livre
     media: { loop: media/skills/hspu-livre.mp4, poster: media/skills/hspu-livre.jpg }
@@ -563,6 +679,13 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [trapezius, abs, forearm]
+    pose:
+      alt: HSPU livre visto de lado sem parede, mãos espalmadas no chão, cotovelos dobrados com a cabeça pairando à frente das mãos, corpo reto e pernas juntas em ponta.
+      view: side
+      facing: right
+      joints: { trunk: 174, spine: 0, neck: -20, scapula: 6, shoulder: 92, elbow: 84, wrist: 82, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: parada-livre-30
     name: Handstand
@@ -588,6 +711,13 @@ skills:
     muscles:
       primary: [front-deltoids, forearm]
       secondary: [triceps, trapezius, abs]
+    pose:
+      alt: Parada livre de 30 segundos vista de lado, alinhamento vertical firme sobre as mãos espalmadas no chão, ombros empurrando para cima, corpo reto e pés em ponta.
+      view: side
+      facing: right
+      joints: { trunk: 180, spine: 0, neck: -12, scapula: 20, shoulder: 180, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -65 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: press-handstand
     name: Press handstand
@@ -613,6 +743,23 @@ skills:
     muscles:
       primary: [front-deltoids, abs]
       secondary: [triceps, trapezius, hamstring]
+    pose:
+      alt: Subida para a parada sem chutar vista de lado, braços esticados com ombros avançados sobre as mãos, quadril alto sobre os ombros e pernas esticadas fora do chão.
+      view: side
+      facing: right
+      joints:
+        trunk: 170
+        spine: 6
+        neck: -22
+        scapula: 16
+        shoulder: 156
+        elbow: 0
+        wrist: 78
+        hip: { right: 82, left: 98 }
+        knee: { right: 0, left: 0 }
+        ankle: { right: -58, left: -58 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: parada-um-braco
     name: One arm handstand
@@ -637,6 +784,23 @@ skills:
     muscles:
       primary: [front-deltoids, forearm]
       secondary: [obliques, triceps, trapezius]
+    pose:
+      alt: Parada com um braço vista de lado, uma mão espalmada no chão com braço travado sustentando o corpo, outro braço aberto para equilibrar e pernas abertas no ar.
+      view: side
+      facing: right
+      joints:
+        trunk: 178
+        spine: 0
+        neck: -18
+        scapula: 18
+        shoulder: { right: 178, left: 112 }
+        elbow: { right: 0, left: 14 }
+        wrist: { right: 90, left: 0 }
+        hip: { right: -28, left: 42 }
+        knee: { right: 0, left: 0 }
+        ankle: { right: -60, left: -60 }
+      contact: [mao-dir]
+      props: [{ type: chao }]
 
   - id: parada-cabeca
     publishable: true
@@ -694,3 +858,10 @@ skills:
     muscles:
       primary: [front-deltoids, triceps]
       secondary: [abs, chest]
+    pose:
+      alt: Parada de ombro na paralela vista de lado, ombros apoiados sobre as barras, mãos segurando firme com cotovelos dobrados e corpo esticado na vertical.
+      view: side
+      facing: right
+      joints: { trunk: 176, spine: 0, neck: -14, scapula: 4, shoulder: 48, elbow: 114, wrist: 12, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: paralelas, y: 0.68, width: 0.62 }, { type: chao }]

@@ -63,16 +63,19 @@ const JOINT_KEYS = new Set(Object.keys(POSE_JOINT_RANGES))
 const SIDE_KEYS = new Set(['left', 'right'])
 const PROP_SIDES = new Set(['left', 'right'])
 const BENCH_SUPPORTS = new Set(['maos', 'pes'])
+const BAR_SUPPORTS = new Set(['maos', 'elastico'])
+const PARALLEL_MODES = new Set(['horizontais', 'rack'])
 const ELASTIC_FROM = new Set(['barra', 'paralelas'])
 const ELASTIC_TO = new Set(['pes', 'joelhos', 'quadril'])
+const ELASTIC_WEIGHTS = new Set(['grosso', 'medio', 'fino'])
 
 const PROP_ALLOWED_KEYS = {
   chao: new Set(['type']),
   parede: new Set(['type', 'side', 'x']),
   banco: new Set(['type', 'side', 'x', 'width', 'height', 'support']),
-  barra: new Set(['type', 'y', 'width']),
-  paralelas: new Set(['type', 'y', 'width']),
-  elastico: new Set(['type', 'from', 'to']),
+  barra: new Set(['type', 'y', 'width', 'support']),
+  paralelas: new Set(['type', 'y', 'width', 'mode', 'x']),
+  elastico: new Set(['type', 'from', 'to', 'weight']),
 }
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -132,12 +135,16 @@ function validateProp(prop, index, at, problems) {
   } else if (prop.type === 'barra') {
     if (prop.y !== undefined && !inRange(prop.y, 0.06, 0.78)) problems.push(`${at}: ${label}.y precisa estar entre 0.06 e 0.78`)
     if (prop.width !== undefined && !inRange(prop.width, 0.2, 0.95)) problems.push(`${at}: ${label}.width precisa estar entre 0.2 e 0.95`)
+    if (prop.support !== undefined && !BAR_SUPPORTS.has(prop.support)) problems.push(`${at}: ${label}.support precisa ser "maos" ou "elastico"`)
   } else if (prop.type === 'paralelas') {
     if (prop.y !== undefined && !inRange(prop.y, 0.3, 0.84)) problems.push(`${at}: ${label}.y precisa estar entre 0.3 e 0.84`)
     if (prop.width !== undefined && !inRange(prop.width, 0.25, 0.85)) problems.push(`${at}: ${label}.width precisa estar entre 0.25 e 0.85`)
+    if (prop.mode !== undefined && !PARALLEL_MODES.has(prop.mode)) problems.push(`${at}: ${label}.mode precisa ser "horizontais" ou "rack"`)
+    if (prop.x !== undefined && !inRange(prop.x, 0.15, 0.85)) problems.push(`${at}: ${label}.x precisa estar entre 0.15 e 0.85`)
   } else if (prop.type === 'elastico') {
     if (!ELASTIC_FROM.has(prop.from)) problems.push(`${at}: ${label}.from precisa ser "barra" ou "paralelas"`)
     if (!ELASTIC_TO.has(prop.to)) problems.push(`${at}: ${label}.to precisa ser "pes", "joelhos" ou "quadril"`)
+    if (prop.weight !== undefined && !ELASTIC_WEIGHTS.has(prop.weight)) problems.push(`${at}: ${label}.weight precisa ser "grosso", "medio" ou "fino"`)
   }
 }
 

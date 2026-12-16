@@ -1,4 +1,4 @@
-// Testes da frente FIGURAS: formato/validação da pose, renderizador SVG, 24 skills no catálogo e PoseFigure.
+// Testes da frente FIGURAS: formato/validação da pose, renderizador SVG, 38 skills no catálogo e PoseFigure.
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
@@ -8,18 +8,32 @@ import { POSE_CONTACTS, POSE_PROPS, validatePose } from '../../src/lib/pose/sche
 import { solvePose } from '../../src/lib/pose/kinematics.js'
 import { PoseFigure } from '../../src/features/skills/PoseFigure.jsx'
 
-const TARGET_24 = [
-  // 10 publicáveis (parada de mão)
-  'flexao-escapular',
+const TARGET_38 = [
+  // 24 skills da trilha empurrar-cima (10 publicáveis + 14 degraus da trilha)
   'flexao-ombro-frente',
-  'pike-inclinada',
-  'flexao-pike',
-  'pike-pes-elevados',
-  'parada-cabeca',
+  'flexao-escapular',
   'chute-parada',
   'parada-parede-costas',
   'parada-parede-barriga',
+  'pike-inclinada',
+  'pike-elastico',
+  'flexao-pike',
+  'pike-pes-elevados',
+  'pike-pes-elevados-alto',
+  'hspu-negativa-parede',
+  'hspu-parede-costas',
+  'hspu-parede-barriga',
   'parada-livre',
+  'hspu-straddle-elastico-grosso',
+  'hspu-straddle-elastico-medio',
+  'hspu-straddle-elastico-fino',
+  'hspu-straddle',
+  'hspu-livre',
+  'parada-livre-30',
+  'press-handstand',
+  'parada-um-braco',
+  'parada-cabeca',
+  'shoulder-stand',
   // 14 do teste de 1 minuto e metas
   'flexao-inclinada',
   'flexao',
@@ -82,9 +96,9 @@ describe('schema da pose (validatePose)', () => {
         { type: 'chao' },
         { type: 'parede', side: 'right', x: 0.8 },
         { type: 'banco', side: 'left', width: 0.25, height: 0.2 },
-        { type: 'barra', y: 0.2, width: 0.7 },
-        { type: 'paralelas', y: 0.56, width: 0.6 },
-        { type: 'elastico', from: 'paralelas', to: 'quadril' },
+        { type: 'barra', y: 0.2, width: 0.7, support: 'elastico' },
+        { type: 'paralelas', y: 0.56, width: 0.6, mode: 'rack', x: 0.52 },
+        { type: 'elastico', from: 'paralelas', to: 'quadril', weight: 'grosso' },
       ],
     })
     expect(validatePose(complex, 'complexa')).toEqual([])
@@ -125,25 +139,32 @@ describe('schema da pose (validatePose)', () => {
     expect(validatePose(basePose({ props: [{ type: 'trampolim' }] }), 'x').join()).toMatch(/props\[0\]\.type/)
     expect(validatePose(basePose({ props: [{ type: 'parede', side: 'right', cor: 'ouro' }] }), 'x').join()).toMatch(/campo desconhecido "cor"/)
     expect(validatePose(basePose({ props: [{ type: 'elastico', from: 'chao', to: 'pes' }] }), 'x').join()).toMatch(/props\[0\]\.from/)
+    expect(validatePose(basePose({ props: [{ type: 'elastico', from: 'barra', to: 'quadril', weight: 'extra' }] }), 'x').join()).toMatch(/props\[0\]\.weight/)
+    expect(validatePose(basePose({ props: [{ type: 'paralelas', mode: 'argolas' }] }), 'x').join()).toMatch(/props\[0\]\.mode/)
+    expect(validatePose(basePose({ props: [{ type: 'barra', support: 'pes' }] }), 'x').join()).toMatch(/props\[0\]\.support/)
   })
 })
 
-describe('catálogo publicado: 24 poses válidas', () => {
+describe('catálogo publicado: 38 poses válidas', () => {
   const catalog = loadCatalog()
   const byId = new Map(catalog.skills.map((skill) => [skill.id, skill]))
 
-  test('todas as 24 skills obrigatórias possuem pose válida no catálogo', () => {
-    for (const id of TARGET_24) {
+  test('todas as 38 skills obrigatórias (incluindo as 24 de empurrar-cima) possuem pose válida', () => {
+    expect(TARGET_38).toHaveLength(38)
+    for (const id of TARGET_38) {
       const skill = byId.get(id)
       expect(skill, `skill ausente: ${id}`).toBeDefined()
       expect(skill.pose, `pose ausente: ${id}`).not.toBeNull()
       expect(validatePose(skill.pose, id), id).toEqual([])
     }
+    const pushUpTrack = catalog.skills.filter((skill) => skill.track === 'empurrar-cima')
+    expect(pushUpTrack).toHaveLength(24)
+    expect(pushUpTrack.every((skill) => skill.pose !== null)).toBe(true)
   })
 
-  test('todas as 24 figuras usam o mesmo viewBox fixo, ficam abaixo de 4 kB e sem NaN', () => {
+  test('todas as 38 figuras usam o mesmo viewBox fixo, ficam abaixo de 4 kB e sem NaN', () => {
     const viewBoxes = new Set()
-    for (const id of TARGET_24) {
+    for (const id of TARGET_38) {
       const skill = byId.get(id)
       for (const state of POSE_STATES) {
         const svg = renderPoseSvg(skill.pose, { state, title: skill.name, idSuffix: `-${id}-${state}` })
@@ -157,6 +178,23 @@ describe('catálogo publicado: 24 poses válidas', () => {
       }
     }
     expect(viewBoxes.size).toBe(1)
+  })
+
+  test('HSPU aberto em déficit diferencia espessura do elástico (grosso > médio > fino) e versão sem elástico', () => {
+    const strokeOf = (id) => {
+      const svg = renderPoseSvg(byId.get(id).pose, { state: 'disponivel', idSuffix: `-${id}` })
+      const matches = [...svg.matchAll(/stroke="var\(--jf-gold[^"]*" stroke-width="([0-9.]+)"/g)]
+      return matches.map((m) => Number(m[1]))
+    }
+    const [grosso] = strokeOf('hspu-straddle-elastico-grosso')
+    const [medio] = strokeOf('hspu-straddle-elastico-medio')
+    const [fino] = strokeOf('hspu-straddle-elastico-fino')
+    const sem = strokeOf('hspu-straddle')
+
+    expect(grosso).toBeGreaterThan(medio)
+    expect(medio).toBeGreaterThan(fino)
+    expect(fino).toBeGreaterThan(0)
+    expect(sem).toEqual([])
   })
 })
 
@@ -204,9 +242,9 @@ describe('renderizador SVG (renderPoseSvg) e contexto', () => {
     expect(Buffer.byteLength(svg, 'utf8')).toBeLessThan(4096)
   })
 
-  test('ctx.poseSvg funciona para as 24 skills e devolve null para skill sem pose', () => {
+  test('ctx.poseSvg funciona para as 38 skills e devolve null para skill sem pose', () => {
     const ctx = buildContext({ env: {} })
-    for (const id of TARGET_24) {
+    for (const id of TARGET_38) {
       const svg = ctx.poseSvg(id, { state: 'disponivel', size: 120, idSuffix: `-${id}` })
       expect(svg, id).toContain('<svg')
       expect(svg, id).toContain('<title')

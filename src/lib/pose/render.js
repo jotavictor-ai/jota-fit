@@ -29,7 +29,7 @@ function stateTheme(state, gradId) {
       groundAccent: null,
       propStroke: 'hsl(240 5% 30%)',
       propFill: 'hsl(240 5% 16%)',
-      bandStroke: 'hsl(240 5% 38%)',
+      bandStroke: 'hsl(41 26% 52%)',
       defs: '',
     }
   }
@@ -110,7 +110,7 @@ function renderPropsBack(props, shadows, theme, state) {
       const legR = r1(prop.x + prop.width - 8)
       parts.push(`<rect x="${x}" y="${y}" width="${w}" height="6" rx="2.5" fill="${theme.propFill}" stroke="${theme.propStroke}" stroke-width="1.5"/>`)
       parts.push(`<path d="M${legL} ${r1(prop.y + 6)}V${r1(prop.groundY)}M${legR} ${r1(prop.y + 6)}V${r1(prop.groundY)}" stroke="${theme.propStroke}" stroke-width="2.6" stroke-linecap="round"/>`)
-      if (h > 22) {
+      if (h > 30) {
         const braceY = r1(prop.groundY - h * 0.34)
         parts.push(`<line x1="${legL}" y1="${braceY}" x2="${legR}" y2="${braceY}" stroke="${theme.propStroke}" stroke-width="1.4" opacity="0.65"/>`)
       }
@@ -119,16 +119,33 @@ function renderPropsBack(props, shadows, theme, state) {
       const x1 = r1(prop.x1)
       const x2 = r1(prop.x2)
       parts.push(`<path class="jf-pose-line" d="M${x1} ${y}H${x2}" stroke="${theme.propStroke}" stroke-width="4" stroke-linecap="round"/>`)
-      parts.push(`<path d="M${r1(prop.x1 + 10)} ${r1(Math.max(8, prop.y - 16))}V${y}M${r1(prop.x2 - 10)} ${r1(Math.max(8, prop.y - 16))}V${y}" stroke="${theme.propStroke}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>`)
+      if (prop.y >= 100 && prop.groundY) {
+        // Barra em altura média/alta com o atleta por cima (ex.: muscle-up): postes descendo até o chão.
+        parts.push(`<path d="M${r1(prop.x1 + 10)} ${y}V${r1(prop.groundY)}M${r1(prop.x2 - 10)} ${y}V${r1(prop.groundY)}" stroke="${theme.propStroke}" stroke-width="2.2" stroke-linecap="round" opacity="0.48"/>`)
+      } else {
+        parts.push(`<path d="M${r1(prop.x1 + 10)} ${r1(Math.max(8, prop.y - 16))}V${y}M${r1(prop.x2 - 10)} ${r1(Math.max(8, prop.y - 16))}V${y}" stroke="${theme.propStroke}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>`)
+      }
     } else if (prop.type === 'paralelas') {
-      const y = r1(prop.y)
-      const x1 = r1(prop.x1)
-      const x2 = r1(prop.x2)
-      const fy = r1(prop.y - 6)
-      // Barra distante em profundidade + barra próxima com suportes até o chão.
-      parts.push(`<line x1="${r1(prop.x1 + 8)}" y1="${fy}" x2="${r1(prop.x2 + 6)}" y2="${fy}" stroke="${theme.propStroke}" stroke-width="2.8" stroke-linecap="round" opacity="0.45"/>`)
-      parts.push(`<path class="jf-pose-line" d="M${x1} ${y}H${x2}" stroke="${theme.propStroke}" stroke-width="3.6" stroke-linecap="round"/>`)
-      parts.push(`<path d="M${r1(prop.x1 + 8)} ${y}V${r1(prop.groundY)}M${r1(prop.x2 - 8)} ${y}V${r1(prop.groundY)}" stroke="${theme.propStroke}" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>`)
+      if (prop.mode === 'rack') {
+        // Duas barras verticais (estrutura do agachamento) em perspectiva: barra distante + barra próxima + topo.
+        const x1 = r1(prop.x1)
+        const x2 = r1(prop.x2)
+        const y1 = r1(prop.y1)
+        const y2 = r1(prop.y2)
+        const lx = r1(Math.min(prop.x1, prop.x2) - 4)
+        const rx = r1(Math.max(prop.x1, prop.x2) + 4)
+        parts.push(`<path d="M${x2} ${y1}V${y2}M${lx} ${y1}H${rx}" stroke="${theme.propStroke}" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>`)
+        parts.push(`<line class="jf-pose-line" x1="${x1}" y1="${y1}" x2="${x1}" y2="${y2}" stroke="${theme.propStroke}" stroke-width="3.6" stroke-linecap="round"/>`)
+      } else {
+        const y = r1(prop.y)
+        const x1 = r1(prop.x1)
+        const x2 = r1(prop.x2)
+        const fy = r1(prop.y - 6)
+        // Barra distante em profundidade + barra próxima com suportes até o chão.
+        parts.push(`<line x1="${r1(prop.x1 + 8)}" y1="${fy}" x2="${r1(prop.x2 + 6)}" y2="${fy}" stroke="${theme.propStroke}" stroke-width="2.8" stroke-linecap="round" opacity="0.45"/>`)
+        parts.push(`<path class="jf-pose-line" d="M${x1} ${y}H${x2}" stroke="${theme.propStroke}" stroke-width="3.6" stroke-linecap="round"/>`)
+        parts.push(`<path d="M${r1(prop.x1 + 8)} ${y}V${r1(prop.groundY)}M${r1(prop.x2 - 8)} ${y}V${r1(prop.groundY)}" stroke="${theme.propStroke}" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>`)
+      }
     }
   }
 
@@ -139,17 +156,34 @@ function renderPropsBack(props, shadows, theme, state) {
   return parts.join('')
 }
 
+const ELASTIC_STROKE = {
+  grosso: 5.0,
+  medio: 2.9,
+  fino: 1.4,
+}
+
 function renderPropsFront(props, theme) {
   const parts = []
   for (const prop of props) {
     if (prop.type !== 'elastico') continue
-    const y1 = r1(prop.y1)
-    const x2 = r1(prop.x2)
-    const y2 = r1(prop.y2)
-    const cx = r1((prop.x1 + prop.x2) / 2)
-    const cy = r1((prop.y1 + prop.y2) / 2)
-    // Duas faixas tensionadas em laço saindo da barra até o apoio no corpo.
-    parts.push(`<path d="M${r1(prop.x1 - 2.2)} ${y1}Q${r1(cx - 5)} ${cy} ${r1(prop.x2 - 1.6)} ${y2}Q${x2} ${r1(prop.y2 + 3.2)} ${r1(prop.x2 + 2.2)} ${y2}Q${r1(cx + 4)} ${cy} ${r1(prop.x1 + 2.2)} ${y1}" fill="none" stroke="${theme.bandStroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>`)
+    const sw = ELASTIC_STROKE[prop.weight] ?? 2.4
+    if (prop.mode === 'sling') {
+      // Faixa elástica presa nas duas barras verticais passando em curva contínua sob a cintura/quadril.
+      const x1 = r1(prop.x1)
+      const x2 = r1(prop.x2)
+      const y1 = r1(prop.y1)
+      const tx = r1(prop.tx)
+      const cY = r1(prop.ty + 18)
+      parts.push(`<path d="M${x1} ${y1}Q${tx} ${cY} ${x2} ${y1}" fill="none" stroke="${theme.bandStroke}" stroke-width="${sw}" stroke-linecap="round" opacity="0.92"/>`)
+    } else {
+      const y1 = r1(prop.y1)
+      const x2 = r1(prop.x2)
+      const y2 = r1(prop.y2)
+      const cx = r1((prop.x1 + prop.x2) / 2)
+      const cy = r1((prop.y1 + prop.y2) / 2)
+      // Duas faixas tensionadas em laço saindo da barra até o apoio no corpo.
+      parts.push(`<path d="M${r1(prop.x1 - 2.2)} ${y1}Q${r1(cx - 5)} ${cy} ${r1(prop.x2 - 1.6)} ${y2}Q${x2} ${r1(prop.y2 + 3.2)} ${r1(prop.x2 + 2.2)} ${y2}Q${r1(cx + 4)} ${cy} ${r1(prop.x1 + 2.2)} ${y1}" fill="none" stroke="${theme.bandStroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>`)
+    }
   }
   return parts.join('')
 }
