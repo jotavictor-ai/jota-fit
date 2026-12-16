@@ -79,3 +79,11 @@ describe('contexto das páginas', () => {
     expect(() => buildContext({ site: { ...site, slugs }, env: {} })).toThrow(/sem slug/)
   })
 })
+
+describe('cartões de compartilhamento', () => {
+  test('toda página de valor tem cartão 1200x630 gerado (scripts/explorer/og-cards.mjs)', () => {
+    const ctx = buildContext({ env: {} })
+    const keys = ['inicio', 'hub', 'teste', 'sobre', 'trilha-empurrar-para-cima', 'musculo-ombros', ...Object.values(ctx.site.slugs).map((slug) => `skill-${slug}`)]
+    for (const key of keys) expect(ctx.ogCards.has(key), key).toBe(true)
+  })
+})

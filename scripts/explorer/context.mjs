@@ -1,6 +1,6 @@
 // Contexto único das páginas públicas /calistenia (Explorer). CONGELADO (dono: A.N.A.): as frentes leem, não editam.
 // Tudo que uma página precisa sai daqui: config do site, catálogo, endereços, figura de pose e caminhos das metas.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parse } from 'yaml'
 import { MUSCLE_LABELS } from '../../src/lib/catalog/muscles.js'
@@ -37,6 +37,12 @@ export function prereqClosure(skillsById, id) {
 }
 
 // env: { VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_API_KEY } (config web pública); sem elas a medição fica desligada.
+function listOgCards() {
+  const dir = resolve(import.meta.dirname, '../../public/media/og')
+  if (!existsSync(dir)) return new Set()
+  return new Set(readdirSync(dir).filter((name) => name.endsWith('.jpg')).map((name) => name.slice(0, -4)))
+}
+
 export function buildContext({ site = loadSite(), catalog = loadCatalog(), env = process.env } = {}) {
   const problems = []
   const skillsById = new Map(catalog.skills.map((skill) => [skill.id, skill]))
@@ -70,6 +76,8 @@ export function buildContext({ site = loadSite(), catalog = loadCatalog(), env =
     path,
     skillPath,
     absolute,
+    // Cartões de compartilhamento já gerados (public/media/og/<pageKey>.jpg, scripts/explorer/og-cards.mjs).
+    ogCards: listOgCards(),
     // Botão "Começar essa progressão no Jota Fit": rota do app, sem mudança.
     appSkillHref: (id) => `/skills/${id}`,
     prereqClosure: (id) => prereqClosure(skillsById, id).sort(byLevel),

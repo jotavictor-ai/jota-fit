@@ -89,8 +89,13 @@ export function renderLayout(ctx, page) {
   const robots = page.noindex ? 'noindex,nofollow' : robotsMeta(ctx)
   const canonical = ctx.absolute(page.path)
   const ogType = page.ogType ?? (page.pageKey === 'inicio' ? 'website' : 'article')
-  const ogImage = page.ogImage
-    ? `<meta property="og:image" content="${escapeHtml(ctx.absolute(page.ogImage))}">`
+  // Cartão de compartilhamento gerado por scripts/explorer/og-cards.mjs (public/media/og/<pageKey>.jpg).
+  const ogPath = ctx.ogCards?.has(page.pageKey) ? `/media/og/${page.pageKey}.jpg` : page.ogImage
+  const ogImage = ogPath
+    ? `<meta property="og:image" content="${escapeHtml(ctx.absolute(ogPath))}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">`
     : ''
 
   const breadcrumbItems = resolveBreadcrumb(ctx, page)

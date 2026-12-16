@@ -135,9 +135,18 @@ export function render(ctx) {
   return [{
     path: ctx.path(),
     pageKey: 'inicio',
-    title: 'Jota Fit: Mapa da Calistenia',
+    // Nome público decidido (PRD, padrão aceito pelo João em 16/12/2026): vem do site.yaml.
+    title: ctx.site.name,
     description: ctx.site.tagline,
     ogType: 'website',
+    jsonLd: [{
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: ctx.site.name,
+      url: ctx.absolute(ctx.path()),
+      inLanguage: 'pt-BR',
+      description: ctx.site.tagline,
+    }],
     breadcrumb: [{ name: 'Início', path: ctx.path() }],
     body,
     scripts: ['track', 'map'],

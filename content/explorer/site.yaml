@@ -2,7 +2,7 @@
 # Os textos de cada skill vêm de content/skills/*.yaml; aqui ficam só o site, os endereços e as metas.
 
 # Nome público e endereço: decisões D3 e D4 do João ainda abertas. Padrão do PRD até ele decidir.
-name: JotaFit — Mapa da Calistenia
+name: JotaFit · Mapa da Calistenia
 tagline: O mapa da calistenia em português. Do zero até a skill, um degrau de cada vez.
 baseUrl: https://jota-fit.web.app
 
