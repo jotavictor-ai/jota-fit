@@ -230,9 +230,9 @@ skills:
     pose:
       alt: Remada no front lever grupado vista de lado na barra, costas na horizontal com joelhos no peito e cotovelos dobrados puxando o tronco até a barra.
       view: side
-      joints: { trunk: -90, spine: 14, neck: 14, scapula: -14, shoulder: -18, elbow: 112, wrist: 0, hip: 132, knee: 142, ankle: -48 }
+      joints: { trunk: -90, spine: 14, neck: 14, scapula: -14, shoulder: 20, elbow: 100, wrist: 0, hip: 132, knee: 142, ankle: -48 }
       contact: [maos]
-      props: [{ type: barra, y: 0.34 }, { type: chao }]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: advanced-tuck-front-lever
     name: Advanced tuck front lever
@@ -403,6 +403,6 @@ skills:
     pose:
       alt: Remada no front lever vista de lado na barra, corpo reto paralelo ao chão com pernas juntas e cotovelos dobrados puxando o peito até a barra.
       view: side
-      joints: { trunk: -90, spine: -2, neck: 14, scapula: -14, shoulder: -34, elbow: 116, wrist: 0, hip: 0, knee: 0, ankle: -62 }
+      joints: { trunk: -90, spine: -2, neck: 14, scapula: -14, shoulder: 30, elbow: 90, wrist: 0, hip: 0, knee: 0, ankle: -62 }
       contact: [maos]
-      props: [{ type: barra, y: 0.36 }, { type: chao }]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]

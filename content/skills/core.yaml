@@ -459,18 +459,18 @@ skills:
       primary: [abs, triceps]
       secondary: [back-deltoids, quadriceps, upper-back]
     pose:
-      alt: Manna vista de lado, mãos no chão atrás do corpo com dedos para trás, braços esticados, quadril elevado bem alto e pernas esticadas dobradas acima do tronco.
+      alt: Manna vista de lado, mãos no chão atrás do quadril, braços esticados, tronco inclinado para trás e pernas juntas e esticadas apontando para o alto.
       view: side
       joints:
-        trunk: -92
-        spine: 14
-        neck: 22
-        scapula: -10
-        shoulder: -82
+        trunk: -10
+        spine: 12
+        neck: 16
+        scapula: -8
+        shoulder: -40
         elbow: 0
-        wrist: -86
-        hip: 156
+        wrist: 90
+        hip: 155
         knee: 0
-        ankle: -60
+        ankle: -58
       contact: [maos]
       props: [{ type: chao }]
