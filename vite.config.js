@@ -59,7 +59,7 @@ export default defineConfig({
         clientsClaim: true,
         // Catálogo de exercícios no precache: a biblioteca abre sem internet.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'catalog/*.json'],
-        globIgnores: ['media/**'],
+        globIgnores: ['media/**', 'calistenia/**'],
         runtimeCaching: [{
           urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/media\/skills\/[\w-]+\.(?:jpe?g|webp|png)$/i.test(url.pathname),
           handler: 'CacheFirst',

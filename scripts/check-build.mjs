@@ -10,6 +10,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { SW_NAVIGATE_DENYLIST, swServesAppAt } from '../src/lib/pwa-routes.js'
+import { loadSite } from './explorer/context.mjs'
+import { hostingHasExplorerNoindex } from './explorer/seo.mjs'
 
 const swPath = fileURLToPath(new URL('../dist/sw.js', import.meta.url))
 const dist = new URL('../dist/', import.meta.url)
@@ -29,10 +31,10 @@ else {
   }
 }
 
-for (const path of ['/__/auth/handler', '/__/auth/iframe', '/__/firebase/init.json']) {
+for (const path of ['/__/auth/handler', '/__/auth/iframe', '/__/firebase/init.json', '/calistenia', '/calistenia/', '/calistenia/skill/parada-de-mao-livre/']) {
   if (swServesAppAt(path)) problems.push(`${path} seria respondido com o app`)
 }
-for (const path of ['/', '/entrar', '/convite/abc']) {
+for (const path of ['/', '/entrar', '/convite/abc', '/skills/parada-livre']) {
   if (!swServesAppAt(path)) problems.push(`${path} ficaria sem o app offline`)
 }
 
@@ -43,6 +45,18 @@ for (const nome of ['exercises', 'skills', 'foods']) {
   if (!precached.includes(`catalog/${nome}.v1.json`)) problems.push(`catálogo ${nome} fora do precache`)
 }
 if (precached.some(url => /^\/?media\//.test(url) || /\.mp4$/i.test(url))) problems.push('mídia no precache')
+if (precached.some(url => /^\/?calistenia\//.test(url))) problems.push('Explorer (/calistenia) entrou no precache do service worker')
+
+// Explorer: páginas públicas existem em dist/calistenia/ e nunca colidem com dist/skills/.
+if (!existsSync(new URL('calistenia/index.html', dist))) problems.push('dist/calistenia/index.html não foi gerado')
+if (!existsSync(new URL('calistenia/sitemap.xml', dist))) problems.push('dist/calistenia/sitemap.xml não foi gerado')
+if (existsSync(new URL('skills', dist))) problems.push('arquivo gerado sob dist/skills (colidiria com a rota do app)')
+
+const site = loadSite()
+const firebaseConfig = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'))
+const hasNoindex = hostingHasExplorerNoindex(firebaseConfig.hosting)
+if (site.indexable === true && hasNoindex) problems.push('site.yaml está indexable: true, mas firebase.json ainda envia X-Robots-Tag noindex em /calistenia')
+if (site.indexable !== true && !hasNoindex) problems.push('site.yaml está indexable: false, mas firebase.json está sem X-Robots-Tag noindex em /calistenia')
 
 // Conta cada arquivo uma vez por tela. Os imports dinâmicos das demais rotas ficam fora da soma.
 try {
