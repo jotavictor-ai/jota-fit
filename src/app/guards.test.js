@@ -11,6 +11,13 @@ import { OpeningQueries as TrainingQueries } from '@/features/training/TrainingP
 import { useActiveProgram } from '@/features/training/queries'
 import { RequireAuth } from './guards'
 
+vi.mock('react-router', async (load) => {
+  const actual = await load()
+  return {
+    ...actual,
+    Navigate: ({ to, state }) => createElement('div', { 'data-redirect-to': to, 'data-redirect-state': JSON.stringify(state ?? null) }),
+  }
+})
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('@/features/food/queries', () => ({ useFoodDay: vi.fn() }))
 vi.mock('@/features/food/shared', async (load) => ({ ...await load(), useToday: () => '2026-12-06' }))
@@ -79,4 +86,45 @@ test.each(['loading', 'signedOut'])('aguarda autenticação para ler dados priva
   expect(useActiveProgram).not.toHaveBeenCalled()
   expect(useSkillProgress).not.toHaveBeenCalled()
   expect(useFoodDay).not.toHaveBeenCalled()
+})
+
+test('preserva o destino /skills/:id nos redirecionamentos de conta nova (/entrar, /bem-vindo e /ficha)', () => {
+  function navegar(authValue, initialPath) {
+    useAuth.mockReturnValue(authValue)
+    const router = createMemoryRouter([
+      {
+        element: createElement(RequireAuth),
+        children: [
+          { path: 'skills/:skillId', element: 'Skill aberta' },
+        ],
+      },
+    ], { initialEntries: [initialPath] })
+    try {
+      const html = renderToStaticMarkup(createElement(RouterProvider, { router }))
+      const to = html.match(/data-redirect-to="([^"]+)"/)?.[1]?.replace(/&amp;/g, '&') ?? null
+      const stateRaw = html.match(/data-redirect-state="([^"]+)"/)?.[1]?.replace(/&quot;/g, '"') ?? 'null'
+      return { html, to, state: JSON.parse(stateRaw) }
+    } finally {
+      router.dispose()
+    }
+  }
+
+  // Sem login -> /entrar?next=%2Fskills%2Fflexao-escapular
+  const r1 = navegar({ status: 'signedOut', user: null, profile: null }, '/skills/flexao-escapular')
+  expect(r1.to).toBe('/entrar?next=%2Fskills%2Fflexao-escapular')
+
+  // Conta nova sem nome -> /bem-vindo?next=%2Fskills%2Fflexao-escapular + state.from
+  const r2 = navegar({ status: 'signedIn', user: { uid: 'ana' }, profile: { name: '', isNew: true }, profileStatus: 'success' }, '/skills/flexao-escapular')
+  expect(r2.to).toBe('/bem-vindo?next=%2Fskills%2Fflexao-escapular')
+  expect(r2.state).toEqual({ from: '/skills/flexao-escapular' })
+
+  // Conta nova com nome -> /ficha?next=%2Fskills%2Fflexao-escapular + state.from
+  const r3 = navegar({ status: 'signedIn', user: { uid: 'ana' }, profile: { name: 'Ana', isNew: true }, profileStatus: 'success' }, '/skills/flexao-escapular')
+  expect(r3.to).toBe('/ficha?next=%2Fskills%2Fflexao-escapular')
+  expect(r3.state).toEqual({ from: '/skills/flexao-escapular' })
+
+  // Depois da ficha (isNew: false) -> abre a skill direto
+  const r4 = navegar({ status: 'signedIn', user: { uid: 'ana' }, profile: { name: 'Ana', isNew: false }, profileStatus: 'success' }, '/skills/flexao-escapular')
+  expect(r4.to).toBeNull()
+  expect(r4.html).toContain('Skill aberta')
 })

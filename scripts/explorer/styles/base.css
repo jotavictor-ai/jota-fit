@@ -1,0 +1,1426 @@
+/* Estilo das paginas publicas do Explorer (/calistenia/). Dono: frente GERADOR.
+   Usa exclusivamente tokens (--jf-*) e primitivos de tokens.css; classes novas com prefixo .jf-gen-. */
+
+.jf-gen-body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--jf-bg);
+  color: var(--jf-text);
+  font-family: var(--jf-font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--jf-gold);
+}
+
+.jf-gen-body ::selection {
+  background: color-mix(in srgb, var(--jf-gold) 32%, transparent);
+  color: var(--jf-text);
+}
+
+.jf-gen-body :where(a) {
+  text-underline-offset: 3px;
+}
+
+.jf-gen-body code {
+  font-size: 0.9em;
+  padding: 0.1em 0.4em;
+  border-radius: 0.375rem;
+  background: var(--jf-surface-raised);
+  color: var(--jf-text);
+}
+
+.jf-gen-skip:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 50;
+  width: auto;
+  height: auto;
+  padding: 0.625rem 1rem;
+  clip-path: none;
+  border-radius: 999px;
+  background: var(--jf-gold);
+  color: var(--jf-gold-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Container compartilhado */
+.jf-gen-shell {
+  width: 100%;
+  max-width: 60rem;
+  margin-inline: auto;
+  padding-inline: var(--jf-page-x);
+}
+
+/* Header enxuto */
+.jf-gen-header {
+  border-bottom: 1px solid var(--jf-line);
+  background: color-mix(in srgb, var(--jf-bg) 96%, var(--jf-surface));
+}
+
+.jf-gen-header-inner {
+  min-height: 3.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+}
+
+.jf-gen-brand {
+  display: inline-flex;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--jf-text);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.jf-gen-brand-mark {
+  font: 700 1.375rem/1 var(--jf-font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--jf-text);
+}
+
+.jf-gen-brand-tag {
+  font: 600 0.75rem/1 var(--jf-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-gold);
+}
+
+.jf-gen-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.jf-gen-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font: 600 0.875rem/1 var(--jf-font-sans);
+  color: var(--jf-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition-property: color, background-color, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-nav-link[aria-current='page'] {
+  color: var(--jf-text);
+  background: var(--jf-surface-raised);
+  box-shadow: var(--jf-hairline);
+}
+
+.jf-gen-nav-link--accent {
+  color: var(--jf-gold-strong);
+  background: var(--jf-gold-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 36%, transparent);
+}
+
+.jf-gen-nav-link:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 390px) {
+  .jf-gen-brand-tag {
+    display: none;
+  }
+  .jf-gen-nav-link {
+    padding: 0 0.625rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Main */
+.jf-gen-main {
+  flex: 1 0 auto;
+  padding-block: clamp(1.25rem, 3.5vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+}
+
+/* Breadcrumb visivel */
+.jf-gen-crumb {
+  margin-bottom: 1.25rem;
+}
+
+.jf-gen-crumb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--jf-muted);
+}
+
+.jf-gen-crumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.jf-gen-crumb-item + .jf-gen-crumb-item::before {
+  content: '/';
+  color: var(--jf-line);
+}
+
+.jf-gen-crumb-item a {
+  color: var(--jf-muted);
+  text-decoration: none;
+  transition-property: color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-crumb-item span[aria-current='page'] {
+  color: var(--jf-text);
+  font-weight: 500;
+}
+
+/* Pilulas e etiquetas */
+.jf-gen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--jf-surface-raised);
+  box-shadow: var(--jf-hairline);
+  color: var(--jf-text);
+  font: 600 0.75rem/1.1 var(--jf-font-sans);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.jf-gen-pill--gold {
+  background: var(--jf-gold-soft);
+  color: var(--jf-gold-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 36%, transparent);
+}
+
+.jf-gen-pill--solid {
+  background: var(--jf-gold);
+  color: var(--jf-gold-ink);
+  box-shadow: none;
+}
+
+.jf-gen-pill--muted {
+  color: var(--jf-muted);
+}
+
+.jf-gen-pill--link {
+  transition-property: background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+/* Subtitulo da comunidade em ingles */
+.jf-gen-comm-name {
+  margin: 0.2rem 0 0;
+  font: 500 0.875rem/1.3 var(--jf-font-sans);
+  color: var(--jf-muted);
+}
+
+.jf-gen-comm-name--hero {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+}
+
+/* Secoes e cabecalhos */
+.jf-gen-section {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+.jf-gen-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1.125rem;
+}
+
+.jf-gen-section-sub {
+  margin: 0.5rem 0 0;
+  max-width: 58ch;
+  color: var(--jf-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.jf-gen-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font: 600 0.875rem/1.2 var(--jf-font-sans);
+  color: var(--jf-gold);
+  text-decoration: none;
+  transition-property: color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-inline-link {
+  color: var(--jf-gold);
+  text-decoration: underline;
+}
+
+.jf-gen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.jf-gen-arrow,
+.jf-gen-chevron {
+  flex-shrink: 0;
+  transition-property: transform;
+  transition-duration: 180ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-chevron {
+  color: var(--jf-muted);
+}
+
+/* KPIs em tipografia display tabular */
+.jf-gen-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--jf-line);
+  border-bottom: 1px solid var(--jf-line);
+}
+
+.jf-gen-kpi {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.jf-gen-kpi dt {
+  font: 500 0.75rem/1.2 var(--jf-font-sans);
+  color: var(--jf-muted);
+}
+
+.jf-gen-kpi dd {
+  margin: 0;
+  font: 700 clamp(1.375rem, 4vw, 1.875rem)/1 var(--jf-font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--jf-text);
+  letter-spacing: 0.01em;
+}
+
+/* Bloco de criterio em destaque */
+.jf-gen-criterion {
+  margin-top: 1.25rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-gold-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 32%, transparent);
+}
+
+.jf-gen-criterion--compact {
+  padding: 0.875rem 1rem;
+}
+
+.jf-gen-criterion-label {
+  display: block;
+  font: 700 0.75rem/1 var(--jf-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-gold-strong);
+}
+
+.jf-gen-criterion-text {
+  margin: 0.45rem 0 0;
+  font: 600 1.0625rem/1.4 var(--jf-font-sans);
+  color: var(--jf-text);
+  text-wrap: pretty;
+}
+
+/* Estagio da figura de pose (funciona com SVG real e com resumo estrutural enquanto pose = null) */
+.jf-gen-pose-slot {
+  display: grid;
+  place-items: center;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface-raised);
+  box-shadow: var(--jf-hairline);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.jf-gen-pose-slot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.jf-gen-pose-state--bloqueada { color: var(--jf-state-bloqueada); }
+.jf-gen-pose-state--disponivel { color: var(--jf-state-disponivel); }
+.jf-gen-pose-state--em_progresso { color: var(--jf-state-em_progresso); }
+.jf-gen-pose-state--conquistada { color: var(--jf-state-conquistada); }
+
+.jf-gen-pose-slot--thumb {
+  width: 3.75rem;
+  height: 3.75rem;
+  padding: 0.25rem;
+}
+
+.jf-gen-pose-slot--step {
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 0.35rem;
+}
+
+.jf-gen-pose-slot--hero {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 20rem;
+  padding: 1.25rem;
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--jf-gold) 9%, transparent), transparent 68%),
+    var(--jf-surface-raised);
+}
+
+.jf-gen-pose-slot--hero svg {
+  max-width: 15rem;
+  max-height: 15rem;
+}
+
+.jf-gen-pose-slot--fallback.jf-gen-pose-slot--hero {
+  aspect-ratio: auto;
+  min-height: 13.5rem;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--jf-gold) 10%, var(--jf-surface-raised)), var(--jf-surface) 70%);
+}
+
+.jf-gen-plaque-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.jf-gen-plaque-tier {
+  font: 700 0.75rem/1 var(--jf-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-gold);
+}
+
+.jf-gen-plaque-kind {
+  font: 600 0.75rem/1 var(--jf-font-sans);
+  color: var(--jf-muted);
+}
+
+.jf-gen-plaque-num {
+  font: 700 clamp(2.75rem, 8vw, 3.75rem)/0.95 var(--jf-font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--jf-text);
+  letter-spacing: -0.01em;
+}
+
+.jf-gen-plaque-sub {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--jf-muted);
+}
+
+.jf-gen-tier-code {
+  font: 700 1.25rem/1 var(--jf-font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--jf-gold);
+  letter-spacing: 0.02em;
+}
+
+/* Home */
+.jf-gen-hero-copy {
+  max-width: 40rem;
+}
+
+.jf-gen-hero-copy .jf-lead {
+  margin-top: 0.75rem;
+}
+
+.jf-gen-conquest-wrap {
+  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.jf-gen-conquest {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3.5vw, 2rem);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--jf-gold) 11%, var(--jf-surface-raised)), var(--jf-surface) 64%);
+}
+
+.jf-gen-conquest-main {
+  min-width: 0;
+}
+
+.jf-gen-conquest-title {
+  margin: 0.75rem 0 0;
+  font: 700 clamp(1.75rem, 6vw, 2.5rem)/0.98 var(--jf-font-display);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.jf-gen-conquest-criterion {
+  margin: 1rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--jf-muted);
+  text-wrap: pretty;
+}
+
+.jf-gen-conquest-stage {
+  border-radius: var(--jf-radius-sm);
+  background: color-mix(in srgb, var(--jf-bg) 55%, var(--jf-surface-raised));
+  box-shadow: var(--jf-hairline);
+  padding: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.jf-gen-conquest-stage--svg {
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--jf-state-conquistada);
+}
+
+.jf-gen-conquest-stage--svg svg {
+  width: min(100%, 14rem);
+  height: auto;
+}
+
+.jf-gen-stage-caption {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--jf-muted);
+}
+
+.jf-gen-stage-label {
+  margin: 0 0 0.875rem;
+  font: 700 0.75rem/1 var(--jf-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-gold);
+}
+
+.jf-gen-preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.jf-gen-preview-step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface);
+  box-shadow: var(--jf-hairline);
+  font-size: 0.875rem;
+}
+
+.jf-gen-preview-step--goal {
+  background: var(--jf-gold-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 42%, transparent);
+}
+
+.jf-gen-preview-dot {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--jf-surface-raised);
+  color: var(--jf-muted);
+  font: 700 0.8125rem/1 var(--jf-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.jf-gen-preview-step--goal .jf-gen-preview-dot {
+  background: var(--jf-gold);
+  color: var(--jf-gold-ink);
+}
+
+.jf-gen-preview-name {
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--jf-text);
+}
+
+.jf-gen-preview-target {
+  font: 600 0.8125rem/1 var(--jf-font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--jf-muted);
+  white-space: nowrap;
+}
+
+.jf-gen-preview-step--goal .jf-gen-preview-target {
+  color: var(--jf-gold-strong);
+}
+
+/* Faixa do teste de 1 minuto */
+.jf-gen-quiz-strip {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 3.5vw, 1.75rem);
+  align-items: center;
+}
+
+.jf-gen-quiz-copy .jf-h2 {
+  margin-top: 0.75rem;
+}
+
+.jf-gen-quiz-copy .jf-lead {
+  margin-top: 0.5rem;
+  max-width: 56ch;
+}
+
+/* Filtro (mapa muscular + equipamento) e grade de cartoes */
+.jf-gen-filter-shell {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Estilo defensivo para o stub de bodymap.mjs sem colidir com classes .jf-map-* */
+.jf-gen-filter-shell [data-bodymap]:empty {
+  display: none;
+}
+
+.jf-gen-filter-shell [data-equipment-filter]:not([class]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.jf-gen-filter-shell [data-equipment-filter]:not([class]) button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--jf-surface-raised);
+  color: var(--jf-text);
+  font: 600 0.875rem/1 var(--jf-font-sans);
+  box-shadow: var(--jf-hairline);
+  cursor: pointer;
+  transition-property: background-color, color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-filter-shell [data-equipment-filter]:not([class]) button[aria-pressed='true'] {
+  background: var(--jf-gold-soft);
+  color: var(--jf-gold-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 45%, transparent);
+}
+
+.jf-gen-skill-grid,
+.jf-gen-support-list,
+.jf-gen-trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.jf-gen-skill-item[hidden] {
+  display: none;
+}
+
+.jf-gen-skill-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  color: var(--jf-text);
+  text-decoration: none;
+  transition-property: transform, box-shadow, background-color;
+  transition-duration: 180ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-skill-card--plain {
+  opacity: 0.82;
+}
+
+.jf-gen-skill-body {
+  min-width: 0;
+}
+
+.jf-gen-skill-name {
+  margin: 0;
+  font: 700 1.0625rem/1.25 var(--jf-font-sans);
+  color: var(--jf-text);
+}
+
+.jf-gen-skill-comm {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--jf-muted);
+}
+
+.jf-gen-skill-criterion {
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--jf-muted);
+  text-wrap: pretty;
+}
+
+.jf-gen-skill-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--jf-muted);
+}
+
+.jf-gen-meta-level {
+  color: var(--jf-gold);
+}
+
+.jf-gen-empty {
+  margin: 1rem 0 0;
+  padding: 1.5rem 1.25rem;
+  border-radius: var(--jf-radius);
+  background: var(--jf-surface);
+  box-shadow: var(--jf-hairline);
+  color: var(--jf-muted);
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+/* Hub da conquista */
+.jf-gen-hub-hero,
+.jf-gen-skill-hero {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.jf-gen-hub-hero-copy,
+.jf-gen-skill-hero-head,
+.jf-gen-skill-hero-action,
+.jf-gen-hub-hero-stage,
+.jf-gen-skill-hero-stage {
+  min-width: 0;
+}
+
+.jf-gen-skill-hero-action .jf-gen-criterion {
+  margin-top: 0;
+}
+
+.jf-gen-hub-hero-copy .jf-lead {
+  margin-top: 0.75rem;
+}
+
+.jf-gen-ladder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jf-gen-ladder-item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.875rem;
+  padding-bottom: 0.875rem;
+  transition-property: opacity, transform;
+  transition-duration: 240ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-ladder-item:last-child {
+  padding-bottom: 0;
+}
+
+.jf-gen-ladder-item:last-child .jf-gen-rail-line {
+  display: none;
+}
+
+/* Revelacao progressiva no hub: nunca esconde sem JS (opacity minima 0.38 so com JS) */
+.jf-gen-reveal-pending {
+  opacity: 0.38;
+  transform: translateY(10px);
+}
+
+.jf-gen-reveal-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.jf-gen-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.jf-gen-rail-node {
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--jf-surface-raised);
+  box-shadow: var(--jf-hairline);
+  font: 700 0.9375rem/1 var(--jf-font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--jf-muted);
+}
+
+.jf-gen-rail-node--open {
+  color: var(--jf-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jf-text) 22%, transparent);
+}
+
+.jf-gen-rail-node--start {
+  background: var(--jf-gold-soft);
+  color: var(--jf-gold-strong);
+  box-shadow: inset 0 0 0 2px var(--jf-gold);
+}
+
+.jf-gen-rail-node--goal {
+  background: var(--jf-gold);
+  color: var(--jf-gold-ink);
+  box-shadow: none;
+}
+
+.jf-gen-rail-line {
+  width: 2px;
+  flex: 1 1 auto;
+  min-height: 1.5rem;
+  margin-top: 0.375rem;
+  background: var(--jf-line);
+  border-radius: 999px;
+}
+
+.jf-gen-step-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem;
+  color: var(--jf-text);
+  text-decoration: none;
+  transition-property: transform, box-shadow, background-color;
+  transition-duration: 180ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-step-card--plain {
+  background: var(--jf-surface);
+  box-shadow: var(--jf-hairline);
+}
+
+.jf-gen-step-body {
+  min-width: 0;
+}
+
+.jf-gen-step-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.jf-gen-step-level {
+  font: 600 0.75rem/1.2 var(--jf-font-sans);
+  color: var(--jf-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.jf-gen-step-title {
+  margin: 0.35rem 0 0;
+  font: 700 1.125rem/1.2 var(--jf-font-sans);
+  color: var(--jf-text);
+}
+
+.jf-gen-step-criterion {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--jf-muted);
+  text-wrap: pretty;
+}
+
+.jf-gen-step-equip {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--jf-gold);
+}
+
+.jf-gen-branches {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.jf-gen-branch-title {
+  margin: 0;
+  font: 700 1.25rem/1.1 var(--jf-font-display);
+  text-transform: uppercase;
+  color: var(--jf-text);
+}
+
+.jf-gen-branch-desc {
+  margin: 0.375rem 0 0.875rem;
+  font-size: 0.9375rem;
+  color: var(--jf-muted);
+  text-wrap: pretty;
+}
+
+.jf-gen-closing {
+  padding: clamp(1.25rem, 3.5vw, 2rem);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--jf-gold) 10%, var(--jf-surface-raised)), var(--jf-surface) 66%);
+}
+
+.jf-gen-closing-copy .jf-lead {
+  margin-top: 0.5rem;
+  max-width: 52ch;
+}
+
+.jf-gen-closing .jf-btn {
+  padding-inline: clamp(0.875rem, 3.5vw, 1.5rem);
+  font-size: clamp(0.875rem, 3.75vw, 1rem);
+  white-space: nowrap;
+}
+
+/* Pagina de Skill */
+.jf-gen-skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.jf-gen-guide-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.jf-gen-panel {
+  padding: clamp(1.25rem, 3vw, 1.625rem);
+}
+
+.jf-gen-cue-list,
+.jf-gen-error-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.jf-gen-cue-item,
+.jf-gen-error-item {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--jf-text);
+}
+
+.jf-gen-cue-num,
+.jf-gen-error-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font: 700 0.8125rem/1 var(--jf-font-display);
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.05rem;
+}
+
+.jf-gen-cue-num {
+  background: var(--jf-gold-soft);
+  color: var(--jf-gold-strong);
+}
+
+.jf-gen-error-mark {
+  background: var(--jf-surface-raised);
+  box-shadow: var(--jf-hairline);
+  color: var(--jf-muted);
+}
+
+/* Loop em video */
+.jf-gen-loop-figure {
+  margin: 1rem 0 0;
+  padding: 0.5rem;
+}
+
+.jf-gen-loop-frame {
+  border-radius: var(--jf-radius-sm);
+  overflow: hidden;
+  background: var(--jf-bg);
+}
+
+.jf-gen-loop-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--jf-bg);
+}
+
+.jf-gen-loop-caption {
+  padding: 0.75rem 0.625rem 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--jf-muted);
+  text-wrap: pretty;
+}
+
+/* Relato do Joao */
+.jf-gen-joao-card {
+  padding: 1.25rem 1.375rem;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 28%, transparent),
+    var(--jf-elev);
+}
+
+.jf-gen-joao-title {
+  margin: 0;
+  font: 700 1rem/1.2 var(--jf-font-sans);
+  color: var(--jf-gold);
+}
+
+.jf-gen-joao-story {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--jf-text);
+  max-width: 62ch;
+}
+
+.jf-gen-joao-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  color: var(--jf-muted);
+}
+
+/* Musculos e equipamento */
+.jf-gen-specs {
+  padding: clamp(1.25rem, 3vw, 1.625rem);
+}
+
+.jf-gen-specs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.jf-gen-spec-groups {
+  margin-top: 1.125rem;
+  display: grid;
+  gap: 1.125rem;
+}
+
+.jf-gen-spec-group h3 {
+  margin: 0 0 0.5rem;
+  font: 600 0.75rem/1 var(--jf-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-muted);
+}
+
+.jf-gen-tag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Degrau anterior e proximo */
+.jf-gen-neighbors {
+  display: grid;
+  gap: 1rem;
+}
+
+.jf-gen-neighbor-box {
+  padding: 1.125rem 1.25rem;
+}
+
+.jf-gen-neighbor-heading {
+  margin: 0 0 0.75rem;
+  font: 700 0.75rem/1 var(--jf-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jf-gold);
+}
+
+.jf-gen-neighbor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.jf-gen-neighbor-link,
+.jf-gen-neighbor-plain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-surface-raised);
+  box-shadow: var(--jf-hairline);
+  color: var(--jf-text);
+  text-decoration: none;
+  transition-property: background-color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-neighbor-link strong,
+.jf-gen-neighbor-plain strong {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--jf-text);
+}
+
+.jf-gen-neighbor-link small,
+.jf-gen-neighbor-plain small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--jf-muted);
+}
+
+.jf-gen-neighbor-empty {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--jf-muted);
+}
+
+/* CTA fixo no rodape da tela no celular na pagina de skill */
+.jf-gen-cta-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 1.5rem var(--jf-page-x) max(env(safe-area-inset-bottom, 0px), 0.875rem);
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--jf-bg) 92%, transparent) 34%,
+    var(--jf-bg) 76%
+  );
+}
+
+.jf-gen-cta-btn {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  display: flex;
+  padding-inline: clamp(0.875rem, 3.5vw, 1.5rem);
+  font-size: clamp(0.875rem, 3.75vw, 1rem);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.jf-gen-has-sticky-cta .jf-gen-footer {
+  padding-bottom: 6.75rem;
+}
+
+/* Trilha e Musculo */
+.jf-gen-page-hero {
+  max-width: 44rem;
+}
+
+.jf-gen-page-hero .jf-lead {
+  margin-top: 0.75rem;
+}
+
+.jf-gen-trail-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.jf-gen-tier-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--jf-line);
+}
+
+.jf-gen-tier-title {
+  margin: 0;
+  font: 700 1.25rem/1 var(--jf-font-display);
+  text-transform: uppercase;
+  color: var(--jf-gold);
+}
+
+.jf-gen-tier-count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--jf-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sobre */
+.jf-gen-about {
+  max-width: var(--jf-max);
+}
+
+.jf-gen-about-block {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--jf-line);
+}
+
+.jf-gen-about-block p {
+  margin: 0.75rem 0 0;
+  max-width: 66ch;
+  color: var(--jf-muted);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.jf-gen-about-block strong {
+  color: var(--jf-text);
+}
+
+.jf-gen-about-cta {
+  margin-top: 2.25rem;
+}
+
+/* Rodape */
+.jf-gen-footer {
+  border-top: 1px solid var(--jf-line);
+  padding-block: 1.75rem 2.25rem;
+  background: var(--jf-bg);
+}
+
+.jf-gen-footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.jf-gen-disclaimer {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--jf-muted);
+}
+
+.jf-gen-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.jf-gen-footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--jf-muted);
+  text-decoration: none;
+  transition-property: color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--jf-ease-out);
+}
+
+.jf-gen-footer-nav a[aria-current='page'] {
+  color: var(--jf-gold);
+}
+
+/* Movimento de abertura (sutil, rapido, sempre visivel sem JS; backwards nao prende position:fixed) */
+@media (prefers-reduced-motion: no-preference) {
+  .jf-gen-enter {
+    animation: jf-gen-enter 260ms var(--jf-ease-out) backwards;
+  }
+  @keyframes jf-gen-enter {
+    from {
+      opacity: 0.35;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* Hover apenas em dispositivos com ponteiro fino */
+@media (hover: hover) and (pointer: fine) {
+  .jf-gen-nav-link:hover {
+    color: var(--jf-text);
+  }
+  .jf-gen-nav-link--accent:hover {
+    background: color-mix(in srgb, var(--jf-gold) 20%, transparent);
+  }
+  .jf-gen-crumb-item a:hover,
+  .jf-gen-footer-nav a:hover {
+    color: var(--jf-text);
+  }
+  .jf-gen-text-link:hover {
+    color: var(--jf-gold-strong);
+  }
+  .jf-gen-pill--link:hover {
+    background: var(--jf-gold-soft);
+    color: var(--jf-gold-strong);
+  }
+  .jf-gen-skill-card[href]:hover,
+  .jf-gen-step-card--link:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 36%, transparent),
+      var(--jf-elev);
+  }
+  .jf-gen-skill-card[href]:hover .jf-gen-chevron,
+  .jf-gen-step-card--link:hover .jf-gen-chevron,
+  .jf-gen-neighbor-link:hover .jf-gen-chevron {
+    color: var(--jf-gold);
+    transform: translateX(2px);
+  }
+  .jf-btn:hover .jf-gen-arrow {
+    transform: translateX(3px);
+  }
+  .jf-gen-neighbor-link:hover {
+    background: color-mix(in srgb, var(--jf-gold) 10%, var(--jf-surface-raised));
+  }
+}
+
+/* Responsivo: tablet e desktop */
+@media (min-width: 48rem) {
+  .jf-gen-conquest {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .jf-gen-quiz-strip {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .jf-gen-skill-grid,
+  .jf-gen-guide-grid,
+  .jf-gen-neighbors,
+  .jf-gen-branches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .jf-gen-hub-hero {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+    gap: 2.25rem;
+    align-items: start;
+  }
+
+  .jf-gen-skill-hero {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-areas:
+      'head stage'
+      'action stage';
+    gap: 1.25rem 2.25rem;
+    align-items: start;
+  }
+
+  .jf-gen-skill-hero-head {
+    grid-area: head;
+  }
+
+  .jf-gen-skill-hero-action {
+    grid-area: action;
+  }
+
+  .jf-gen-skill-hero-stage {
+    grid-area: stage;
+  }
+
+  .jf-gen-spec-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* No desktop o CTA fica inline logo abaixo do criterio */
+  .jf-gen-cta-bar {
+    position: static;
+    padding: 0;
+    margin-top: 1.5rem;
+    background: none;
+  }
+
+  .jf-gen-cta-btn {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+    display: inline-flex;
+  }
+
+  .jf-gen-has-sticky-cta .jf-gen-footer {
+    padding-bottom: 2.25rem;
+  }
+
+  .jf-gen-footer-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

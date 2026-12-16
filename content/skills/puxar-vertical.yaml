@@ -8,9 +8,17 @@ track:
   order: 3
   icon: puxada
   tone: 43 58% 70%
+  placement:
+    question: barras
+    bands:
+      - { min: 0, start: dead-hang }
+      - { min: 1, start: barra }
+      - { min: 5, start: barra-10 }
+      - { min: 10, start: barra-explosiva-elastico }
 
 skills:
   - id: dead-hang
+    equipment: [barra-fixa]
     name: Dead hang
     namePt: Pendurado na barra
     tier: 1
@@ -34,6 +42,12 @@ skills:
     muscles:
       primary: [forearm]
       secondary: [upper-back, biceps]
+    pose:
+      alt: Pendurado na barra visto de lado, mãos na barra no alto, braços esticados e corpo reto suspenso acima do chão.
+      view: side
+      joints: { trunk: 0, spine: 0, neck: 14, scapula: 10, shoulder: 180, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -38 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.10 }, { type: chao }]
 
   - id: barra-escapular
     name: Scapular pull-up
@@ -85,6 +99,7 @@ skills:
       secondary: [biceps, forearm]
 
   - id: barra
+    equipment: [barra-fixa]
     name: Pull-up
     namePt: Barra fixa
     tier: 3
@@ -109,8 +124,15 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, forearm, back-deltoids]
+    pose:
+      alt: Barra fixa no topo vista de lado, mãos segurando a barra, braços dobrados, corpo vertical e queixo acima da barra.
+      view: side
+      joints: { trunk: -6, spine: -4, neck: -10, shoulder: 26, elbow: 138, wrist: 10, hip: 4, knee: 8, ankle: -35 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.25 }, { type: chao }]
 
   - id: barra-10
+    equipment: [barra-fixa]
     name: 10 barras
     tier: 4
     prereqs: [barra]
@@ -132,6 +154,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, forearm, back-deltoids]
+    pose:
+      alt: Dez barras estritas vistas de lado, queixo acima da barra, tronco firme, braços puxando forte e pernas esticadas para baixo sem balanço.
+      view: side
+      joints: { trunk: -3, spine: 2, neck: -8, shoulder: 18, elbow: 144, wrist: 12, hip: 5, knee: 0, ankle: -46 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.25 }, { type: chao }]
 
   - id: barra-peso
     name: Weighted pull-up
@@ -204,6 +232,7 @@ skills:
       secondary: [forearm, front-deltoids, gluteal]
 
   - id: barra-explosiva-elastico
+    equipment: [barra-fixa, elastico]
     name: Barra explosiva com elástico
     tier: 4
     prereqs: [barra]
@@ -224,6 +253,12 @@ skills:
     muscles:
       primary: [upper-back]
       secondary: [biceps, back-deltoids, abs]
+    pose:
+      alt: Barra explosiva com elástico vista de lado, puxada alta com o peito chegando na barra e o elástico preso da barra ao pé.
+      view: side
+      joints: { trunk: -18, spine: -8, neck: -14, shoulder: -28, elbow: 126, wrist: 22, hip: 14, knee: 18, ankle: -22 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.34 }, { type: elastico, from: barra, to: pes }, { type: chao }]
 
   - id: barra-explosiva
     name: Chest-to-bar
@@ -341,6 +376,7 @@ skills:
       secondary: [chest, biceps, abs]
 
   - id: muscle-up
+    equipment: [barra-fixa]
     name: Muscle up
     tier: 7
     prereqs: [transicao-pendulo, dip-barra-reta]
@@ -363,6 +399,12 @@ skills:
     muscles:
       primary: [upper-back, triceps]
       secondary: [chest, biceps, abs]
+    pose:
+      alt: Muscle up no apoio acima da barra visto de lado, tronco inteiro acima da barra, braços esticados e travados empurrando a barra, quadril perto dela e pernas firmes um pouco à frente.
+      view: side
+      joints: { trunk: 20, spine: 4, neck: -14, scapula: 6, shoulder: 35, elbow: 0, wrist: 18, hip: 34, knee: 0, ankle: -50 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.50 }, { type: chao }]
 
   - id: muscle-up-limpo
     name: Strict muscle-up

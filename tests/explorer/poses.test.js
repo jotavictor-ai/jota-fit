@@ -1,0 +1,273 @@
+// Testes da frente FIGURAS: formato/validação da pose, renderizador SVG, 38 skills no catálogo e PoseFigure.
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, test } from 'vitest'
+import { buildContext, loadCatalog } from '../../scripts/explorer/context.mjs'
+import { POSE_STATES, renderPoseSvg } from '../../src/lib/pose/render.js'
+import { POSE_CONTACTS, POSE_PROPS, validatePose } from '../../src/lib/pose/schema.js'
+import { solvePose } from '../../src/lib/pose/kinematics.js'
+import { PoseFigure } from '../../src/features/skills/PoseFigure.jsx'
+
+const TARGET_38 = [
+  // 24 skills da trilha empurrar-cima (10 publicáveis + 14 degraus da trilha)
+  'flexao-ombro-frente',
+  'flexao-escapular',
+  'chute-parada',
+  'parada-parede-costas',
+  'parada-parede-barriga',
+  'pike-inclinada',
+  'pike-elastico',
+  'flexao-pike',
+  'pike-pes-elevados',
+  'pike-pes-elevados-alto',
+  'hspu-negativa-parede',
+  'hspu-parede-costas',
+  'hspu-parede-barriga',
+  'parada-livre',
+  'hspu-straddle-elastico-grosso',
+  'hspu-straddle-elastico-medio',
+  'hspu-straddle-elastico-fino',
+  'hspu-straddle',
+  'hspu-livre',
+  'parada-livre-30',
+  'press-handstand',
+  'parada-um-braco',
+  'parada-cabeca',
+  'shoulder-stand',
+  // 14 do teste de 1 minuto e metas
+  'flexao-inclinada',
+  'flexao',
+  'flexao-diamante',
+  'archer-flexao',
+  'dead-hang',
+  'barra',
+  'barra-10',
+  'barra-explosiva-elastico',
+  'prancha',
+  'hollow-body',
+  'agachamento',
+  'afundo',
+  'muscle-up',
+  'pistol',
+]
+
+const basePose = (overrides = {}) => ({
+  alt: 'Parada de mão livre vista de lado sobre as mãos no chão.',
+  view: 'side',
+  joints: {
+    trunk: 180,
+    spine: 0,
+    neck: 14,
+    scapula: 12,
+    shoulder: 180,
+    elbow: 0,
+    wrist: 90,
+    hip: 0,
+    knee: 0,
+    ankle: -54,
+  },
+  contact: ['maos'],
+  props: [{ type: 'chao' }],
+  ...overrides,
+})
+
+describe('schema da pose (validatePose)', () => {
+  test('aceita pose válida com ângulos simples, pares esquerda/direita e todos os 6 aparelhos', () => {
+    expect(validatePose(basePose(), 'teste')).toEqual([])
+    expect(POSE_PROPS).toEqual(['chao', 'parede', 'banco', 'barra', 'paralelas', 'elastico'])
+    expect(POSE_CONTACTS).toContain('maos')
+
+    const complex = basePose({
+      facing: 'left',
+      ground: 0.88,
+      joints: {
+        trunk: 10,
+        spine: 4,
+        neck: -6,
+        shoulder: { left: 12, right: 20 },
+        elbow: { left: 0, right: 15 },
+        wrist: { left: 10, right: 10 },
+        hip: { left: 90, right: 0 },
+        knee: { left: 0, right: 90 },
+        ankle: { left: -45, right: 10 },
+      },
+      contact: ['maos'],
+      props: [
+        { type: 'chao' },
+        { type: 'parede', side: 'right', x: 0.8 },
+        { type: 'banco', side: 'left', width: 0.25, height: 0.2 },
+        { type: 'barra', y: 0.2, width: 0.7, support: 'elastico' },
+        { type: 'paralelas', y: 0.56, width: 0.6, mode: 'rack', x: 0.52 },
+        { type: 'elastico', from: 'paralelas', to: 'quadril', weight: 'grosso' },
+      ],
+    })
+    expect(validatePose(complex, 'complexa')).toEqual([])
+  })
+
+  test('recusa ângulo fora de faixa (incluindo dobra para o lado errado em joelho e cotovelo)', () => {
+    const cases = [
+      [{ elbow: -5 }, /elbow/],
+      [{ elbow: 170 }, /elbow/],
+      [{ knee: -10 }, /knee/],
+      [{ knee: 165 }, /knee/],
+      [{ trunk: 195 }, /trunk/],
+      [{ shoulder: 220 }, /shoulder/],
+      [{ hip: { left: 20, right: 180 } }, /hip\.right/],
+      [{ ankle: Number.NaN }, /ankle/],
+      [{ scapula: 40 }, /scapula/],
+    ]
+    for (const [patch, pattern] of cases) {
+      const pose = basePose({ joints: { ...basePose().joints, ...patch } })
+      const problems = validatePose(pose, 'teste')
+      expect(problems.length, JSON.stringify(patch)).toBeGreaterThan(0)
+      expect(problems.join(' | ')).toMatch(pattern)
+    }
+  })
+
+  test('recusa campo desconhecido, falta de campo obrigatório e props/contact inválidos', () => {
+    expect(validatePose(null, 'x').join()).toMatch(/objeto/)
+    expect(validatePose(basePose({ extra: 1 }), 'x').join()).toMatch(/campo desconhecido "extra"/)
+    expect(validatePose(basePose({ joints: { ...basePose().joints, ombro: 90 } }), 'x').join()).toMatch(/campo desconhecido "ombro"/)
+    expect(validatePose(basePose({ joints: { ...basePose().joints, hip: { left: 0, right: 0, mid: 1 } } }), 'x').join()).toMatch(/campo desconhecido "mid"/)
+    expect(validatePose(basePose({ alt: 'curto' }), 'x').join()).toMatch(/pose\.alt/)
+    expect(validatePose(basePose({ view: 'front' }), 'x').join()).toMatch(/pose\.view/)
+    expect(validatePose(basePose({ facing: 'up' }), 'x').join()).toMatch(/pose\.facing/)
+    expect(validatePose(basePose({ ground: 0.1 }), 'x').join()).toMatch(/pose\.ground/)
+    expect(validatePose(basePose({ contact: [] }), 'x').join()).toMatch(/pose\.contact/)
+    expect(validatePose(basePose({ contact: ['maos', 'maos'] }), 'x').join()).toMatch(/repetir/)
+    expect(validatePose(basePose({ contact: ['nariz'] }), 'x').join()).toMatch(/desconhecido "nariz"/)
+    expect(validatePose(basePose({ props: [{ type: 'trampolim' }] }), 'x').join()).toMatch(/props\[0\]\.type/)
+    expect(validatePose(basePose({ props: [{ type: 'parede', side: 'right', cor: 'ouro' }] }), 'x').join()).toMatch(/campo desconhecido "cor"/)
+    expect(validatePose(basePose({ props: [{ type: 'elastico', from: 'chao', to: 'pes' }] }), 'x').join()).toMatch(/props\[0\]\.from/)
+    expect(validatePose(basePose({ props: [{ type: 'elastico', from: 'barra', to: 'quadril', weight: 'extra' }] }), 'x').join()).toMatch(/props\[0\]\.weight/)
+    expect(validatePose(basePose({ props: [{ type: 'paralelas', mode: 'argolas' }] }), 'x').join()).toMatch(/props\[0\]\.mode/)
+    expect(validatePose(basePose({ props: [{ type: 'barra', support: 'pes' }] }), 'x').join()).toMatch(/props\[0\]\.support/)
+  })
+})
+
+describe('catálogo publicado: 38 poses válidas', () => {
+  const catalog = loadCatalog()
+  const byId = new Map(catalog.skills.map((skill) => [skill.id, skill]))
+
+  test('todas as 38 skills obrigatórias (incluindo as 24 de empurrar-cima) possuem pose válida', () => {
+    expect(TARGET_38).toHaveLength(38)
+    for (const id of TARGET_38) {
+      const skill = byId.get(id)
+      expect(skill, `skill ausente: ${id}`).toBeDefined()
+      expect(skill.pose, `pose ausente: ${id}`).not.toBeNull()
+      expect(validatePose(skill.pose, id), id).toEqual([])
+    }
+    const pushUpTrack = catalog.skills.filter((skill) => skill.track === 'empurrar-cima')
+    expect(pushUpTrack).toHaveLength(24)
+    expect(pushUpTrack.every((skill) => skill.pose !== null)).toBe(true)
+  })
+
+  test('todas as 38 figuras usam o mesmo viewBox fixo, ficam abaixo de 4 kB e sem NaN', () => {
+    const viewBoxes = new Set()
+    for (const id of TARGET_38) {
+      const skill = byId.get(id)
+      for (const state of POSE_STATES) {
+        const svg = renderPoseSvg(skill.pose, { state, title: skill.name, idSuffix: `-${id}-${state}` })
+        expect(svg).toBeTypeOf('string')
+        expect(svg).not.toMatch(/NaN|undefined|Infinity/)
+        const bytes = Buffer.byteLength(svg, 'utf8')
+        expect(bytes, `${id} (${state}): ${bytes} bytes`).toBeLessThan(4096)
+        const vb = svg.match(/viewBox="([^"]+)"/)?.[1]
+        expect(vb).toBe('0 0 240 240')
+        viewBoxes.add(vb)
+      }
+    }
+    expect(viewBoxes.size).toBe(1)
+  })
+
+  test('HSPU aberto em déficit diferencia espessura do elástico (grosso > médio > fino) e versão sem elástico', () => {
+    const strokeOf = (id) => {
+      const svg = renderPoseSvg(byId.get(id).pose, { state: 'disponivel', idSuffix: `-${id}` })
+      const matches = [...svg.matchAll(/stroke="var\(--jf-gold[^"]*" stroke-width="([0-9.]+)"/g)]
+      return matches.map((m) => Number(m[1]))
+    }
+    const [grosso] = strokeOf('hspu-straddle-elastico-grosso')
+    const [medio] = strokeOf('hspu-straddle-elastico-medio')
+    const [fino] = strokeOf('hspu-straddle-elastico-fino')
+    const sem = strokeOf('hspu-straddle')
+
+    expect(grosso).toBeGreaterThan(medio)
+    expect(medio).toBeGreaterThan(fino)
+    expect(fino).toBeGreaterThan(0)
+    expect(sem).toEqual([])
+  })
+})
+
+describe('renderizador SVG (renderPoseSvg) e contexto', () => {
+  test('devolve null sem pose e é determinístico para a mesma entrada', () => {
+    expect(renderPoseSvg(null)).toBeNull()
+    expect(renderPoseSvg(undefined)).toBeNull()
+
+    const pose = basePose()
+    const a = renderPoseSvg(pose, { state: 'conquistada', title: 'Parada livre', size: 160, idSuffix: '-1' })
+    const b = renderPoseSvg(pose, { state: 'conquistada', title: 'Parada livre', size: 160, idSuffix: '-1' })
+    expect(a).toBe(b)
+    expect(a).toContain('width="160" height="160"')
+  })
+
+  test('inclui title e desc acessíveis com ids únicos e escape seguro', () => {
+    const svg = renderPoseSvg(basePose(), { title: 'Parada <livre> & "firme"', idSuffix: '-card_1' })
+    expect(svg).toContain('<title id="pose-t-card_1">Parada &lt;livre&gt; &amp; &quot;firme&quot;</title>')
+    expect(svg).toContain('<desc id="pose-d-card_1">')
+    expect(svg).toContain('aria-labelledby="pose-t-card_1 pose-d-card_1"')
+  })
+
+  test('os 4 estados mudam classe e cor usando tokens do tokens.css com fallback embutido', () => {
+    const pose = basePose()
+    const outputs = POSE_STATES.map((state) => renderPoseSvg(pose, { state, idSuffix: `-${state}` }))
+    expect(new Set(outputs).size).toBe(4)
+
+    for (const [index, state] of POSE_STATES.entries()) {
+      expect(outputs[index]).toContain(`jf-pose--${state}`)
+      expect(outputs[index]).toContain(`--jf-state-${state}`)
+    }
+    expect(outputs[3]).toContain('<linearGradient id="pose-g-conquistada"')
+  })
+
+  test('desenha paralelas e elástico sem coordenadas inválidas', () => {
+    const pose = basePose({
+      joints: { trunk: 6, spine: 0, neck: 0, shoulder: 6, elbow: 0, wrist: 10, hip: 90, knee: 0, ankle: -45 },
+      contact: ['maos'],
+      props: [{ type: 'paralelas', y: 0.56 }, { type: 'elastico', from: 'paralelas', to: 'quadril' }, { type: 'chao' }],
+    })
+    const solved = solvePose(pose)
+    expect(solved.props.map((p) => p.type)).toEqual(['paralelas', 'elastico', 'chao'])
+    const svg = renderPoseSvg(pose, { state: 'disponivel', idSuffix: '-par' })
+    expect(svg).not.toMatch(/NaN|undefined/)
+    expect(Buffer.byteLength(svg, 'utf8')).toBeLessThan(4096)
+  })
+
+  test('ctx.poseSvg funciona para as 38 skills e devolve null para skill sem pose', () => {
+    const ctx = buildContext({ env: {} })
+    for (const id of TARGET_38) {
+      const svg = ctx.poseSvg(id, { state: 'disponivel', size: 120, idSuffix: `-${id}` })
+      expect(svg, id).toContain('<svg')
+      expect(svg, id).toContain('<title')
+    }
+    expect(ctx.poseSvg('bandeira')).toBeNull()
+  })
+})
+
+describe('componente PoseFigure (pronto para o app)', () => {
+  const catalog = loadCatalog()
+  const handstand = catalog.skills.find((skill) => skill.id === 'parada-livre')
+  const withoutPose = catalog.skills.find((skill) => !skill.pose)
+
+  test('renderiza SVG com o estado certo, mapeia aguardando e devolve vazio sem pose', () => {
+    const html = renderToStaticMarkup(createElement(PoseFigure, { skill: handstand, state: 'conquistada', size: 64, idSuffix: '-app' }))
+    expect(html).toContain('data-pose-state="conquistada"')
+    expect(html).toContain('jf-pose--conquistada')
+    expect(html).toContain('width="64" height="64"')
+
+    const waiting = renderToStaticMarkup(createElement(PoseFigure, { skill: handstand, state: 'aguardando', decorative: true }))
+    expect(waiting).toContain('data-pose-state="em_progresso"')
+    expect(waiting).toContain('aria-hidden="true"')
+
+    expect(renderToStaticMarkup(createElement(PoseFigure, { skill: withoutPose, state: 'disponivel' }))).toBe('')
+  })
+})

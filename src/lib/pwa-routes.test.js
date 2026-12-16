@@ -7,8 +7,14 @@ test('o service worker nunca responde o login do Google nem a config do Firebase
   }
 })
 
+test('o service worker nunca responde o Explorer (/calistenia) com o app', () => {
+  for (const path of ['/calistenia', '/calistenia/', '/calistenia?origem=qr-apice', '/calistenia/primeira-parada-de-mao/', '/calistenia/skill/x/']) {
+    expect(swServesAppAt(path)).toBe(false)
+  }
+})
+
 test('as telas do app continuam abrindo sem internet', () => {
-  for (const path of ['/', '/entrar', '/entrar/link?mode=signIn', '/convite/abc', '/treino/sessao/d1', '/perfil', '/__x']) {
+  for (const path of ['/', '/entrar', '/entrar/link?mode=signIn', '/convite/abc', '/treino/sessao/d1', '/skills/x', '/skills/parada-livre', '/perfil', '/__x', '/calistenia-outro']) {
     expect(swServesAppAt(path)).toBe(true)
   }
   expect(SW_NAVIGATE_DENYLIST.every((pattern) => pattern instanceof RegExp)).toBe(true)

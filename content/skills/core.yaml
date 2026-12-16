@@ -7,9 +7,15 @@ track:
   order: 9
   icon: core
   tone: 36 78% 55%
+  placement:
+    question: prancha
+    bands:
+      - { min: 0, start: prancha }
+      - { min: 60, start: hollow-body }
 
 skills:
   - id: prancha
+    equipment: [chao]
     name: Plank
     namePt: Prancha
     tier: 1
@@ -34,6 +40,12 @@ skills:
     muscles:
       primary: [abs]
       secondary: [obliques, front-deltoids]
+    pose:
+      alt: Prancha abdominal vista de lado, antebraços apoiados no chão com cotovelos sob os ombros e corpo reto da cabeça aos calcanhares.
+      view: side
+      joints: { trunk: 84, spine: 0, neck: -12, shoulder: 84, elbow: 90, wrist: 0, hip: 0, knee: 0, ankle: 12 }
+      contact: [antebracos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: prancha-lateral
     name: Side plank
@@ -60,6 +72,7 @@ skills:
       secondary: [abs, gluteal, abductors]
 
   - id: hollow-body
+    equipment: [chao]
     name: Hollow body
     namePt: Canoa
     tier: 2
@@ -82,6 +95,12 @@ skills:
     muscles:
       primary: [abs]
       secondary: [obliques, quadriceps]
+    pose:
+      alt: Canoa vista de lado, lombar colada no chão, ombros elevados com braços esticados atrás da cabeça e pernas esticadas no ar.
+      view: side
+      joints: { trunk: -78, spine: 26, neck: 30, shoulder: 176, elbow: 0, wrist: 0, hip: 22, knee: 0, ankle: -52 }
+      contact: [lombar]
+      props: [{ type: chao }]
 
   - id: elevacao-joelhos
     name: Hanging knee raise

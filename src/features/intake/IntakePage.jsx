@@ -111,7 +111,7 @@ export function IntakePage() {
   const [params] = useSearchParams()
   const editStep = STEPS.includes(params.get('editar')) ? params.get('editar') : null
   const [from] = useState(() => {
-    const next = safeNext(location.state?.from)
+    const next = safeNext(location.state?.from) ?? safeNext(params.get('next'))
     return next && !next.startsWith('/ficha') ? next : '/'
   })
   const [arrival] = useState(() => ({ flash: location.state?.flash ?? null, coach: location.state?.coach ?? '' }))

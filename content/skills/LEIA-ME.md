@@ -40,6 +40,9 @@ O app e o cache offline continuam lendo `public/catalog/skills.v1.json`. O campo
 | `joaoRef` | Relato pessoal em texto, quando documentado. Mantenha a ressalva de que cada corpo tem seu tempo. |
 | `techCheck` | Lista opcional de 1 a 6 observações de técnica. O muscle up limpo traz os dois itens. Omita o campo nos outros degraus. |
 | `media` | Objeto com `loop` e `poster`. O build preenche os dois com `null` quando o campo é omitido. |
+| `publishable` | `true` faz a skill ganhar página pública em /calistenia (Explorer). Precisa de slug em `content/explorer/site.yaml`. |
+| `equipment` | Lista do filtro público: `chao`, `parede`, `banco`, `barra-fixa`, `paralelas`, `argolas`, `elastico`. |
+| `pose` | Figura de pose da skill (ângulos das articulações, vista de lado). Formato em `src/lib/pose/schema.js`. |
 | `review`, `reviewNote` | Para uma dúvida editorial futura, marque `review: true` e explique na nota. |
 
 Os exercícios do manifesto usam o nome, os músculos, a forma de registro e a execução do nó correspondente. Use `skill` quando o ID do exercício for diferente. `name` e `steps` no manifesto permitem uma instrução comum a vários degraus, como o HSPU com diferentes elásticos. O build acrescenta esses movimentos após os itens da Praxis e recusa colisões de ID.

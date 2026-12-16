@@ -1,0 +1,293 @@
+// Regras do Explorer: users/{uid}/explorer/entrada e explorerStats/{docId}.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
+import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore'
+import { ANA, BETO, JOAO, PAULA, PROJECT_ID, aluno, createEnv, personal, seed } from './setup.js'
+
+const VALID_QUIZ = {
+  goal: 'parada-de-mao',
+  start: {
+    'empurrar-frente': 'flexao',
+    'puxar-vertical': 'dead-hang',
+    core: 'prancha',
+    agachamento: 'agachamento',
+  },
+  answers: { flexoes: 8, barras: 0, prancha: 40, agachamentos: 20 },
+  at: '2026-12-16T14:02:00.000Z',
+}
+
+function validEntry(overrides = {}) {
+  return {
+    channel: 'qr',
+    page: 'teste',
+    campaign: 'apice',
+    originAt: '2026-12-16T14:00:00.000Z',
+    quiz: VALID_QUIZ,
+    createdAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+// Data do dia no fuso de Fortaleza: a regra só aceita contagem de hoje (folga de um dia).
+const TODAY = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10)
+
+function statDoc(overrides = {}) {
+  const data = {
+    date: TODAY,
+    event: 'visita',
+    page: 'teste',
+    channel: 'qr',
+    count: 1,
+    ...overrides,
+  }
+  const id = `${data.date}_${data.event}_${data.page}_${data.channel}`
+  return { id, data }
+}
+
+describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
+  let env
+
+  beforeAll(async () => {
+    env = await createEnv()
+  })
+
+  afterAll(async () => {
+    await env?.cleanup()
+  })
+
+  beforeEach(async () => {
+    await env.clearFirestore()
+    await seed(env)
+  })
+
+  describe('users/{uid}/explorer/{docId}', () => {
+    test('dono cria entrada com origem + teste, só origem ou só teste, e lê o próprio doc', async () => {
+      const anaDb = aluno(env, ANA)
+      const anaRef = doc(anaDb, 'users', ANA, 'explorer', 'entrada')
+      await assertSucceeds(setDoc(anaRef, validEntry()))
+      const snap = await assertSucceeds(getDoc(anaRef))
+      expect(snap.exists()).toBe(true)
+      expect(snap.data().channel).toBe('qr')
+
+      const betoDb = aluno(env, BETO)
+      await assertSucceeds(setDoc(doc(betoDb, 'users', BETO, 'explorer', 'entrada'), validEntry({ quiz: null, campaign: null })))
+
+      const joaoDb = personal(env, JOAO)
+      await assertSucceeds(setDoc(doc(joaoDb, 'users', JOAO, 'explorer', 'entrada'), validEntry({
+        channel: null, page: null, campaign: null, originAt: null,
+      })))
+    })
+
+    test('ninguém além do dono lê ou cria (outro aluno, personal ativo, personal sem vínculo, anônimo)', async () => {
+      await assertSucceeds(setDoc(doc(aluno(env, ANA), 'users', ANA, 'explorer', 'entrada'), validEntry()))
+
+      const others = [
+        aluno(env, BETO),
+        personal(env, JOAO), // personal com vínculo ativo também NÃO lê entrada
+        personal(env, PAULA),
+        env.unauthenticatedContext().firestore(),
+      ]
+      for (const db of others) {
+        await assertFails(getDoc(doc(db, 'users', ANA, 'explorer', 'entrada')))
+        await assertFails(setDoc(doc(db, 'users', 'carla', 'explorer', 'entrada'), validEntry()))
+      }
+    })
+
+    test('não permite update (nem canal, nem quiz), nem delete, nem docId diferente de entrada', async () => {
+      const anaDb = aluno(env, ANA)
+      const ref = doc(anaDb, 'users', ANA, 'explorer', 'entrada')
+      await assertSucceeds(setDoc(ref, validEntry()))
+
+      await assertFails(updateDoc(ref, { channel: 'google' }))
+      await assertFails(updateDoc(ref, { quiz: null }))
+      await assertFails(setDoc(ref, validEntry({ channel: 'instagram' })))
+      await assertFails(deleteDoc(ref))
+
+      await assertFails(setDoc(doc(anaDb, 'users', ANA, 'explorer', 'outro'), validEntry()))
+      await assertFails(setDoc(doc(anaDb, 'users', ANA, 'explorer', 'praxis_teste'), validEntry()))
+    })
+
+    test('rejeita campos extras, enums fora, teto excedido, origem inconsistente e createdAt forjado', async () => {
+      const anaDb = aluno(env, ANA)
+      const ref = doc(anaDb, 'users', ANA, 'explorer', 'entrada')
+
+      const invalids = [
+        validEntry({ extra: 'nao' }),
+        validEntry({ channel: 'tiktok' }),
+        validEntry({ page: 'Pagina_Invalida' }),
+        validEntry({ page: 'a'.repeat(61) }),
+        validEntry({ campaign: 'espaco invalido' }),
+        // campaign sem channel
+        validEntry({ channel: null, page: null, originAt: null, campaign: 'apice' }),
+        // tudo nulo (nem origem nem quiz)
+        validEntry({ channel: null, page: null, campaign: null, originAt: null, quiz: null }),
+        // quiz inválido
+        validEntry({ quiz: { ...VALID_QUIZ, goal: 'front-lever' } }),
+        validEntry({ quiz: { ...VALID_QUIZ, answers: { ...VALID_QUIZ.answers, flexoes: 201 } } }),
+        validEntry({ quiz: { ...VALID_QUIZ, answers: { ...VALID_QUIZ.answers, barras: -1 } } }),
+        validEntry({ quiz: { ...VALID_QUIZ, answers: { ...VALID_QUIZ.answers, prancha: 1801 } } }),
+        validEntry({ quiz: { ...VALID_QUIZ, answers: { ...VALID_QUIZ.answers, agachamentos: 501 } } }),
+        validEntry({ quiz: { ...VALID_QUIZ, start: { 'empurrar-frente': 'flexao' } } }),
+        validEntry({ quiz: { ...VALID_QUIZ, start: { ...VALID_QUIZ.start, core: 'INVALID_ID' } } }),
+        // createdAt não é serverTimestamp
+        validEntry({ createdAt: Timestamp.fromDate(new Date('2026-01-01T00:00:00Z')) }),
+      ]
+      for (const payload of invalids) {
+        await assertFails(setDoc(ref, payload))
+      }
+    })
+  })
+
+  describe('explorerStats/{docId}', () => {
+    test('anônimo cria com count 1 e soma exatamente 1', async () => {
+      const anonDb = env.unauthenticatedContext().firestore()
+      const { id, data } = statDoc()
+      const ref = doc(anonDb, 'explorerStats', id)
+
+      await assertSucceeds(setDoc(ref, data))
+      await assertSucceeds(updateDoc(ref, { count: increment(1) }))
+      await assertSucceeds(setDoc(ref, { ...data, count: increment(1) }, { merge: true }))
+
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const snap = await getDoc(doc(ctx.firestore(), 'explorerStats', id))
+        expect(snap.data().count).toBe(3)
+      })
+    })
+
+    test('aceita o POST REST documents:commit exato do contrato 6 do FROZEN e bloqueia abuso', async () => {
+      const host = process.env.FIRESTORE_EMULATOR_HOST
+      expect(host).toBeTruthy()
+      const docId = `${TODAY}_teste_teste_qr`
+      const commitUrl = `http://${host}/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`
+
+      const makeBody = (delta, fields = {
+        date: { stringValue: TODAY },
+        event: { stringValue: 'teste' },
+        page: { stringValue: 'teste' },
+        channel: { stringValue: 'qr' },
+      }) => ({
+        writes: [
+          {
+            update: {
+              name: `projects/${PROJECT_ID}/databases/(default)/documents/explorerStats/${docId}`,
+              fields,
+            },
+            updateMask: { fieldPaths: Object.keys(fields) },
+            updateTransforms: [
+              { fieldPath: 'count', increment: { integerValue: String(delta) } },
+            ],
+          },
+        ],
+      })
+
+      // 1ª chamada: cria com count 1
+      const r1 = await fetch(commitUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(makeBody(1)),
+      })
+      expect(r1.status).toBe(200)
+
+      // 2ª chamada: soma exatamente 1 (count -> 2)
+      const r2 = await fetch(commitUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(makeBody(1)),
+      })
+      expect(r2.status).toBe(200)
+
+      // Soma 2 negada
+      const rBadInc = await fetch(commitUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(makeBody(2)),
+      })
+      expect(rBadInc.status).toBe(403)
+
+      // Trocar outro campo negado
+      const rBadField = await fetch(commitUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(makeBody(1, {
+          date: { stringValue: TODAY },
+          event: { stringValue: 'teste' },
+          page: { stringValue: 'teste' },
+          channel: { stringValue: 'instagram' },
+        })),
+      })
+      expect(rBadField.status).toBe(403)
+
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const snap = await getDoc(doc(ctx.firestore(), 'explorerStats', docId))
+        expect(snap.data().count).toBe(2)
+      })
+    })
+
+    test('nega somar 2, criar com != 1, mudar outro campo, id que não bate e enums fora', async () => {
+      const anonDb = env.unauthenticatedContext().firestore()
+      const { id, data } = statDoc({ event: 'clique', page: 'skill-parada-de-mao-livre', channel: 'instagram' })
+      const ref = doc(anonDb, 'explorerStats', id)
+
+      // Criar com count != 1 negado
+      await assertFails(setDoc(ref, { ...data, count: 2 }))
+      await assertFails(setDoc(ref, { ...data, count: 0 }))
+      await assertFails(setDoc(ref, { ...data, count: -1 }))
+
+      // Cria válido com 1
+      await assertSucceeds(setDoc(ref, data))
+
+      // Somar 2, subtrair 1 ou manter igual negado
+      await assertFails(updateDoc(ref, { count: increment(2) }))
+      await assertFails(updateDoc(ref, { count: increment(-1) }))
+      await assertFails(updateDoc(ref, { count: 1 }))
+
+      // Mudar outro campo ou incluir campo extra negado
+      await assertFails(updateDoc(ref, { count: increment(1), channel: 'google' }))
+      await assertFails(updateDoc(ref, { count: increment(1), extra: 'x' }))
+
+      // Id que não bate com os campos negado
+      await assertFails(setDoc(doc(anonDb, 'explorerStats', '2026-12-16_visita_inicio_google'), data))
+
+      // Enums e formatos fora negados
+      for (const bad of [
+        statDoc({ event: 'compra' }),
+        statDoc({ channel: 'tiktok' }),
+        statDoc({ date: '2026-13-01' }),
+        statDoc({ date: 'hoje' }),
+        // Só a data de hoje (folga de um dia): data antiga ou futura não abre documento novo.
+        statDoc({ date: '2020-01-01' }),
+        statDoc({ date: '2099-12-31' }),
+        statDoc({ page: 'Page_Maiuscula' }),
+        statDoc({ page: 'a'.repeat(61) }),
+      ]) {
+        await assertFails(setDoc(doc(anonDb, 'explorerStats', bad.id), bad.data))
+      }
+    })
+
+    test('leitura (get/list) e exclusão são negadas para todos', async () => {
+      const { id, data } = statDoc()
+      await assertSucceeds(setDoc(doc(env.unauthenticatedContext().firestore(), 'explorerStats', id), data))
+
+      for (const db of [
+        env.unauthenticatedContext().firestore(),
+        aluno(env, ANA),
+        personal(env, JOAO),
+      ]) {
+        await assertFails(getDoc(doc(db, 'explorerStats', id)))
+        await assertFails(getDocs(collection(db, 'explorerStats')))
+        await assertFails(deleteDoc(doc(db, 'explorerStats', id)))
+      }
+    })
+  })
+})

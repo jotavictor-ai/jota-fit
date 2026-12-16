@@ -1,0 +1,72 @@
+# Explorer: páginas públicas /calistenia geradas no build (scripts/build-explorer.mjs) a partir do catálogo de skills.
+# Os textos de cada skill vêm de content/skills/*.yaml; aqui ficam só o site, os endereços e as metas.
+
+# Nome público e endereço: decisões D3 e D4 do João ainda abertas. Padrão do PRD até ele decidir.
+name: JotaFit · Mapa da Calistenia
+tagline: O mapa da calistenia em português. Do zero até a skill, um degrau de cada vez.
+baseUrl: https://jota-fit.web.app
+
+# Interruptor do Google. false = todas as páginas com noindex,nofollow e nada no robots.txt/sitemap público.
+# Só vira true com o ok do João.
+indexable: false
+
+# Contagem anônima (visita, clique no botão, fim do teste), sem cookie. false desliga sem rebuild de código.
+measurement: true
+
+author:
+  name: João Victor
+  instagram: jotav.fit
+
+# Conquista principal da primeira leva (decisão do João, 16/12/2026): a parada de mão.
+hub:
+  slug: primeira-parada-de-mao
+  title: Primeira parada de mão
+  goal: parada-livre
+  track: empurrar-cima
+
+# Endereço amigável (sem acento) de cada skill publicável. O gerador recusa skill publicável sem slug.
+slugs:
+  flexao-escapular: flexao-escapular
+  flexao-ombro-frente: flexao-com-corpo-a-frente
+  pike-inclinada: pike-com-maos-no-alto
+  flexao-pike: pike-no-chao
+  pike-pes-elevados: pike-com-pes-no-banco
+  parada-cabeca: parada-de-cabeca
+  chute-parada: subir-chutando-para-a-parada
+  parada-parede-costas: parada-na-parede-de-costas
+  parada-parede-barriga: parada-na-parede-de-barriga
+  parada-livre: parada-de-mao-livre
+
+trails:
+  - slug: empurrar-para-cima
+    track: empurrar-cima
+
+muscles:
+  - slug: ombros
+    label: Ombros
+    regions: [front-deltoids, back-deltoids]
+
+# Metas do teste de 1 minuto.
+goals:
+  - key: barra
+    label: Barra fixa
+    skill: barra
+  - key: parada-de-mao
+    label: Parada de mão
+    skill: parada-livre
+  - key: muscle-up
+    label: Muscle up
+    skill: muscle-up
+  - key: pistol
+    label: Pistol
+    skill: pistol
+
+# Rótulos do filtro de equipamento (as chaves são as de content/skills, campo equipment).
+equipment:
+  chao: Só o chão
+  parede: Parede
+  banco: Banco ou degrau
+  barra-fixa: Barra fixa
+  paralelas: Paralelas
+  argolas: Argolas
+  elastico: Elástico

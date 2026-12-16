@@ -1,0 +1,448 @@
+/* Mapa muscular clicável e filtro de equipamento. Dono: frente do mapa. Escopo .jf-map-*. */
+
+.jf-map {
+  --jf-map-body: hsl(240 5% 22%);
+  --jf-map-active: color-mix(in srgb, var(--jf-gold) 48%, var(--jf-map-body));
+  --jf-map-active-dim: color-mix(in srgb, var(--jf-gold) 24%, var(--jf-map-body));
+  display: grid;
+  gap: 1.125rem;
+  padding: clamp(1rem, 3.5vw, 1.5rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: clip;
+}
+
+.jf-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.jf-map-copy {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.jf-map-title {
+  letter-spacing: -0.01em;
+}
+
+.jf-map-sub {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--jf-muted);
+  text-wrap: pretty;
+}
+
+/* Alternância frente/costas no celular com pílula deslizante. */
+.jf-map-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background: var(--jf-bg);
+  box-shadow: var(--jf-hairline);
+  inline-size: 100%;
+}
+
+.jf-map-switch-pill {
+  position: absolute;
+  inset: 0.1875rem auto 0.1875rem 0.1875rem;
+  inline-size: calc(50% - 0.1875rem);
+  border-radius: 999px;
+  background: var(--jf-surface-raised);
+  box-shadow: var(--jf-hairline), 0 2px 8px hsl(0 0% 0% / 0.4);
+  transition: transform 220ms var(--jf-ease-out);
+  pointer-events: none;
+}
+
+.jf-map[data-view='posterior'] .jf-map-switch-pill {
+  transform: translateX(100%);
+}
+
+.jf-map-switch-btn {
+  position: relative;
+  z-index: 1;
+  min-block-size: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--jf-muted);
+  font: 600 0.875rem/1 var(--jf-font-sans);
+  cursor: pointer;
+  transition: color 160ms var(--jf-ease-out), transform 160ms var(--jf-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jf-map-switch-btn[aria-pressed='true'] {
+  color: var(--jf-gold-strong);
+}
+
+.jf-map-switch-btn:active {
+  transform: scale(0.96);
+}
+
+/* Palco anatômico: superfície rebaixada com raio concêntrico ao card. */
+.jf-map-stage {
+  display: grid;
+  place-items: center;
+  padding: 1.25rem 0.75rem 1rem;
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-bg);
+  box-shadow: inset 0 1px 0 hsl(0 0% 0% / 0.45), var(--jf-hairline);
+  min-inline-size: 0;
+}
+
+.jf-map-figure {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.625rem;
+}
+
+.jf-map-svg {
+  display: block;
+  inline-size: min(11.5rem, 56vw);
+  block-size: auto;
+  aspect-ratio: 1 / 2;
+  overflow: hidden;
+  user-select: none;
+}
+
+.jf-map-caption {
+  font: 600 0.75rem/1 var(--jf-font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jf-muted);
+}
+
+/* No celular, só a vista escolhida aparece para evitar aperto e rolagem lateral. */
+@media (max-width: 639px) {
+  .jf-map[data-view='anterior'] .jf-map-figure[data-map-panel='posterior'],
+  .jf-map[data-view='posterior'] .jf-map-figure[data-map-panel='anterior'] {
+    display: none;
+  }
+
+  .jf-map-caption {
+    display: none;
+  }
+
+  .jf-map-ready .jf-map-figure {
+    animation: jf-map-view-in 180ms var(--jf-ease-out) both;
+  }
+}
+
+@keyframes jf-map-view-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+
+/* No desktop, frente e costas lado a lado e o segmentado sai de cena. */
+@media (min-width: 640px) {
+  .jf-map-switch {
+    display: none;
+  }
+
+  .jf-map-stage {
+    grid-template-columns: repeat(2, minmax(0, 14rem));
+    justify-content: center;
+    gap: clamp(1.5rem, 6vw, 4rem);
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+
+  .jf-map-svg {
+    inline-size: 10.5rem;
+  }
+}
+
+/* Estados anatômicos do SVG. */
+.jf-map-base polygon,
+.jf-map-inactive polygon {
+  fill: var(--jf-map-body);
+  pointer-events: none;
+}
+
+.jf-map-region {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jf-map-hit {
+  outline: none;
+}
+
+.jf-map-region polygon {
+  fill: var(--jf-map-active);
+  stroke: transparent;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transition: fill 180ms var(--jf-ease-out), opacity 180ms var(--jf-ease-out), filter 180ms var(--jf-ease-out);
+}
+
+.jf-map[data-has-selection='true'] .jf-map-region[data-selected='false'] polygon {
+  fill: var(--jf-map-active-dim);
+}
+
+.jf-map-region[data-selected='true'] polygon {
+  fill: var(--jf-gold-strong);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--jf-gold) 38%, transparent));
+}
+
+.jf-map-region.jf-map-ignite polygon {
+  animation: jf-map-ignite 240ms var(--jf-ease-out) both;
+}
+
+@keyframes jf-map-ignite {
+  0% {
+    filter: brightness(1.32) drop-shadow(0 0 6px color-mix(in srgb, var(--jf-gold-strong) 55%, transparent));
+  }
+  100% {
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--jf-gold) 38%, transparent));
+  }
+}
+
+.jf-map-region:has(:focus-visible) polygon {
+  stroke: var(--jf-text);
+  stroke-width: 1.5;
+  paint-order: stroke;
+  fill: var(--jf-gold);
+}
+
+.jf-map-region[data-selected='true']:has(:focus-visible) polygon {
+  fill: var(--jf-gold-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jf-map-region:hover polygon {
+    fill: var(--jf-gold);
+  }
+
+  .jf-map-region[data-selected='true']:hover polygon {
+    fill: var(--jf-gold-strong);
+  }
+}
+
+/* Legenda compacta de leitura imediata. */
+.jf-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.75rem;
+  color: var(--jf-muted);
+}
+
+.jf-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.jf-map-dot {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 999px;
+}
+
+.jf-map-dot--active {
+  background: var(--jf-map-active);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jf-gold) 50%, transparent);
+}
+
+.jf-map-dot--selected {
+  background: var(--jf-gold-strong);
+}
+
+/* Alternativa em lista para teclado, leitor de tela e toque direto. */
+.jf-map-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4375rem;
+}
+
+.jf-map-muscle-btn,
+.jf-map-chip {
+  min-block-size: 2.75rem;
+  gap: 0.4375rem;
+  padding: 0 0.75rem;
+  transition: transform 160ms var(--jf-ease-out), background-color 160ms var(--jf-ease-out), color 160ms var(--jf-ease-out), box-shadow 160ms var(--jf-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jf-map-muscle-btn:active,
+.jf-map-chip:active {
+  transform: scale(0.96);
+}
+
+.jf-map-muscle-count {
+  font-family: var(--jf-font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--jf-muted);
+}
+
+.jf-map-muscle-btn[aria-pressed='true'] .jf-map-muscle-count {
+  color: var(--jf-gold-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jf-map-muscle-btn:hover:not([aria-pressed='true']),
+  .jf-map-chip:hover:not([aria-pressed='true']) {
+    background: color-mix(in srgb, var(--jf-text) 6%, var(--jf-surface-raised));
+  }
+
+  .jf-map-switch-btn:hover:not([aria-pressed='true']) {
+    color: var(--jf-text);
+  }
+}
+
+@media (min-width: 640px) {
+  .jf-map-muscle-btn,
+  .jf-map-chip {
+    min-block-size: 2.5rem;
+    padding: 0 0.875rem;
+  }
+}
+
+/* Linha de status aria-live + ação de limpar filtros. */
+.jf-map-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--jf-line);
+}
+
+.jf-map-status {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--jf-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.jf-map-clear-inline {
+  min-block-size: 2.75rem;
+  padding: 0 0.75rem;
+  margin: -0.375rem -0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--jf-gold);
+  font: 600 0.875rem/1 var(--jf-font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 160ms var(--jf-ease-out), transform 160ms var(--jf-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jf-map-clear-inline[hidden] {
+  display: none;
+}
+
+.jf-map-clear-inline:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jf-map-clear-inline:hover {
+    color: var(--jf-gold-strong);
+  }
+}
+
+/* Filtro de equipamento (.jf-chip em bloco compacto, sem rolagem lateral). */
+.jf-map-equip {
+  display: grid;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.jf-map-equip[hidden] {
+  display: none;
+}
+
+.jf-map-equip-label {
+  font: 600 0.8125rem/1.2 var(--jf-font-sans);
+  color: var(--jf-muted);
+}
+
+.jf-map-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Transições curtas dos cartões que entram e saem no escopo de filtro. */
+.jf-map-ready [data-filter-scope] [data-skill-card],
+.jf-map-ready [data-filter-scope] [data-filter-empty] {
+  transition: opacity 180ms var(--jf-ease-out), transform 180ms var(--jf-ease-out), display 140ms allow-discrete;
+}
+
+[data-filter-scope] [data-skill-card][hidden],
+[data-filter-scope] [data-filter-empty][hidden] {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  display: none;
+}
+
+@starting-style {
+  .jf-map-ready [data-filter-scope] [data-skill-card]:not([hidden]),
+  .jf-map-ready [data-filter-scope] [data-filter-empty]:not([hidden]) {
+    opacity: 0.25;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+[data-filter-scope] [data-filter-empty]:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  gap: 0.875rem;
+  padding: 1.25rem;
+  border-radius: var(--jf-radius);
+  background: var(--jf-sheen), var(--jf-surface);
+  box-shadow: var(--jf-hairline), var(--jf-elev);
+}
+
+.jf-map-empty-btn {
+  min-block-size: 2.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jf-map-switch-pill,
+  .jf-map-switch-btn,
+  .jf-map-region polygon,
+  .jf-map-muscle-btn,
+  .jf-map-chip,
+  .jf-map-clear-inline,
+  .jf-map-ready [data-filter-scope] [data-skill-card],
+  .jf-map-ready [data-filter-scope] [data-filter-empty] {
+    transition: none;
+  }
+
+  .jf-map-ready .jf-map-figure,
+  .jf-map-region.jf-map-ignite polygon {
+    animation: none;
+  }
+
+  .jf-map-switch-btn:active,
+  .jf-map-muscle-btn:active,
+  .jf-map-chip:active,
+  .jf-map-clear-inline:active {
+    transform: none;
+  }
+}

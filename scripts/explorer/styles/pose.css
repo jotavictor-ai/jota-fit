@@ -1,0 +1,47 @@
+/* Figura de pose nas páginas públicas /calistenia (dono: frente FIGURAS).
+   A figura já é 100% visível sem este CSS; a entrada anima apenas a linha de apoio e um leve assento. */
+.jf-pose {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jf-pose:not(.jf-pose--bloqueada) .jf-pose-line {
+    stroke-dasharray: 260;
+    stroke-dashoffset: 0;
+    animation: jf-pose-draw 380ms var(--jf-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+  }
+
+  .jf-pose:not(.jf-pose--bloqueada) .jf-pose-body {
+    transform-origin: center bottom;
+    animation: jf-pose-settle 320ms var(--jf-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+  }
+
+  @keyframes jf-pose-draw {
+    from {
+      stroke-dashoffset: 260;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes jf-pose-settle {
+    from {
+      opacity: 0.35;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jf-pose-line,
+  .jf-pose-body {
+    animation: none;
+  }
+}

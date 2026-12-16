@@ -59,6 +59,15 @@ service cloud.firestore {
       return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
+    function isExplorerChannel(value) {
+      return value in ['qr', 'instagram', 'google', 'direto', 'outro'];
+    }
+
+    function isExplorerPageKey(value) {
+      return value is string && value.size() >= 1 && value.size() <= 60
+        && value.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+    }
+
     function inRange(value, min, max) {
       return value is number && value >= min && value <= max;
     }
@@ -1120,6 +1129,77 @@ service cloud.firestore {
           && (isOwnerSkillWrite() || isCoachValidation());
         allow delete: if false;
       }
+
+      // ---------- users/{uid}/explorer/entrada ----------
+      // Origem da 1ª visita e resultado do teste de 1 minuto (Explorer).
+      // Gravado uma vez depois do login só pelo dono; ninguém mais lê; nunca atualiza nem apaga.
+      match /explorer/{docId} {
+        function isIsoStamp(value) {
+          return value is string && value.size() >= 10 && value.size() <= 40;
+        }
+
+        function isExplorerCampaign(value) {
+          return value is string && value.size() >= 1 && value.size() <= 60
+            && value.matches('^[A-Za-z0-9._-]+$');
+        }
+
+        function isExplorerSkillId(value) {
+          return value is string && value.size() >= 1 && value.size() <= 48
+            && value.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+        }
+
+        function isValidExplorerStart(start) {
+          return start is map
+            && start.keys().hasAll(['empurrar-frente', 'puxar-vertical', 'core', 'agachamento'])
+            && start.keys().hasOnly(['empurrar-frente', 'puxar-vertical', 'core', 'agachamento'])
+            && isExplorerSkillId(start['empurrar-frente'])
+            && isExplorerSkillId(start['puxar-vertical'])
+            && isExplorerSkillId(start['core'])
+            && isExplorerSkillId(start['agachamento']);
+        }
+
+        function isValidExplorerAnswers(answers) {
+          return answers is map
+            && answers.keys().hasAll(['flexoes', 'barras', 'prancha', 'agachamentos'])
+            && answers.keys().hasOnly(['flexoes', 'barras', 'prancha', 'agachamentos'])
+            && answers.flexoes is int && answers.flexoes >= 0 && answers.flexoes <= 200
+            && answers.barras is int && answers.barras >= 0 && answers.barras <= 100
+            && answers.prancha is int && answers.prancha >= 0 && answers.prancha <= 1800
+            && answers.agachamentos is int && answers.agachamentos >= 0 && answers.agachamentos <= 500;
+        }
+
+        function isValidExplorerQuiz(quiz) {
+          return quiz is map
+            && quiz.keys().hasAll(['goal', 'start', 'answers', 'at'])
+            && quiz.keys().hasOnly(['goal', 'start', 'answers', 'at'])
+            && quiz.goal in ['barra', 'parada-de-mao', 'muscle-up', 'pistol']
+            && isValidExplorerStart(quiz.start)
+            && isValidExplorerAnswers(quiz.answers)
+            && isIsoStamp(quiz.at);
+        }
+
+        function isValidExplorerEntry(data) {
+          let noOrigin = data.channel == null && data.page == null
+            && data.campaign == null && data.originAt == null;
+          let validOrigin = isExplorerChannel(data.channel)
+            && isExplorerPageKey(data.page)
+            && (data.campaign == null || isExplorerCampaign(data.campaign))
+            && isIsoStamp(data.originAt);
+          return data.keys().hasAll(['channel', 'page', 'campaign', 'originAt', 'quiz', 'createdAt'])
+            && data.keys().hasOnly(['channel', 'page', 'campaign', 'originAt', 'quiz', 'createdAt'])
+            && (noOrigin || validOrigin)
+            && (data.quiz == null || isValidExplorerQuiz(data.quiz))
+            && (data.channel != null || data.quiz != null)
+            && data.createdAt == request.time;
+        }
+
+        allow read: if docId == 'entrada' && isOwner(uid);
+        allow create: if docId == 'entrada'
+          && isOwner(uid)
+          && isValidExplorerEntry(request.resource.data);
+        allow update: if false;
+        allow delete: if false;
+      }
     }
 
     // ---------- invites/{token} ----------
@@ -1238,6 +1318,44 @@ service cloud.firestore {
       // Personal remove; aluno sai do acompanhamento.
       allow delete: if (isPersonal() && request.auth.uid == resource.data.personalUid)
         || isOwner(resource.data.alunoId);
+    }
+
+    // ---------- explorerStats/{date}_{event}_{page}_{channel} ----------
+    // Contagem anônima das páginas públicas /calistenia (visita, clique, teste), sem login nem cookie.
+    // Qualquer pessoa cria com 1 ou soma exatamente 1; ninguém lê nem apaga.
+
+    match /explorerStats/{docId} {
+      function isExplorerStatDate(value) {
+        return value is string
+          && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+      }
+
+      // Só a contagem do dia (data de Fortaleza, folga de um dia): ninguém abre documento em data qualquer.
+      function isTodayStat(value) {
+        let day = timestamp.date(int(value[0:4]), int(value[5:7]), int(value[8:10]));
+        return day > request.time - duration.value(2, 'd') && day < request.time + duration.value(1, 'd');
+      }
+
+      function isValidExplorerStat(data) {
+        return data.keys().hasAll(['date', 'event', 'page', 'channel', 'count'])
+          && data.keys().hasOnly(['date', 'event', 'page', 'channel', 'count'])
+          && isExplorerStatDate(data.date)
+          && isTodayStat(data.date)
+          && data.event in ['visita', 'clique', 'teste']
+          && isExplorerPageKey(data.page)
+          && isExplorerChannel(data.channel)
+          && data.count is int
+          && docId == data.date + '_' + data.event + '_' + data.page + '_' + data.channel;
+      }
+
+      allow read: if false;
+      allow create: if isValidExplorerStat(request.resource.data)
+        && request.resource.data.count == 1;
+      allow update: if isValidExplorerStat(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+        && resource.data.count is int
+        && request.resource.data.count == resource.data.count + 1;
+      allow delete: if false;
     }
 
     // ---------- resto ----------

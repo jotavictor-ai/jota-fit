@@ -7,9 +7,17 @@ track:
   order: 2
   icon: planche
   tone: 38 64% 48%
+  placement:
+    question: flexoes
+    bands:
+      - { min: 0, start: flexao-inclinada }
+      - { min: 5, start: flexao }
+      - { min: 15, start: flexao-diamante }
+      - { min: 25, start: archer-flexao }
 
 skills:
   - id: flexao-inclinada
+    equipment: [banco]
     name: Incline push-up
     namePt: Flexão com as mãos no alto
     tier: 1
@@ -34,8 +42,15 @@ skills:
     muscles:
       primary: [chest]
       secondary: [triceps, front-deltoids]
+    pose:
+      alt: Flexão com as mãos no alto vista de lado, mãos apoiadas num banco, pés no chão, corpo reto em prancha e cotovelos dobrados.
+      view: side
+      joints: { trunk: 64, spine: 0, neck: -14, shoulder: -14, elbow: 94, wrist: 80, hip: 0, knee: 0, ankle: 18 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }, { type: banco, side: right, support: maos, width: 0.24 }]
 
   - id: flexao
+    equipment: [chao]
     media: { loop: media/skills/flexao.mp4, poster: media/skills/flexao.jpg }
     name: Push-up
     namePt: Flexão
@@ -62,6 +77,12 @@ skills:
     muscles:
       primary: [chest]
       secondary: [triceps, front-deltoids, abs]
+    pose:
+      alt: Flexão no chão vista de lado, corpo reto em prancha, cotovelos dobrados e peito descendo perto do chão sobre as mãos.
+      view: side
+      joints: { trunk: 83, spine: 0, neck: -16, shoulder: 10, elbow: 88, wrist: 90, hip: 0, knee: 0, ankle: 12 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: frog-stand
     media: { loop: media/skills/frog-stand.mp4, poster: media/skills/frog-stand.jpg }
@@ -194,6 +215,7 @@ skills:
       secondary: [front-deltoids]
 
   - id: flexao-diamante
+    equipment: [chao]
     name: Diamond push-up
     namePt: Flexão diamante
     tier: 3
@@ -216,8 +238,15 @@ skills:
     muscles:
       primary: [triceps]
       secondary: [chest, front-deltoids]
+    pose:
+      alt: Flexão diamante vista de lado, mãos juntas recuadas sob o centro do peito, cotovelos fechados junto ao tronco e peito descendo até as mãos.
+      view: side
+      joints: { trunk: 89, spine: 2, neck: -16, shoulder: -18, elbow: 116, wrist: 90, hip: 0, knee: 0, ankle: 12 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: archer-flexao
+    equipment: [chao]
     name: Archer push-up
     namePt: Flexão arqueira
     tier: 4
@@ -239,6 +268,21 @@ skills:
     muscles:
       primary: [chest, triceps]
       secondary: [front-deltoids, abs]
+    pose:
+      alt: Flexão arqueira vista de lado, peito baixo apoiado sobre o braço dobrado enquanto o outro braço fica esticado ao longe no chão.
+      view: side
+      joints:
+        trunk: 85
+        spine: 0
+        neck: -16
+        shoulder: { right: 0, left: 138 }
+        elbow: { right: 94, left: 0 }
+        wrist: { right: 90, left: 40 }
+        hip: 0
+        knee: 0
+        ankle: 12
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: flexao-um-braco-inclinada
     name: Incline one arm push-up

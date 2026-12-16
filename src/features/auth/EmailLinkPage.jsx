@@ -14,6 +14,7 @@ export function EmailLinkPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const next = safeNext(searchParams.get('next')) ?? '/'
+  const loginHref = next !== '/' ? `/entrar?next=${encodeURIComponent(next)}` : '/entrar'
   const [validLink] = useState(() => isEmailLink())
   const [savedEmail] = useState(() => storedEmail())
   const [email, setEmail] = useState('')
@@ -57,7 +58,7 @@ export function EmailLinkPage() {
         <h1 className="jf-display text-4xl">Esse link não abre o login</h1>
         <p className="mt-3 text-muted-foreground">Peça um link novo na tela de entrada.</p>
         <Button asChild className="mt-8 w-full">
-          <Link to="/entrar" replace>
+          <Link to={loginHref} replace>
             Voltar para entrar
           </Link>
         </Button>
@@ -78,7 +79,7 @@ export function EmailLinkPage() {
           {error}
         </p>
         <Button asChild className="mt-8 w-full">
-          <Link to="/entrar" replace>
+          <Link to={loginHref} replace>
             Pedir link novo
           </Link>
         </Button>
