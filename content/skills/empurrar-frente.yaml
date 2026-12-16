@@ -111,6 +111,12 @@ skills:
     muscles:
       primary: [front-deltoids, forearm]
       secondary: [triceps, abs, chest]
+    pose:
+      alt: Sapinho visto de lado, mãos espalmadas no chão, cotovelos dobrados para trás com os joelhos apoiados sobre eles e pés fora do chão.
+      view: side
+      joints: { trunk: 104, spine: 14, neck: -28, scapula: 10, shoulder: 54, elbow: 84, wrist: 74, hip: 128, knee: 134, ankle: -48 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: elbow-lever
     media: { loop: media/skills/elbow-lever.mp4, poster: media/skills/elbow-lever.jpg }
@@ -138,6 +144,12 @@ skills:
     muscles:
       primary: [abs, forearm]
       secondary: [front-deltoids, lower-back, triceps]
+    pose:
+      alt: Alavanca no cotovelo vista de lado, mãos recuadas no chão sob o abdômen, cotovelos dobrados apoiados na barriga e corpo reto paralelo ao chão fora do apoio.
+      view: side
+      joints: { trunk: 82, spine: 0, neck: -20, scapula: 4, shoulder: -10, elbow: 88, wrist: 90, hip: 0, knee: 0, ankle: -60 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: apoio-paralela
     name: Support hold
@@ -162,6 +174,12 @@ skills:
     muscles:
       primary: [triceps]
       secondary: [chest, front-deltoids, trapezius]
+    pose:
+      alt: Apoio na paralela visto de lado, mãos firmes nas barras, braços esticados, ombros baixos longe das orelhas e corpo vertical com pernas juntas.
+      view: side
+      joints: { trunk: 2, spine: 0, neck: 0, scapula: -16, shoulder: -4, elbow: 0, wrist: 0, hip: 4, knee: 0, ankle: -52 }
+      contact: [maos]
+      props: [{ type: paralelas, y: 0.50 }, { type: chao }]
 
   - id: paralela
     name: Dip
@@ -188,6 +206,12 @@ skills:
     muscles:
       primary: [triceps, chest]
       secondary: [front-deltoids]
+    pose:
+      alt: Paralela no fundo da descida vista de lado, tronco inclinado à frente, cotovelos dobrados com ombros na linha deles e pernas suspensas.
+      view: side
+      joints: { trunk: 24, spine: 2, neck: -16, scapula: -6, shoulder: -62, elbow: 88, wrist: 12, hip: -6, knee: 48, ankle: -48 }
+      contact: [maos]
+      props: [{ type: paralelas, y: 0.50 }, { type: chao }]
 
   - id: paralela-peso
     media: { loop: media/skills/paralela-peso.mp4, poster: media/skills/paralela-peso.jpg }
@@ -213,6 +237,12 @@ skills:
     muscles:
       primary: [triceps, chest]
       secondary: [front-deltoids]
+    pose:
+      alt: Paralela com peso vista de lado, fundo da descida nas barras com ombros na linha dos cotovelos e anilha presa ao cinto abaixo do quadril.
+      view: side
+      joints: { trunk: 22, spine: 2, neck: -16, scapula: -6, shoulder: -60, elbow: 90, wrist: 12, hip: -10, knee: 58, ankle: -48 }
+      contact: [maos]
+      props: [{ type: paralelas, y: 0.50 }, { type: carga, kind: anilha, drop: 0.15 }, { type: chao }]
 
   - id: flexao-diamante
     equipment: [chao]
@@ -306,6 +336,21 @@ skills:
     muscles:
       primary: [chest, triceps]
       secondary: [front-deltoids, abs, obliques]
+    pose:
+      alt: Flexão de um braço com a mão no alto vista de lado, uma mão apoiada no banco com cotovelo dobrado, outro braço estendido junto ao quadril e pés no chão.
+      view: side
+      joints:
+        trunk: 64
+        spine: 0
+        neck: -14
+        shoulder: { right: -14, left: -34 }
+        elbow: { right: 92, left: 46 }
+        wrist: { right: 80, left: 0 }
+        hip: { right: 0, left: 8 }
+        knee: { right: 0, left: 10 }
+        ankle: 18
+      contact: [mao-dir, pontas-pes]
+      props: [{ type: chao }, { type: banco, side: right, support: maos, width: 0.24 }]
 
   - id: flexao-um-braco
     name: One arm push-up
@@ -329,6 +374,21 @@ skills:
     muscles:
       primary: [chest, triceps]
       secondary: [front-deltoids, abs, obliques]
+    pose:
+      alt: Flexão de um braço no chão vista de lado, uma mão sob o ombro com cotovelo dobrado, braço livre recolhido atrás do quadril e corpo reto com pés no chão.
+      view: side
+      joints:
+        trunk: 82
+        spine: 0
+        neck: -16
+        shoulder: { right: 8, left: -36 }
+        elbow: { right: 90, left: 44 }
+        wrist: { right: 90, left: 0 }
+        hip: { right: 0, left: 6 }
+        knee: { right: 0, left: 8 }
+        ankle: 14
+      contact: [mao-dir, pontas-pes]
+      props: [{ type: chao }]
 
   - id: planche-lean
     name: Planche lean
@@ -353,6 +413,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [chest, triceps, abs, forearm]
+    pose:
+      alt: Inclinação da planche vista de lado, pontas dos pés e mãos no chão, braços esticados, escápulas afastadas e ombros avançados bem à frente das mãos.
+      view: side
+      joints: { trunk: 68, spine: 10, neck: -18, scapula: 22, shoulder: 56, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: 16 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: pseudo-planche-flexao
     name: Pseudo planche push-up
@@ -377,6 +443,12 @@ skills:
     muscles:
       primary: [front-deltoids, chest]
       secondary: [triceps, abs]
+    pose:
+      alt: Flexão com as mãos na cintura vista de lado, mãos recuadas na linha da cintura, cotovelos dobrados, peito baixo e ombros à frente das mãos.
+      view: side
+      joints: { trunk: 82, spine: 4, neck: -18, scapula: 12, shoulder: -10, elbow: 96, wrist: 90, hip: 0, knee: 0, ankle: 12 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: tuck-planche
     name: Tuck planche
@@ -401,6 +473,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [chest, triceps, abs, forearm]
+    pose:
+      alt: Planche grupada vista de lado, mãos no chão com braços esticados, ombros à frente das mãos, costas arredondadas, joelhos no peito e pés fora do chão.
+      view: side
+      joints: { trunk: 92, spine: 24, neck: -24, scapula: 22, shoulder: 84, elbow: 0, wrist: 90, hip: 128, knee: 138, ankle: -48 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: advanced-tuck-planche
     name: Advanced tuck planche
@@ -426,6 +504,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [chest, triceps, abs, lower-back]
+    pose:
+      alt: Planche grupada de costas retas vista de lado, braços esticados, ombros à frente das mãos, coluna reta na horizontal e quadril aberto com joelhos dobrados.
+      view: side
+      joints: { trunk: 90, spine: 0, neck: -20, scapula: 18, shoulder: 64, elbow: 0, wrist: 90, hip: 88, knee: 128, ankle: -54 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: straddle-planche
     name: Straddle planche
@@ -450,6 +534,22 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [chest, triceps, abs, gluteal]
+    pose:
+      alt: Planche aberta vista de lado, braços esticados e ombros avançados sobre as mãos no chão, corpo horizontal e pernas esticadas e abertas no ar.
+      view: side
+      joints:
+        trunk: 90
+        spine: 2
+        neck: -20
+        scapula: 20
+        shoulder: 56
+        elbow: 0
+        wrist: 90
+        hip: { right: 16, left: -18 }
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: full-planche
     name: Full planche
@@ -475,6 +575,12 @@ skills:
     muscles:
       primary: [front-deltoids]
       secondary: [chest, triceps, abs, gluteal]
+    pose:
+      alt: Planche completa vista de lado, braços travados com ombros bem à frente das mãos no chão, corpo reto em linha horizontal e pernas juntas em ponta.
+      view: side
+      joints: { trunk: 90, spine: 2, neck: -20, scapula: 22, shoulder: 52, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: chao }]
 
   - id: maltesa-lean
     name: Maltese lean
@@ -498,6 +604,12 @@ skills:
     muscles:
       primary: [front-deltoids, chest]
       secondary: [biceps, triceps, abs]
+    pose:
+      alt: Inclinação maltesa com os pés no chão vista de lado, braços esticados bem recuados até a linha do quadril e tronco muito baixo rente ao chão.
+      view: side
+      joints: { trunk: 84, spine: 4, neck: -18, scapula: 12, shoulder: 16, elbow: 0, wrist: 90, hip: 0, knee: 0, ankle: 12 }
+      contact: [maos, pontas-pes]
+      props: [{ type: chao }]
 
   - id: maltesa-straddle
     name: Straddle maltese
@@ -521,6 +633,22 @@ skills:
     muscles:
       primary: [front-deltoids, chest]
       secondary: [biceps, triceps, abs]
+    pose:
+      alt: Maltesa aberta vista de lado nas paralelas baixas, corpo horizontal rente às mãos recuadas na linha do quadril, braços esticados e pernas abertas.
+      view: side
+      joints:
+        trunk: 90
+        spine: 0
+        neck: -16
+        scapula: 10
+        shoulder: 20
+        elbow: 0
+        wrist: 0
+        hip: { right: 16, left: -18 }
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: paralelas-baixas }, { type: chao }]
 
   - id: maltesa
     name: Maltese
@@ -545,6 +673,12 @@ skills:
     muscles:
       primary: [front-deltoids, chest]
       secondary: [biceps, triceps, abs]
+    pose:
+      alt: Maltesa nas paralelas baixas vista de lado, braços esticados na linha do quadril, corpo horizontal rente ao apoio e pernas esticadas e juntas.
+      view: side
+      joints: { trunk: 90, spine: 0, neck: -16, scapula: 10, shoulder: 18, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: paralelas-baixas }, { type: chao }]
 
   - id: maltesa-argolas
     name: Ring maltese
@@ -569,6 +703,12 @@ skills:
     muscles:
       primary: [front-deltoids, chest]
       secondary: [biceps, triceps, abs]
+    pose:
+      alt: Maltesa nas argolas vista de lado, braços esticados segurando as argolas na linha do quadril, corpo horizontal e pernas esticadas e juntas.
+      view: side
+      joints: { trunk: 90, spine: 0, neck: -16, scapula: 10, shoulder: 18, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: argolas, y: 0.54 }, { type: chao }]
 
   - id: skin-the-cat
     name: Skin the cat
@@ -594,6 +734,12 @@ skills:
     muscles:
       primary: [abs, back-deltoids]
       secondary: [upper-back, biceps, chest]
+    pose:
+      alt: Volta na barra vista de lado, mãos firmes na barra com braços esticados e corpo invertido passando os joelhos recolhidos por entre os braços.
+      view: side
+      joints: { trunk: 128, spine: 24, neck: 22, shoulder: -22, elbow: 0, wrist: 0, hip: 124, knee: 126, ankle: -45 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.16 }, { type: chao }]
 
   - id: german-hang
     name: German hang
@@ -620,6 +766,12 @@ skills:
     muscles:
       primary: [chest, front-deltoids]
       secondary: [biceps]
+    pose:
+      alt: Pendurado alemão visto de lado na barra, braços esticados para trás das costas segurando a barra no alto, ombros abertos e pernas apontando para baixo.
+      view: side
+      joints: { trunk: 24, spine: -8, neck: 14, shoulder: -160, elbow: 0, wrist: 0, hip: -12, knee: 8, ankle: -48 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.14 }, { type: chao }]
 
   - id: tuck-back-lever
     name: Tuck back lever
@@ -646,6 +798,12 @@ skills:
     muscles:
       primary: [chest, biceps]
       secondary: [front-deltoids, abs, upper-back]
+    pose:
+      alt: Back lever grupado visto de lado na barra, costas para cima arredondadas na horizontal, braços esticados para cima e joelhos recolhidos no peito.
+      view: side
+      joints: { trunk: 92, spine: 22, neck: -12, shoulder: -56, elbow: 0, wrist: 0, hip: 126, knee: 136, ankle: -48 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: advanced-tuck-back-lever
     name: Advanced tuck back lever
@@ -672,6 +830,12 @@ skills:
     muscles:
       primary: [chest, biceps]
       secondary: [front-deltoids, abs, lower-back]
+    pose:
+      alt: Back lever grupado de costas retas visto de lado na barra, corpo horizontal de barriga para baixo, costas retas, braços esticados e quadril aberto com joelhos dobrados.
+      view: side
+      joints: { trunk: 90, spine: 0, neck: -14, shoulder: -74, elbow: 0, wrist: 0, hip: 86, knee: 108, ankle: -54 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: straddle-back-lever
     name: Straddle back lever
@@ -697,6 +861,21 @@ skills:
     muscles:
       primary: [chest, biceps]
       secondary: [front-deltoids, abs, lower-back, gluteal]
+    pose:
+      alt: Back lever aberto visto de lado na barra, corpo horizontal de barriga para baixo, braços esticados atrás das costas e pernas esticadas e abertas.
+      view: side
+      joints:
+        trunk: 90
+        spine: 0
+        neck: -14
+        shoulder: -68
+        elbow: 0
+        wrist: 0
+        hip: { right: 16, left: -18 }
+        knee: 0
+        ankle: -60
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
 
   - id: back-lever
     name: Back lever
@@ -721,3 +900,9 @@ skills:
     muscles:
       primary: [chest, biceps]
       secondary: [front-deltoids, abs, lower-back, gluteal]
+    pose:
+      alt: Back lever completo visto de lado na barra, corpo reto paralelo ao chão de barriga para baixo, braços esticados e pernas juntas em ponta.
+      view: side
+      joints: { trunk: 90, spine: 0, neck: -14, shoulder: -66, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: -62 }
+      contact: [maos]
+      props: [{ type: barra, y: 0.22 }, { type: chao }]
