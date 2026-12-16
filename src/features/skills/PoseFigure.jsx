@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { POSE_STATES, renderPoseSvg } from '@/lib/pose/render'
 import { cn } from '@/lib/utils'
 
@@ -6,13 +5,31 @@ const STATE_MAP = {
   aguardando: 'em_progresso',
 }
 
+// Cache puro por objeto de pose -> (estado, tamanho, título, sufixo).
+// O renderizador é puro e determinístico; evita recalcular a cinemática dos 130 nós do mapa a cada navegação.
+const svgCache = new WeakMap()
+
 function normalizeState(state) {
   if (POSE_STATES.includes(state)) return state
   return STATE_MAP[state] ?? 'disponivel'
 }
 
-// Figura de pose da skill pronta para uso no app (ainda não montada em telas nesta fase).
-// Fino: delega o desenho ao renderizador puro compartilhado com /calistenia.
+function getCachedPoseSvg(pose, options) {
+  if (!pose || typeof pose !== 'object') return null
+  let byKey = svgCache.get(pose)
+  if (!byKey) {
+    byKey = new Map()
+    svgCache.set(pose, byKey)
+  }
+  const key = `${options.state}|${options.size ?? ''}|${options.title}|${options.idSuffix}`
+  if (byKey.has(key)) return byKey.get(key)
+  const svg = renderPoseSvg(pose, options)
+  if (svg) byKey.set(key, svg)
+  return svg
+}
+
+// Figura de pose da skill no app: delega ao renderizador compartilhado com /calistenia,
+// com cache determinístico por skill, estado e tamanho.
 export function PoseFigure({
   skill,
   state = 'disponivel',
@@ -23,14 +40,14 @@ export function PoseFigure({
   className,
   style,
 }) {
-  const reactId = useId()
   if (!skill?.pose) return null
 
   const normalized = normalizeState(state)
-  const suffix = idSuffix ?? `-${skill.id ?? 'pose'}-${reactId}`
-  const svg = renderPoseSvg(skill.pose, {
+  const resolvedTitle = title ?? skill.pose.alt ?? skill.name ?? ''
+  const suffix = idSuffix ?? `-${skill.id ?? 'pose'}-${normalized}-${size ?? 'auto'}`
+  const svg = getCachedPoseSvg(skill.pose, {
     state: normalized,
-    title: title ?? skill.pose.alt ?? skill.name ?? '',
+    title: resolvedTitle,
     size,
     idSuffix: suffix,
   })

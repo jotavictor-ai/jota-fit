@@ -581,3 +581,77 @@
     .jf-onboard-in { animation: jf-rise 260ms var(--ease-out) both; }
   }
 }
+
+/* Nó do mapa de skills com figura de pose (frente APP-MAPA). Medalhão escuro opaco para contraste alto
+   da silhueta em ouro e para impedir a linha da trilha de atravessar o fundo. */
+@layer components {
+  .jf-pose-node {
+    background-color: hsl(var(--card-raised));
+  }
+  .jf-pose-node[data-state='conquistada'] {
+    background-color: hsl(39 22% 10%);
+    background-image: radial-gradient(circle at 50% 22%, hsl(var(--primary) / 0.34), hsl(38 24% 10%) 62%, hsl(240 7% 6%) 100%);
+    box-shadow:
+      inset 0 0 0 2.5px hsl(var(--primary-strong)),
+      inset 0 1px 0 hsl(48 100% 90% / 0.38),
+      0 8px 22px -8px hsl(var(--primary) / 0.68),
+      0 2px 5px hsl(0 0% 0% / 0.5);
+  }
+  .jf-pose-node[data-state='aguardando'] {
+    background-color: hsl(240 6% 9%);
+    background-image: radial-gradient(circle at 50% 28%, hsl(var(--primary) / 0.1), hsl(240 6% 8%) 78%);
+    border: 2px dashed hsl(var(--primary) / 0.78);
+    box-shadow: 0 2px 6px hsl(0 0% 0% / 0.45);
+  }
+  .jf-pose-node[data-state='aguardando'] .jf-pose-node-figure {
+    opacity: 0.9;
+  }
+  .jf-pose-node[data-state='em_progresso'] {
+    background-color: hsl(var(--card));
+    background-image: radial-gradient(circle at 50% 26%, hsl(var(--primary) / 0.09), hsl(240 6% 8%) 78%);
+    box-shadow: 0 2px 6px hsl(0 0% 0% / 0.4);
+  }
+  .jf-pose-node[data-state='disponivel'] {
+    --jf-state-disponivel: hsl(43 68% 86%);
+    background-color: hsl(var(--card-raised));
+    background-image: radial-gradient(circle at 50% 24%, hsl(42 40% 20% / 0.28), hsl(var(--card)) 78%);
+    box-shadow:
+      inset 0 0 0 2.5px hsl(var(--primary)),
+      0 2px 6px hsl(0 0% 0% / 0.4);
+  }
+  .jf-pose-node[data-state='bloqueada'] {
+    --jf-state-bloqueada: hsl(240 6% 50%);
+    background-color: hsl(240 5% 10%);
+    background-image: none;
+    box-shadow: inset 0 0 0 1.5px hsl(0 0% 100% / 0.11);
+  }
+  .jf-pose-node[data-state='bloqueada'] .jf-pose-node-figure {
+    opacity: 0.84;
+  }
+  .jf-pose-node-figure svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .jf-pose-node-figure--progress {
+    transform: translateY(-9%);
+  }
+  .jf-pose-node-badge {
+    box-shadow: 0 0 0 2px hsl(var(--background)), 0 2px 5px hsl(0 0% 0% / 0.45);
+  }
+  .jf-pose-node-badge--locked {
+    background-color: hsl(240 5% 13%);
+    box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.14), 0 0 0 2px hsl(var(--background));
+  }
+  .jf-pose-node-badge--waiting {
+    box-shadow: inset 0 0 0 1.5px hsl(var(--primary) / 0.7), 0 0 0 2px hsl(var(--background));
+  }
+  .jf-pose-node-pct {
+    background-color: hsl(var(--background));
+    box-shadow:
+      inset 0 0 0 1px hsl(var(--primary) / 0.72),
+      0 0 0 1.5px hsl(var(--background)),
+      0 2px 6px hsl(0 0% 0% / 0.65);
+    letter-spacing: 0.01em;
+  }
+}
