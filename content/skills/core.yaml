@@ -7,9 +7,15 @@ track:
   order: 9
   icon: core
   tone: 36 78% 55%
+  placement:
+    question: prancha
+    bands:
+      - { min: 0, start: prancha }
+      - { min: 60, start: hollow-body }
 
 skills:
   - id: prancha
+    equipment: [chao]
     name: Plank
     namePt: Prancha
     tier: 1
@@ -60,6 +66,7 @@ skills:
       secondary: [abs, gluteal, abductors]
 
   - id: hollow-body
+    equipment: [chao]
     name: Hollow body
     namePt: Canoa
     tier: 2

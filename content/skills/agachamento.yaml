@@ -7,9 +7,15 @@ track:
   order: 6
   icon: pernas
   tone: 40 32% 70%
+  placement:
+    question: agachamentos
+    bands:
+      - { min: 0, start: agachamento }
+      - { min: 30, start: afundo }
 
 skills:
   - id: agachamento
+    equipment: [chao]
     name: Air squat
     namePt: Agachamento livre
     tier: 1
@@ -36,6 +42,7 @@ skills:
       secondary: [gluteal, adductor]
 
   - id: afundo
+    equipment: [chao]
     name: Lunge
     namePt: Afundo
     tier: 2
@@ -130,6 +137,7 @@ skills:
       secondary: [abs, adductor, calves]
 
   - id: pistol
+    equipment: [chao]
     name: Pistol squat
     namePt: Pistol
     tier: 5

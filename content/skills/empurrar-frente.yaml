@@ -7,9 +7,17 @@ track:
   order: 2
   icon: planche
   tone: 38 64% 48%
+  placement:
+    question: flexoes
+    bands:
+      - { min: 0, start: flexao-inclinada }
+      - { min: 5, start: flexao }
+      - { min: 15, start: flexao-diamante }
+      - { min: 25, start: archer-flexao }
 
 skills:
   - id: flexao-inclinada
+    equipment: [banco]
     name: Incline push-up
     namePt: Flexão com as mãos no alto
     tier: 1
@@ -36,6 +44,7 @@ skills:
       secondary: [triceps, front-deltoids]
 
   - id: flexao
+    equipment: [chao]
     media: { loop: media/skills/flexao.mp4, poster: media/skills/flexao.jpg }
     name: Push-up
     namePt: Flexão
@@ -194,6 +203,7 @@ skills:
       secondary: [front-deltoids]
 
   - id: flexao-diamante
+    equipment: [chao]
     name: Diamond push-up
     namePt: Flexão diamante
     tier: 3
@@ -218,6 +228,7 @@ skills:
       secondary: [chest, front-deltoids]
 
   - id: archer-flexao
+    equipment: [chao]
     name: Archer push-up
     namePt: Flexão arqueira
     tier: 4

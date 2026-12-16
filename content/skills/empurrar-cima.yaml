@@ -11,6 +11,8 @@ track:
 
 skills:
   - id: flexao-ombro-frente
+    publishable: true
+    equipment: [chao]
     media: { loop: media/skills/flexao-ombro-frente.mp4, poster: media/skills/flexao-ombro-frente.jpg }
     name: Forward lean push-up
     namePt: Flexão com o corpo à frente
@@ -35,6 +37,8 @@ skills:
       secondary: [triceps, abs]
 
   - id: flexao-escapular
+    publishable: true
+    equipment: [chao]
     media: { loop: media/skills/flexao-escapular.mp4, poster: media/skills/flexao-escapular.jpg }
     name: Push-up plus
     namePt: Flexão escapular
@@ -59,6 +63,8 @@ skills:
       secondary: [chest, front-deltoids, abs]
 
   - id: chute-parada
+    publishable: true
+    equipment: [chao]
     media: { loop: media/skills/chute-parada.mp4, poster: media/skills/chute-parada.jpg }
     name: Kick-up
     namePt: Subir chutando para a parada
@@ -83,6 +89,8 @@ skills:
       secondary: [triceps, trapezius, abs]
 
   - id: parada-parede-costas
+    publishable: true
+    equipment: [parede]
     media: { loop: media/skills/parada-parede-costas.mp4, poster: media/skills/parada-parede-costas.jpg }
     name: Wall handstand (de costas)
     namePt: Parada na parede, de costas
@@ -107,6 +115,8 @@ skills:
       secondary: [triceps, trapezius, abs]
 
   - id: parada-parede-barriga
+    publishable: true
+    equipment: [parede]
     media: { loop: media/skills/parada-parede-barriga.mp4, poster: media/skills/parada-parede-barriga.jpg }
     name: Wall handstand (de barriga)
     namePt: Parada na parede, de barriga
@@ -134,6 +144,8 @@ skills:
       secondary: [triceps, trapezius, abs]
 
   - id: pike-inclinada
+    publishable: true
+    equipment: [banco]
     media: { loop: media/skills/pike-inclinada.mp4, poster: media/skills/pike-inclinada.jpg }
     name: Incline pike push-up
     namePt: Pike com as mãos no alto
@@ -182,6 +194,8 @@ skills:
       secondary: [triceps, trapezius]
 
   - id: flexao-pike
+    publishable: true
+    equipment: [chao]
     media: { loop: media/skills/flexao-pike.mp4, poster: media/skills/flexao-pike.jpg }
     name: Pike push-up
     namePt: Pike no chão
@@ -207,6 +221,8 @@ skills:
       secondary: [triceps, trapezius]
 
   - id: pike-pes-elevados
+    publishable: true
+    equipment: [chao, banco]
     media: { loop: media/skills/pike-pes-elevados.mp4, poster: media/skills/pike-pes-elevados.jpg }
     name: Elevated pike push-up
     namePt: Pike com os pés no banco
@@ -327,6 +343,8 @@ skills:
       secondary: [trapezius, chest]
 
   - id: parada-livre
+    publishable: true
+    equipment: [chao]
     name: Handstand
     namePt: Parada de mão livre
     tier: 6
@@ -554,6 +572,8 @@ skills:
       secondary: [obliques, triceps, trapezius]
 
   - id: parada-cabeca
+    publishable: true
+    equipment: [chao]
     media: { loop: media/skills/parada-cabeca.mp4, poster: media/skills/parada-cabeca.jpg }
     name: Tripé
     namePt: Parada de cabeça

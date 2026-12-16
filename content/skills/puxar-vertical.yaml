@@ -8,9 +8,17 @@ track:
   order: 3
   icon: puxada
   tone: 43 58% 70%
+  placement:
+    question: barras
+    bands:
+      - { min: 0, start: dead-hang }
+      - { min: 1, start: barra }
+      - { min: 5, start: barra-10 }
+      - { min: 10, start: barra-explosiva-elastico }
 
 skills:
   - id: dead-hang
+    equipment: [barra-fixa]
     name: Dead hang
     namePt: Pendurado na barra
     tier: 1
@@ -85,6 +93,7 @@ skills:
       secondary: [biceps, forearm]
 
   - id: barra
+    equipment: [barra-fixa]
     name: Pull-up
     namePt: Barra fixa
     tier: 3
@@ -111,6 +120,7 @@ skills:
       secondary: [biceps, forearm, back-deltoids]
 
   - id: barra-10
+    equipment: [barra-fixa]
     name: 10 barras
     tier: 4
     prereqs: [barra]
@@ -204,6 +214,7 @@ skills:
       secondary: [forearm, front-deltoids, gluteal]
 
   - id: barra-explosiva-elastico
+    equipment: [barra-fixa, elastico]
     name: Barra explosiva com elástico
     tier: 4
     prereqs: [barra]
@@ -341,6 +352,7 @@ skills:
       secondary: [chest, biceps, abs]
 
   - id: muscle-up
+    equipment: [barra-fixa]
     name: Muscle up
     tier: 7
     prereqs: [transicao-pendulo, dip-barra-reta]

@@ -1,0 +1,28 @@
+/* Tokens das páginas públicas do Explorer. CONGELADO (dono: A.N.A.): mesma família visual do app
+   (src/styles/index.css: preto + ouro). As frentes usam só estas variáveis; nada de cor solta.
+   Fontes: os arquivos são copiados pelo gerador para /calistenia/assets/fonts/ (mesmas do app). */
+:root {
+  --jf-bg: hsl(240 7% 5%);
+  --jf-surface: hsl(240 6% 9%);
+  --jf-surface-raised: hsl(240 5% 12%);
+  --jf-line: hsl(240 5% 17%);
+  --jf-hairline: inset 0 0 0 1px hsl(0 0% 100% / 0.06);
+  --jf-sheen: linear-gradient(180deg, hsl(0 0% 100% / 0.035), hsl(0 0% 100% / 0) 55%);
+  --jf-text: hsl(40 20% 96%);
+  --jf-muted: hsl(240 5% 67%);
+  --jf-gold: hsl(41 92% 58%);
+  --jf-gold-strong: hsl(42 96% 66%);
+  --jf-gold-ink: hsl(240 7% 6%);
+  --jf-green: hsl(152 50% 52%);
+  /* Estado da figura de pose e dos degraus (mesmo sentido do mapa do app). */
+  --jf-state-bloqueada: hsl(240 5% 38%);
+  --jf-state-disponivel: hsl(40 20% 88%);
+  --jf-state-em_progresso: hsl(41 92% 58%);
+  --jf-state-conquistada: hsl(42 96% 66%);
+  --jf-radius: 1.25rem;
+  --jf-radius-sm: 0.75rem;
+  --jf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --jf-font-sans: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+  --jf-font-display: 'Barlow Condensed', 'DM Sans Variable', system-ui, sans-serif;
+  color-scheme: dark;
+}
