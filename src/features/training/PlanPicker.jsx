@@ -17,7 +17,7 @@ import { trainingKeys, useCatalog } from './queries'
 // Seletor de plano pronto em 2 toques:
 // 1. Quantos dias por semana você treina? (3 dias, 4 dias, 5 a 6 dias)
 // 2. Usar este plano (cria programa do próprio usuário com plan e block).
-export function PlanPicker({ uid, author, currentPlanId = null, onApplied, heading = 'Quantos dias por semana você treina?', inSheet = false }) {
+export function PlanPicker({ uid, author, currentPlanId = null, onApplied, heading = 'Monte o seu treino', headingId, prompt = 'Quantos dias por semana você treina?', inSheet = false }) {
   const queryClient = useQueryClient()
   const catalog = useCatalog()
   const skills = useSkillsCatalog()
@@ -60,13 +60,19 @@ export function PlanPicker({ uid, author, currentPlanId = null, onApplied, headi
   }
 
   return (
-    <div className={cn(!inSheet && 'jf-surface rounded-3xl p-5')}>
-      <h2 className="jf-display text-[1.625rem] leading-[1.05]">{heading}</h2>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        Cada treino junta 4 blocos: Skill e Core na calistenia, Força e Músculo na academia.
-      </p>
+    <div className={cn(!inSheet && 'jf-surface rounded-3xl p-4 sm:p-5')}>
+      {inSheet ? (
+        <p className="text-sm font-semibold text-foreground">{prompt}</p>
+      ) : (
+        <>
+          <h2 id={headingId} className="jf-display text-[1.625rem] leading-none">{heading}</h2>
+          <p className="mt-1.5 text-[13.5px] leading-snug text-muted-foreground">
+            {prompt} Cada treino junta 4 blocos: Skill e Core na calistenia, Força e Músculo na academia.
+          </p>
+        </>
+      )}
 
-      <div role="group" aria-label="Dias por semana" className="mt-4 grid grid-cols-3 gap-2">
+      <div role="group" aria-label="Dias por semana" className={cn('grid grid-cols-3 gap-2', inSheet ? 'mt-3' : 'mt-3.5')}>
         {READY_PLANS.map((plan) => {
           const active = plan.id === selectedId
           const isCurrent = plan.id === currentPlanId
@@ -96,25 +102,25 @@ export function PlanPicker({ uid, author, currentPlanId = null, onApplied, headi
       </div>
 
       {selected && (
-        <div className="mt-5 border-t border-border/70 pt-4">
+        <div className="mt-4 border-t border-border/70 pt-3.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="jf-display text-[1.5rem] leading-none">{selected.title}</h3>
+            <h3 className="jf-display text-[1.45rem] leading-none">{selected.title}</h3>
             <span className="text-[13px] font-semibold text-primary">
               {selected.days.length} {selected.days.length === 1 ? 'treino' : 'treinos'} na rotação
             </span>
           </div>
-          <p className="mt-1.5 text-sm text-secondary-foreground">{selected.summary}</p>
+          <p className="mt-1 text-[13.5px] leading-snug text-secondary-foreground">{selected.summary}</p>
 
-          <p className="mt-3 text-[13px] text-muted-foreground">
+          <p className="mt-2 text-[12.5px] text-muted-foreground">
             {selected.days.map((day) => day.name).join(' · ')}
           </p>
 
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-border/70 pt-3.5 text-[13px]">
+          <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border/70 pt-3 text-[12.5px]">
             {TRAINING_BLOCKS.map((id) => {
               const meta = BLOCK_META[id]
               return (
                 <div key={id} className="min-w-0">
-                  <dt className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <dt className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-semibold text-foreground">
                     <span>{meta.label}</span>
                     <span className={cn('text-[11px] font-medium', meta.tone === 'calisthenics' ? 'text-primary' : 'text-muted-foreground')}>
                       {meta.badge}
@@ -127,26 +133,26 @@ export function PlanPicker({ uid, author, currentPlanId = null, onApplied, headi
           </dl>
 
           {dataError && (
-            <div className="mt-4">
+            <div className="mt-3.5">
               <ErrorLine>{errorMessage(dataError)}</ErrorLine>
             </div>
           )}
           {error && (
-            <div className="mt-4">
+            <div className="mt-3.5">
               <ErrorLine>{error}</ErrorLine>
             </div>
           )}
 
           <Button
             size="lg"
-            className="mt-5 h-14 w-full text-base"
+            className="mt-4 h-12 w-full text-base"
             disabled={saving || loadingData || Boolean(dataError)}
             onClick={applyPlan}
           >
             {saving || loadingData ? <Spinner className="size-[18px] text-primary-foreground" /> : <Check />}
             {saving ? 'Montando seu plano' : loadingData ? 'Carregando catálogo' : 'Usar este plano'}
           </Button>
-          <p className="mt-2.5 text-center text-[13px] text-muted-foreground">
+          <p className="mt-2 text-center text-[12.5px] text-muted-foreground">
             Depois você pode editar qualquer dia, exercício ou carga.
           </p>
         </div>
@@ -161,7 +167,7 @@ export function PlanPickerSheet({ open, onClose, uid, author, currentPlanId = nu
       open={open}
       onClose={onClose}
       title="Trocar plano"
-      subtitle="Escolha quantos dias você treina para montar um programa em 4 blocos."
+      subtitle="Cada treino junta 4 blocos: Skill e Core na calistenia, Força e Músculo na academia."
     >
       <PlanPicker
         uid={uid}

@@ -87,7 +87,12 @@ function BlockNextSteps({ steps }) {
               <span className={cn('mt-0.5 block text-[12.5px] leading-snug', step.highlight ? 'font-semibold text-primary' : 'text-muted-foreground')}>
                 {step.highlight && <ArrowUpRight className="mr-0.5 inline size-3.5 align-[-2px]" strokeWidth={2.5} aria-hidden="true" />}
                 {step.rule}
-                {step.status ? ` · ${step.status}` : ''}
+                {step.status && (
+                  <>
+                    {' · '}
+                    <span className={step.status.length <= 14 ? 'whitespace-nowrap' : undefined}>{step.status}</span>
+                  </>
+                )}
               </span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

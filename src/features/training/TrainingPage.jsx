@@ -71,11 +71,14 @@ function EmptyProgram({ uid, author, coachName }) {
   return (
     <div className="space-y-4">
       <section aria-labelledby="monte-treino-titulo">
-        <h2 id="monte-treino-titulo" className="jf-display mb-3 text-[1.75rem]">
-          Monte o seu treino
-        </h2>
         <Suspense fallback={<LoadingLine>Carregando planos prontos</LoadingLine>}>
-          <PlanPicker uid={uid} author={author} />
+          <PlanPicker
+            uid={uid}
+            author={author}
+            headingId="monte-treino-titulo"
+            heading="Monte o seu treino"
+            onApplied={() => window.scrollTo?.({ top: 0 })}
+          />
         </Suspense>
       </section>
       <div className="jf-surface flex flex-wrap items-center justify-between gap-3 rounded-3xl px-5 py-4">
@@ -241,8 +244,8 @@ export function TrainingPage() {
           {TRAINING_BLOCKS.map((id) => {
             const meta = BLOCK_META[id]
             return (
-              <div key={id} className="jf-surface rounded-2xl px-3.5 py-3">
-                <div className="flex items-center justify-between gap-1.5">
+              <div key={id} className="jf-surface min-w-0 rounded-2xl px-3.5 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="jf-display text-[1.25rem] leading-none">{meta.label}</span>
                   <BlockBadge meta={meta} className="h-5 px-2 text-[10px]" />
                 </div>
@@ -260,9 +263,9 @@ export function TrainingPage() {
           Esse programa ainda não tem dias de treino.
         </EmptyState>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           {days.map((day) => (
-            <li key={day.id}>
+            <li key={day.id} className="min-w-0">
               <DayCard day={day} to={`/treino/dia/${day.id}`} />
             </li>
           ))}

@@ -29,19 +29,20 @@ export function GroupBadge({ size }) {
   )
 }
 
-export function BlockBadge({ meta, className }) {
-  if (!meta?.badge) return null
+export function BlockBadge({ meta, children, className }) {
+  const text = children ?? meta?.badge
+  if (!text) return null
   return (
     <span
       className={cn(
         'inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11px] font-semibold tracking-[0.03em]',
-        meta.tone === 'calisthenics'
+        meta?.tone === 'calisthenics'
           ? 'bg-primary/[0.13] text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.28)]'
           : 'bg-secondary text-secondary-foreground',
         className,
       )}
     >
-      {meta.badge}
+      {text}
     </span>
   )
 }
@@ -88,7 +89,7 @@ export function DayCard({ day, to, className }) {
     <Link
       to={to}
       className={cn(
-        'jf-surface jf-press flex items-center gap-3 rounded-3xl py-4 pl-4 pr-3 hover:bg-card-raised focus-visible:outline-offset-2',
+        'jf-surface jf-press flex min-w-0 items-center gap-3 rounded-3xl py-4 pl-4 pr-3 hover:bg-card-raised focus-visible:outline-offset-2',
         className,
       )}
     >

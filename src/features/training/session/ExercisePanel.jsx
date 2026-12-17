@@ -124,8 +124,8 @@ export function ExerciseHeader({ exercise, block = null, groupInfo, note, video,
           </p>
           {block && (
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-              <BlockBadge meta={block} />
-              <span className="min-w-0">{block.label}: {block.description.toLowerCase()}</span>
+              <BlockBadge meta={block}>{block.label}</BlockBadge>
+              <span className="min-w-0">{block.description}</span>
             </p>
           )}
           {groupInfo && (
