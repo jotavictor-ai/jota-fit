@@ -179,8 +179,8 @@ export function buildContext({ site = loadSite(), catalog = loadCatalog(), env =
     absolute,
     // Cartões de compartilhamento já gerados (public/media/og/<pageKey>.jpg, scripts/explorer/og-cards.mjs).
     ogCards: listOgCards(),
-    // Botão "Começar essa progressão no Jota Fit": rota do app, sem mudança.
-    appSkillHref: (id) => `/skills/${id}`,
+    // Botão "Começar essa progressão no Jota Fit": na prévia aponta para produção (o login não roda no domínio de prévia).
+    appSkillHref: (id) => (previa ? absolute(`/skills/${id}`) : `/skills/${id}`),
     prereqClosure: (id) => prereqClosure(skillsById, id).sort(byLevel),
     byLevel,
     muscleLabel: (key) => MUSCLE_LABELS[key] ?? key,

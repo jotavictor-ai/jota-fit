@@ -40,7 +40,7 @@ function renderNoJsFallback(ctx) {
   `.trim()
 }
 
-function renderInteractiveShell() {
+function renderInteractiveShell(ctx) {
   return `
     <div class="jf-quiz-stage" data-quiz-stage hidden>
       <div class="jf-quiz-step-view" data-quiz-step-view>
@@ -137,7 +137,7 @@ function renderInteractiveShell() {
             </div>
           </div>
 
-          <a class="jf-btn jf-quiz-cta" data-cta data-quiz-cta href="/skills/flexao-inclinada">
+          <a class="jf-btn jf-quiz-cta" data-cta data-quiz-cta href="${escapeHtml(ctx.appSkillHref('flexao-inclinada'))}">
             Começar do meu degrau no Jota Fit
           </a>
           <p class="jf-quiz-cta-hint">Você cria a conta grátis e já abre direto nesse degrau.</p>
@@ -185,7 +185,7 @@ export function render(ctx) {
         <p class="jf-lead jf-quiz-lead">Quatro perguntas com número. Em 1 minuto você vê seu ponto de partida na calistenia.</p>
       </div>
       ${renderNoJsFallback(ctx)}
-      ${renderInteractiveShell()}
+      ${renderInteractiveShell(ctx)}
       <div class="jf-quiz-templates" hidden aria-hidden="true">${templates}</div>
       <script type="application/json" data-quiz-data>${safeJsonScript(payload)}</script>
     </section>

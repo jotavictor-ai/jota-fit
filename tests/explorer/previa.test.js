@@ -227,3 +227,52 @@ describe('G2: vários hubs sem texto fixo de parada de mão nas páginas do musc
     })
   })
 })
+
+describe('G3: botão para o app aponta para produção na prévia e fica relativo sem a variável', () => {
+  test('sem EXPLORER_PREVIA, CTAs usam caminho relativo /skills/<id>', async () => {
+    const ctx = buildContext({ env: {} })
+    expect(ctx.appSkillHref('parada-livre')).toBe('/skills/parada-livre')
+    expect(ctx.appSkillHref('muscle-up')).toBe('/skills/muscle-up')
+
+    await withTempDist(async (dir) => {
+      await buildExplorer({ distDir: dir, env: {} })
+      expect(readPage(dir, '/calistenia/primeira-parada-de-mao/')).toContain('data-cta href="/skills/parada-livre"')
+      expect(readPage(dir, '/calistenia/skill/parada-de-mao-livre/')).toContain('data-cta href="/skills/parada-livre"')
+      const quiz = readPage(dir, '/calistenia/descubra-seu-degrau/')
+      expect(quiz).toContain('data-cta data-quiz-cta href="/skills/flexao-inclinada"')
+      expect(quiz).toContain('"appHref":"/skills/muscle-up"')
+      expect(quiz).not.toContain('https://jota-fit.web.app/skills/')
+    })
+  })
+
+  test('com EXPLORER_PREVIA=1, todos os CTAs (hubs, 23 skills e teste) apontam para https://jota-fit.web.app/skills/<id>', async () => {
+    const ctx = buildContext({ env: { EXPLORER_PREVIA: '1' } })
+    expect(ctx.appSkillHref('parada-livre')).toBe('https://jota-fit.web.app/skills/parada-livre')
+    expect(ctx.appSkillHref('muscle-up')).toBe('https://jota-fit.web.app/skills/muscle-up')
+
+    await withTempDist(async (dir) => {
+      const result = await buildExplorer({ distDir: dir, env: { EXPLORER_PREVIA: '1' } })
+      expect(readPage(dir, '/calistenia/primeira-parada-de-mao/')).toContain(
+        'data-cta href="https://jota-fit.web.app/skills/parada-livre"',
+      )
+      expect(readPage(dir, '/calistenia/primeiro-muscle-up/')).toContain(
+        'data-cta href="https://jota-fit.web.app/skills/muscle-up"',
+      )
+
+      for (const page of result.pages.filter((p) => p.pageKey.startsWith('skill-'))) {
+        const html = readPage(dir, page.path)
+        expect(html, page.path).toMatch(/data-cta href="https:\/\/jota-fit\.web\.app\/skills\/[a-z0-9-]+"/)
+        expect(html, page.path).not.toMatch(/data-cta href="\/skills\//)
+      }
+
+      const quiz = readPage(dir, '/calistenia/descubra-seu-degrau/')
+      expect(quiz).toContain('data-cta data-quiz-cta href="https://jota-fit.web.app/skills/flexao-inclinada"')
+      const dataMatch = quiz.match(/<script type="application\/json" data-quiz-data>([\s\S]*?)<\/script>/)
+      const payload = JSON.parse(dataMatch[1])
+      expect(payload.skills.length).toBeGreaterThan(20)
+      for (const s of payload.skills) {
+        expect(s.appHref).toBe(`https://jota-fit.web.app/skills/${s.id}`)
+      }
+    })
+  })
+})
