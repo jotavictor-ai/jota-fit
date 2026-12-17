@@ -158,7 +158,7 @@ skills:
       - Corpo firme, pernas juntas e um pouco à frente.
     commonErrors:
       - As últimas repetições pela metade.
-      - Usar o balanço (kipping) para completar.
+      - Usar o balanço do corpo para completar.
     progressions:
       - exercise: chin-up
       - exercise: wide-grip-pull-up
@@ -346,7 +346,7 @@ skills:
       view: side
       joints: { trunk: -12, spine: -6, neck: -16, scapula: -10, shoulder: -54, elbow: 96, wrist: 24, hip: 22, knee: 14, ankle: -50 }
       contact: [maos]
-      props: [{ type: barra, y: 0.46 }, { type: chao }]
+      props: [{ type: barra, y: 0.40 }, { type: chao }]
 
   - id: dip-barra-reta
     media: { loop: media/skills/dip-barra-reta.mp4, poster: media/skills/dip-barra-reta.jpg }
@@ -374,9 +374,9 @@ skills:
     pose:
       alt: Paralela na barra reta vista de lado, apoio por cima da barra no fundo da descida com cotovelos dobrados atrás e parte baixa do peito encostando na barra.
       view: side
-      joints: { trunk: 30, spine: 4, neck: -18, scapula: -4, shoulder: -56, elbow: 102, wrist: 16, hip: 14, knee: 28, ankle: -50 }
+      joints: { trunk: 30, spine: 4, neck: -18, scapula: -4, shoulder: -56, elbow: 102, wrist: 16, hip: 20, knee: 60, ankle: -50 }
       contact: [maos]
-      props: [{ type: barra, y: 0.44 }, { type: chao }]
+      props: [{ type: barra, y: 0.40 }, { type: chao }]
 
   - id: transicao-pendulo
     name: Transição em pêndulo
@@ -464,7 +464,7 @@ skills:
       view: side
       joints: { trunk: 20, spine: 4, neck: -14, scapula: 6, shoulder: 35, elbow: 0, wrist: 18, hip: 34, knee: 0, ankle: -50 }
       contact: [maos]
-      props: [{ type: barra, y: 0.50 }, { type: chao }]
+      props: [{ type: barra, y: 0.40 }, { type: chao }]
 
   - id: muscle-up-limpo
     name: Strict muscle-up
