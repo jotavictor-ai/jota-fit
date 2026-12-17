@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { Check, ChevronRight, CircleCheck, Clock3, Lock, Plus, Trash2, X } from 'lucide-react'
+import { Check, ChevronRight, Clock3, Crown, Lock, Plus, Trash2, X } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { BodyPair, MuscleThumb } from '@/components/BodyMap'
 import { ConfirmAction } from '@/components/ConfirmAction'
@@ -17,10 +17,8 @@ import { useCatalog } from '@/features/training/queries'
 import { MUSCLE_LABELS } from '@/lib/catalog/muscles'
 import { errorMessage } from '@/lib/errors'
 import { useOwnExplorerPlacement } from '@/lib/explorer/queries'
-import { toMillis } from '@/lib/invite-model'
 import {
   attemptScore,
-  criterionDetail,
   criterionMet,
   criterionScore,
   entryScore,
@@ -28,23 +26,27 @@ import {
   meetsCriterion,
   missingPrereqs,
 } from '@/lib/skills/model'
-import { formatDayMonth, localDateKey, shortDay } from '@/lib/training/dates'
+import { readSkillSummary } from '@/lib/skills/reading'
+import { shortDay } from '@/lib/training/dates'
 import { assistLabel } from '@/lib/training/assist'
 import { cn, firstName } from '@/lib/utils'
 import { useSkillActions, useValidationActions } from './actions'
 import { AddToProgramSheet } from './AddToProgramSheet'
 import { AttemptSheet } from './AttemptSheet'
+import { CriterionBar } from './CriterionBar'
 import { LevelUp } from './LevelUp'
 import { JoaoExperience } from './JoaoExperience'
 import { useOnline } from '@/lib/use-online'
 import { MediaSlot } from './MediaSlot'
-import { attemptLabel, CONSEQUENCE_NOTICE, trackColor } from './labels'
+import { attemptLabel, CONSEQUENCE_NOTICE, STATE_LABEL, trackColor } from './labels'
 import { Pictogram } from './Pictogram'
+import { PoseFigure } from './PoseFigure'
 import { useOwnSkills, useStudentSkills } from './queries'
 import { SkillNode } from './SkillNode'
 import { TechConfirmation } from './TechChecklist'
 import { TestAttemptMarks, TestTrainingSets } from './TestTrainingSets'
 import { Unbroken } from './Unbroken'
+import './skill-page.css'
 
 const TABS = [
   { id: 'como', label: 'Como fazer' },
@@ -54,142 +56,153 @@ const TABS = [
 
 const SAVED_TEXT = { queued: 'Salvo neste aparelho. Sobe quando a internet voltar.' }
 
-// ---------- topo ----------
+// ---------- primeira tela ----------
 
-function Header({ skill, view, isPlacementStart = false }) {
-  const state = view.states?.get(skill.id)
+function StatePill({ state }) {
+  if (!state) return null
+  const label = STATE_LABEL[state]
+  if (!label) return null
+  return (
+    <span
+      className={cn(
+        'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold leading-none',
+        state === 'conquistada' && 'bg-primary text-primary-foreground',
+        state === 'aguardando' && 'bg-background/85 text-primary ring-1 ring-primary/50',
+        state === 'em_progresso' && 'bg-primary/[0.16] text-primary',
+        state === 'disponivel' && 'bg-secondary/90 text-foreground',
+        state === 'bloqueada' && 'bg-secondary/90 text-muted-foreground',
+      )}
+    >
+      {state === 'conquistada' && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
+      {state === 'aguardando' && <Clock3 className="size-3.5" strokeWidth={2.4} aria-hidden="true" />}
+      {state === 'bloqueada' && <Lock className="size-3" strokeWidth={2.4} aria-hidden="true" />}
+      {label}
+    </span>
+  )
+}
+
+function TodayStrip({ todayLine, done }) {
+  if (!todayLine) return null
+  const [setsPart, assistPart] = todayLine.split(' · ')
+  return (
+    <section
+      aria-label={done ? 'Séries da skill' : 'O que fazer hoje'}
+      data-skill-today=""
+      className="jf-surface mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl px-4 py-3 sm:mt-0"
+    >
+      <p className="text-[13px] font-medium text-muted-foreground">{done ? 'Séries da skill' : 'O que fazer hoje'}</p>
+      <p className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-0.5">
+        <span className="jf-num text-[1.625rem] leading-none text-foreground">{setsPart}</span>
+        {assistPart && <span className="text-[13px] font-medium text-primary">{assistPart}</span>}
+      </p>
+    </section>
+  )
+}
+
+// Primeira tela enxuta: (1) o que é (figura de pose grande + nome), (2) o que faço hoje (linha de séries)
+// e (3) quando passo pro próximo (critério com barra e quanto falta).
+function SkillOverview({ skill, view, reading, own, uid, isPlacementStart, onRegister, onTechnique, makeStory, linkFor }) {
+  const state = reading.state
+  const entry = view.progress?.skills[skill.id] ?? null
   const track = view.catalog.trackById.get(skill.track)
   const subtitle = view.catalog.version === 2 ? skill.communityName : skill.namePt
+  const done = state === 'conquistada' || state === 'aguardando'
+  const poseState = state === 'aguardando' ? 'conquistada' : (state ?? 'disponivel')
+  const showTech = Boolean(
+    entry?.status === 'aguardando_tecnica' || (own && skill.techCheck && attemptScore(skill, entry?.best) === 1 && !reading.met),
+  )
+  const missing = reading.missingPrereqs
+  const visibleMissing = missing.slice(0, 2)
+  const extraMissing = Math.max(0, missing.length - visibleMissing.length)
+
   return (
-    <header className="mb-5 mt-3 flex items-center gap-4">
-      <SkillNode skill={skill} state={state} score={entryScore(skill, view.progress?.skills[skill.id])} size={84} />
-      <div className="min-w-0 flex-1">
-        <h1 className="jf-display text-[2.375rem] leading-[0.95] [overflow-wrap:anywhere]">
-          <Unbroken text={skill.name} />
-        </h1>
-        {subtitle && <p className="mt-1 text-[15px] text-muted-foreground">{subtitle}</p>}
-        <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Sobre a skill">
-          <li className="inline-flex h-7 items-center gap-1.5 rounded-full bg-secondary pl-2 pr-2.5 text-[13px] font-medium text-secondary-foreground">
-            <Pictogram icon={track.icon} className="size-4" style={{ color: trackColor(track) }} />
-            {track.short}
-          </li>
-          <li className="inline-flex h-7 items-center rounded-full bg-secondary px-2.5 text-[13px] font-medium text-secondary-foreground">
-            Dificuldade <span className="jf-num ml-1 text-[15px] text-foreground">{skill.tier}</span>/10
-          </li>
-          <li className="inline-flex h-7 items-center rounded-full bg-primary/[0.14] px-2.5 text-[13px] font-semibold text-primary">{skill.xp} XP</li>
-          {isPlacementStart && (
-            <li className="inline-flex h-7 items-center rounded-full bg-primary/[0.14] px-2.5 text-[13px] font-semibold text-primary">
-              Seu degrau pelo teste
-            </li>
+    <div className="mt-1 space-y-2.5 sm:space-y-3">
+      <header data-skill-hero="" className="sm:grid sm:grid-cols-[204px_minmax(0,1fr)] sm:items-stretch sm:gap-4">
+        <div
+          data-state={state ?? 'disponivel'}
+          className="jf-skill-stage relative grid h-[164px] w-full place-items-center overflow-hidden rounded-3xl sm:h-[204px]"
+        >
+          <div className="pointer-events-none absolute left-3 top-3 z-[2]">
+            <StatePill state={state} />
+          </div>
+          {skill.boss && (
+            <span className="pointer-events-none absolute right-3 top-3 z-[2] inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground">
+              <Crown className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+              Chefão
+            </span>
           )}
-        </ul>
-      </div>
-    </header>
-  )
-}
-
-// O critério em número grande, o que ele pede por escrito e onde a pessoa está.
-function CriterionProgress({ skill, view, coachName, own, uid, onRegister, onTechnique, makeStory }) {
-  const state = view.states.get(skill.id)
-  const entry = view.progress.skills[skill.id]
-  const score = entryScore(skill, entry)
-  const met = criterionMet(skill, entry)
-  const missing = missingPrereqs(view.catalog, skill, view.progress)
-  const who = coachName || (own ? 'seu personal' : 'você')
-
-  let status
-  if (state === 'conquistada' || state === 'aguardando') {
-    const validated = entry.validatedBy
-    status = (
-      <>
-        <p className="flex items-center gap-2 font-semibold text-primary">
-          <CircleCheck className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          Conquistada em {formatDayMonth(entry.achievedAt)}
-        </p>
-        {state === 'aguardando' && (
-          <p className="mt-1.5 flex items-start gap-2 text-[15px] text-secondary-foreground">
-            <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={2.2} aria-hidden="true" />
-            <span>{own ? `Aguardando ${who} validar. Os ${skill.xp} XP entram com a validação.` : 'Aguardando a sua validação.'}</span>
-          </p>
-        )}
-        {validated && (
-          <p className="mt-1.5 text-[15px] text-secondary-foreground">
-            Validada por {firstName(validated.name)}
-            {toMillis(validated.at) ? ` em ${formatDayMonth(localDateKey(toMillis(validated.at)))}` : ''}
-            {' · '}{skill.xp} XP confirmados
-          </p>
-        )}
-        {makeStory && <ProgressStoryButton label="Compartilhar conquista" className="mt-3" makeStory={makeStory} />}
-      </>
-    )
-  } else if (entry?.status === 'aguardando_tecnica' || (own && skill.techCheck && attemptScore(skill, entry?.best) === 1 && !met)) {
-    status = <TechConfirmation skill={skill} entry={entry} own={own} onConfirm={onTechnique} />
-  } else if (state === 'bloqueada') {
-    status = (
-      <>
-        <p className="flex items-center gap-2 font-semibold text-secondary-foreground">
-          <Lock className="size-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          {missing.length === 1 ? 'Etapa anterior na trilha' : 'Etapas anteriores na trilha'}
-        </p>
-        <ul className="mt-2.5 flex flex-wrap gap-2">
-          {missing.map((item) => (
-            <li key={item.id}>
-              <Link
-                to={`/skills/${item.id}`}
-                className="jf-press inline-flex h-11 items-center gap-2 rounded-full bg-secondary pl-1.5 pr-4 text-[15px] font-semibold hover:bg-secondary/70"
-              >
-                <SkillNode skill={item} state={view.states.get(item.id)} score={entryScore(item, view.progress.skills[item.id])} size={32} />
-                {item.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </>
-    )
-  } else if (entry) {
-    status = (
-      <>
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[15px] text-secondary-foreground">
-            {entry.best ? <>Melhor: <span className="jf-num text-[17px] text-foreground">{attemptLabel(skill, entry.best)}</span></> : 'Ainda sem marca para este critério.'}
-            {entry.best?.date ? ` · ${formatDayMonth(entry.best.date)}` : ''}
-          </p>
-          <p className="jf-num shrink-0 text-[17px] text-primary">{Math.round(score * 100)}%</p>
+          {skill.pose ? (
+            <PoseFigure
+              skill={skill}
+              state={poseState}
+              idSuffix={`-hero-${skill.id}`}
+              className="jf-skill-stage-figure size-[144px] sm:size-[172px]"
+            />
+          ) : (
+            <SkillNode skill={skill} state={state} score={reading.fraction} size={96} />
+          )}
         </div>
-        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
-          <div className="jf-progress-fill h-full rounded-full bg-primary" style={{ transform: `scaleX(${score})` }} />
+
+        <div className="mt-3 flex min-w-0 flex-col justify-between sm:mt-0">
+          <div>
+            <h1 className="jf-display text-[2.125rem] leading-[0.98] [overflow-wrap:anywhere] sm:text-[2.5rem]">
+              <Unbroken text={skill.name} />
+            </h1>
+            {subtitle && <p className="mt-1 text-[14px] text-muted-foreground">{subtitle}</p>}
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 text-secondary-foreground">
+                <Pictogram icon={track.icon} className="size-3.5 shrink-0" style={{ color: trackColor(track) }} />
+                {track.short}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Nível <span className="jf-num text-[14px] text-foreground">{skill.tier}</span>/10
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="jf-num text-[14px] text-primary">{skill.xp} XP</span>
+            </p>
+            {isPlacementStart && (
+              <p className="mt-2 inline-flex h-7 items-center rounded-full bg-primary/[0.16] px-3 text-[13px] font-semibold text-primary">
+                Seu degrau pelo teste
+              </p>
+            )}
+          </div>
+
+          <TodayStrip todayLine={reading.todayLine} done={done} />
         </div>
-        {met && (
-          <p className="mt-3 flex items-start gap-2 text-[15px] text-primary">
-            <CircleCheck className="mt-0.5 size-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-            <span>{own ? 'Critério batido. Se foi limpo, marque como conquistada.' : 'O critério já foi batido numa tentativa.'}</span>
-          </p>
+      </header>
+
+      <CriterionBar reading={reading}>
+        {skill.consequence && <p className="text-[13px] text-muted-foreground">{CONSEQUENCE_NOTICE}</p>}
+        {showTech && <TechConfirmation skill={skill} entry={entry} own={own} onConfirm={onTechnique} />}
+        {state === 'bloqueada' && visibleMissing.length > 0 && (
+          <div className="space-y-1.5">
+            <ul className="flex flex-wrap gap-2" aria-label="Etapas anteriores na trilha">
+              {visibleMissing.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={linkFor(item)}
+                    className="jf-press inline-flex min-h-11 items-center gap-2 rounded-full bg-secondary pl-1.5 pr-3 text-[14px] font-semibold hover:bg-secondary/75"
+                  >
+                    <SkillNode skill={item} state={view.states?.get(item.id)} score={entryScore(item, view.progress?.skills[item.id])} size={28} />
+                    <span>{item.name}</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {extraMissing > 0 && (
+              <p className="text-[13px] text-muted-foreground">
+                E mais {extraMissing} em Vem antes e libera.
+              </p>
+            )}
+          </div>
         )}
-      </>
-    )
-  } else {
-    status = <p className="text-[15px] text-muted-foreground">{own ? 'Nenhuma tentativa ainda. Registre a primeira quando treinar.' : 'Nenhuma tentativa ainda.'}</p>
-  }
-
-  return (
-    <>
-      <div className="mt-4 border-t border-border/70 pt-4">{status}</div>
-      <TestAttemptMarks skill={skill} entry={entry} />
-      <TestTrainingSets skill={skill} uid={uid} onRegister={onRegister} />
-    </>
-  )
-}
-
-function Criterion({ skill, view, ...props }) {
-  return (
-    <section aria-label="Critério" className="jf-surface rounded-3xl p-5">
-      <p className="jf-num text-[3rem] leading-[0.9] text-foreground">{formatTarget(skill)}</p>
-      {criterionDetail(skill) && <p className="mt-2 text-[17px] leading-snug text-secondary-foreground">{criterionDetail(skill)}</p>}
-      {skill.consequence && <p className="mt-2 text-[15px] text-muted-foreground">{CONSEQUENCE_NOTICE}</p>}
-      {view.progress
-        ? <CriterionProgress skill={skill} view={view} {...props} />
-        : <p className="mt-3 text-sm text-muted-foreground">Seu progresso aparece quando a internet voltar.</p>}
-    </section>
+        {makeStory && <ProgressStoryButton label="Compartilhar conquista" makeStory={makeStory} />}
+        <TestAttemptMarks skill={skill} entry={entry} />
+        <TestTrainingSets skill={skill} uid={uid} onRegister={onRegister} />
+      </CriterionBar>
+    </div>
   )
 }
 
@@ -486,10 +499,27 @@ function SkillBody({ skill, view, own, coachName, today, uid, isPlacementStart =
   const [params, setParams] = useSearchParams()
   const tabs = view.progress ? TABS : TABS.filter((item) => item.id !== 'historico')
   const tab = tabs.some((item) => item.id === params.get('aba')) ? params.get('aba') : 'como'
+  const reading = readSkillSummary(skill, view.progress ?? null, {
+    state: view.states?.get(skill.id),
+    catalog: view.catalog,
+    coachSince: view.context?.coachSince ?? null,
+    coachName,
+    own,
+  })
   return (
     <>
-      <Header skill={skill} view={view} isPlacementStart={isPlacementStart} />
-      <Criterion skill={skill} view={view} coachName={coachName} own={own} uid={uid} onRegister={onRegister} onTechnique={onTechnique} makeStory={makeStory} />
+      <SkillOverview
+        skill={skill}
+        view={view}
+        reading={reading}
+        own={own}
+        uid={uid}
+        isPlacementStart={isPlacementStart}
+        onRegister={onRegister}
+        onTechnique={onTechnique}
+        makeStory={makeStory}
+        linkFor={linkFor}
+      />
       <JoaoExperience text={skill.joaoRef} />
       <PillTabs
         tabs={tabs}
