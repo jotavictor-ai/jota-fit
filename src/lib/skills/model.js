@@ -285,19 +285,24 @@ export function storedSummary(catalog, progress, context) {
 // Próxima skill recomendada: a disponível (ou em progresso) de menor tier na trilha mais avançada (a que tem mais
 // XP conquistado, contando as que esperam validação). Trilha sem nada aberto passa a vez para a seguinte; no empate,
 // a ordem das trilhas. Mesmo tier: a que já está em progresso, depois a ordem do catálogo.
-export function recommendNext(catalog, states) {
+// `start` (opcional) = degraus de início do teste de 1 minuto por trilha: se o da trilha escolhida estiver
+// mais adiante que o aberto mais baixo e ainda não foi feito, ele é o próximo (sem virar conquista).
+export function recommendNext(catalog, states, start = null) {
   const trackXp = new Map(catalog.tracks.map((track) => [track.id, 0]))
   for (const skill of catalog.skills) if (isDone(states.get(skill.id))) trackXp.set(skill.track, (trackXp.get(skill.track) ?? 0) + skill.xp)
   const tracks = [...catalog.tracks].sort((a, b) => trackXp.get(b.id) - trackXp.get(a.id) || a.order - b.order)
   for (const track of tracks) {
     const open = (catalog.byTrack.get(track.id) ?? []).filter((skill) => isOpen(states.get(skill.id)))
     if (!open.length) continue
-    return open.reduce((best, skill) => {
+    const best = open.reduce((best, skill) => {
       if (skill.tier !== best.tier) return skill.tier < best.tier ? skill : best
       const started = states.get(skill.id) === 'em_progresso'
       const bestStarted = states.get(best.id) === 'em_progresso'
       return started && !bestStarted ? skill : best
     })
+    const tested = start?.[track.id] ? catalog.byId.get(start[track.id]) : null
+    if (tested && tested.track === track.id && !isDone(states.get(tested.id)) && tested.tier > best.tier) return tested
+    return best
   }
   return null
 }

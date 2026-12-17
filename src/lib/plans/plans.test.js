@@ -5,7 +5,8 @@ import { TRAINING_BLOCKS } from '../program/blocks.js'
 import { programProblem } from '../program/model.js'
 import { indexCatalog } from '../skills/catalog.js'
 import { READY_PLANS, buildPlanProgram } from './plans.js'
-import { resolveBlockedDay, usesDynamicBlocks } from './resolve.js'
+import { resolveBlockedDay, skillExerciseId, usesDynamicBlocks } from './resolve.js'
+import { withTestStart } from '../skills/ladder.js'
 
 const exercisesById = new Map(rawExercises.items.map((item) => [item.id, item]))
 const skillsCatalog = indexCatalog(rawSkills)
@@ -95,5 +96,23 @@ describe('planos prontos', () => {
     const legacy = { id: 'd1', name: 'Treino A', focus: '', items: [{ id: 'i1', exerciseId: 'barbell-bench-press' }] }
     expect(usesDynamicBlocks(legacy)).toBe(false)
     expect(resolveBlockedDay(legacy, skillsCatalog, { skills: {} }, exercisesById)).toBe(legacy)
+  })
+})
+
+describe('plano pronto e teste de 1 minuto', () => {
+  test('o bloco Skill e o Core nascem no degrau apontado pelo teste, sem gravar conquista', () => {
+    const nth = (track, n) => skillsCatalog.skills.filter((skill) => skill.track === track && !skill.variantOf)[n].id
+    const start = { 'empurrar-frente': nth('empurrar-frente', 3), 'puxar-vertical': nth('puxar-vertical', 3), core: nth('core', 2) }
+    const build = (skillProgress) => buildPlanProgram('corpo-inteiro-3x', { exercisesById, skillsCatalog, skillProgress, makeId: (p) => `${p}x` })
+    const progress = { skills: {} }
+    const tested = build(withTestStart(progress, start))
+    const plain = build(progress)
+    const ex = (id) => skillExerciseId(skillsCatalog.byId.get(id))
+    const exIds = (program, block) => program.days.map((day) => day.items.find((item) => item.block === block)?.exerciseId)
+    expect(exIds(tested, 'skill').slice(0, 2)).toEqual([ex(start['empurrar-frente']), ex(start['puxar-vertical'])])
+    expect(exIds(tested, 'core')[0]).toBe(ex(start.core))
+    expect(exIds(plain, 'skill').slice(0, 2)).toEqual([ex(nth('empurrar-frente', 0)), ex(nth('puxar-vertical', 0))])
+    expect(exIds(tested, 'skill')[0]).not.toBe(exIds(plain, 'skill')[0])
+    expect(progress).toEqual({ skills: {} })
   })
 })

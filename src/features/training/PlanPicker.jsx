@@ -7,6 +7,8 @@ import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { useSkillProgress, useSkillsCatalog } from '@/features/skills/queries'
 import { errorMessage } from '@/lib/errors'
+import { useExplorerEntry } from '@/lib/explorer/queries'
+import { withTestStart } from '@/lib/skills/ladder'
 import { READY_PLANS, buildPlanProgram } from '@/lib/plans/plans'
 import { BLOCK_META, TRAINING_BLOCKS } from '@/lib/program/blocks'
 import { newProgramId, saveProgram } from '@/lib/program/programs'
@@ -22,6 +24,7 @@ export function PlanPicker({ uid, author, currentPlanId = null, onApplied, headi
   const catalog = useCatalog()
   const skills = useSkillsCatalog()
   const progress = useSkillProgress(uid)
+  const testStart = useExplorerEntry(uid).data?.quiz?.start ?? null
   const [selectedId, setSelectedId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -38,7 +41,7 @@ export function PlanPicker({ uid, author, currentPlanId = null, onApplied, headi
       const program = buildPlanProgram(selected.id, {
         exercisesById: catalog.data.byId,
         skillsCatalog: skills.data,
-        skillProgress: progress.data ?? { skills: {} },
+        skillProgress: withTestStart(progress.data ?? { skills: {} }, testStart),
       })
       const programId = newProgramId(uid)
       const { clean, commit } = saveProgram({ ownerUid: uid, programId, program, isNew: true, author })

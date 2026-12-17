@@ -8,7 +8,9 @@ import { serverOrCache } from '@/lib/reads'
 import { loadSkills } from '@/lib/skills/catalog'
 import { hasBlocks } from '@/lib/program/blocks'
 import { resolveBlockedDay, usesDynamicBlocks } from '@/lib/plans/resolve'
-import { hasPlannedExercises, resolveLadderDay, usesLadderDay } from '@/lib/skills/ladder'
+import { hasPlannedExercises, resolveLadderDay, usesLadderDay, withTestStart } from '@/lib/skills/ladder'
+import { useExplorerEntry } from '@/lib/explorer/queries'
+import { readExplorerEntry } from '@/lib/explorer/store'
 import { localDateKey } from '@/lib/training/dates'
 import { createSession } from '@/lib/training/session'
 import { createSessionDoc, getExerciseStatsMany, newSessionId } from '@/lib/training/store'
@@ -35,14 +37,15 @@ export function useDayPreview(uid, savedDay) {
   const enabled = needsSkillResolution(savedDay)
   const skills = useSkillsCatalog({ enabled })
   const progress = useSkillProgress(uid, { enabled })
+  const testStart = useExplorerEntry(uid, { enabled }).data?.quiz?.start ?? null
   const exercises = useQuery({
     queryKey: trainingKeys.catalog, queryFn: () => loadCatalog(), enabled, staleTime: Infinity, gcTime: Infinity,
   })
   const day = useMemo(() => {
     if (!enabled) return savedDay
     if (!skills.data || !progress.data || !exercises.data) return null
-    return resolveDay(savedDay, skills.data, progress.data, exercises.data.byId)
-  }, [enabled, savedDay, skills.data, progress.data, exercises.data])
+    return resolveDay(savedDay, skills.data, withTestStart(progress.data, testStart), exercises.data.byId)
+  }, [enabled, savedDay, skills.data, progress.data, exercises.data, testStart])
   const failed = enabled && [skills, progress, exercises].find((query) => query.isError)
   return { day, error: failed?.error, retry: failed?.refetch }
 }
@@ -52,10 +55,11 @@ export function useDayPreview(uid, savedDay) {
 export async function resolveDayAtStart(uid, day) {
   if (!needsSkillResolution(day)) return day
   const ref = doc(db, 'users', uid, 'skills', 'progress')
-  const [catalog, exercises, snap] = await Promise.all([
+  const [catalog, exercises, snap, entry] = await Promise.all([
     loadSkills(), loadCatalog(), serverOrCache(() => getDocFromServer(ref), () => getDocFromCache(ref)),
+    readExplorerEntry(uid).catch(() => null),
   ])
-  return resolveDay(day, catalog, { skills: snap.get('skills') ?? {} }, exercises.byId)
+  return resolveDay(day, catalog, withTestStart({ skills: snap.get('skills') ?? {} }, entry?.quiz?.start), exercises.byId)
 }
 
 export async function startDaySession({ uid, program, savedDay, queryClient, retroDate }) {

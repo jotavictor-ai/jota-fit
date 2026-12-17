@@ -229,7 +229,7 @@ export function SkillsPage() {
     const group = allowedGroups.find(({ id }) => id === params.get('grupo')) ?? allowedGroups[0]
     const all = asked === ALL
     const tracks = all ? view.catalog.tracks : tracksForGroup(view.catalog.tracks, group.id)
-    const next = view.states && recommendNext({ ...view.catalog, tracks }, view.states)
+    const next = view.states && recommendNext({ ...view.catalog, tracks }, view.states, view.progress?.start)
     const groupView = { ...view, next }
     const nextLabel = 'Treine agora'
     const coachName = view.context?.coachName

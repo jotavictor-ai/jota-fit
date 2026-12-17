@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import raw from '../../../public/catalog/skills.v1.json'
 import exercises from '../../../public/catalog/exercises.v1.json'
 import { indexCatalog } from './catalog.js'
-import { currentStep, resolveLadderDay } from './ladder.js'
+import { currentStep, resolveLadderDay, withTestStart } from './ladder.js'
+import { deriveStates, recommendNext } from './model.js'
 import { createItem, sanitizeProgram } from '../program/model.js'
 import { createSession } from '../training/session.js'
 
@@ -31,6 +32,42 @@ describe('degrau atual', () => {
     const main = raw.skills.filter((skill) => skill.track === 'empurrar-frente' && !skill.variantOf)
     expect(currentStep(catalog, 'empurrar-frente', progress(...main.map((skill) => skill.id)))).toBeNull()
     expect(currentStep(catalog, 'inexistente', progress())).toBeNull()
+  })
+})
+
+describe('degrau de início do teste de 1 minuto', () => {
+  const start = { 'empurrar-frente': 'flexao-diamante', 'puxar-vertical': 'barra-10', core: 'canoa', agachamento: 'afundo' }
+
+  it('começa pelo degrau do teste quando ele está mais adiante, sem conquistar nada', () => {
+    const record = withTestStart(progress(), start)
+    expect(currentStep(catalog, 'empurrar-frente', record).id).toBe('flexao-diamante')
+    expect(currentStep(catalog, 'puxar-vertical', record).id).toBe('barra-10')
+    expect(record.skills).toEqual({})
+    expect(currentStep(catalog, 'empurrar-frente', progress()).id).not.toBe('flexao-diamante')
+  })
+
+  it('progresso real à frente do teste vence; degrau do teste já feito é ignorado', () => {
+    const ids = raw.skills.filter((skill) => skill.track === 'puxar-vertical' && !skill.variantOf).map((skill) => skill.id)
+    const beyond = ids.slice(0, ids.indexOf('barra-10') + 2)
+    const real = currentStep(catalog, 'puxar-vertical', progress(...beyond))
+    expect(currentStep(catalog, 'puxar-vertical', withTestStart(progress(...beyond), start)).id).toBe(real.id)
+    expect(currentStep(catalog, 'puxar-vertical', withTestStart(progress('barra-10'), start)).id)
+      .toBe(currentStep(catalog, 'puxar-vertical', progress('barra-10')).id)
+  })
+
+  it('trilha sem degrau no teste ou degrau de outra trilha não muda nada', () => {
+    expect(currentStep(catalog, 'empurrar-cima', withTestStart(progress(), start)).id).toBe('flexao-ombro-frente')
+    expect(currentStep(catalog, 'empurrar-cima', withTestStart(progress(), { 'empurrar-cima': 'barra-10' })).id).toBe('flexao-ombro-frente')
+    expect(withTestStart(progress(), null)).toEqual(progress())
+  })
+
+  it('o Treine agora aponta o degrau do teste da trilha recomendada', () => {
+    const states = deriveStates(catalog, progress(), { coachSince: null })
+    const plain = recommendNext(catalog, states)
+    const tested = recommendNext(catalog, states, { [plain.track]: catalog.skills.findLast((skill) => skill.track === plain.track && !skill.variantOf).id })
+    expect(tested.track).toBe(plain.track)
+    expect(tested.tier).toBeGreaterThan(plain.tier)
+    expect(recommendNext(catalog, states, null).id).toBe(plain.id)
   })
 })
 
