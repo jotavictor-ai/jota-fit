@@ -19,6 +19,30 @@ export function formatTarget(skill) {
   return `${target.value}${unit}${perSide}`
 }
 
+export function formatGoalTarget(skill) {
+  const target = skill?.target
+  if (!target) return ''
+  if (skill.kind === 'reps' && !(target.sets > 1) && !target.perSide) {
+    return target.value === 1 ? '1 rep' : `${target.value} reps`
+  }
+  return formatTarget(skill)
+}
+
+export function hubShortLabel(hub) {
+  if (!hub) return ''
+  if (hub.shortTitle) return hub.shortTitle
+  const stripped = String(hub.title ?? '').replace(/^Primeir[ao]\s+/i, '').trim()
+  if (!stripped) return String(hub.title ?? '')
+  return stripped[0].toUpperCase() + stripped.slice(1)
+}
+
+export function hubOfPhrase(hub) {
+  const raw = String(hub?.title ?? '').trim()
+  const lower = hubShortLabel(hub).toLowerCase()
+  const prep = /^Primeira\s+/i.test(raw) ? 'da' : 'do'
+  return `${prep} ${lower}`
+}
+
 export function distinctCommunityName(skill) {
   if (!skill?.communityName) return ''
   return skill.communityName.trim().toLowerCase() === skill.name.trim().toLowerCase() ? '' : skill.communityName
@@ -112,18 +136,52 @@ export function renderLayout(ctx, page) {
     : ''
 
   const bodyClass = page.stickyCta ? 'jf-gen-body jf-gen-has-sticky-cta' : 'jf-gen-body'
+  const hubs = ctx.hubs?.length ? ctx.hubs : [{ ...ctx.site.hub, pageKey: 'hub' }]
+  const multiHub = hubs.length > 1
   const homePath = ctx.path()
-  const hubPath = ctx.path(ctx.site.hub.slug)
+  const hubPath = ctx.path(hubs[0].slug)
   const quizPath = ctx.path('descubra-seu-degrau')
   const aboutPath = ctx.path('sobre')
 
   const isHome = page.pageKey === 'inicio'
-  const isHub = page.pageKey === 'hub'
+  const isHub = page.pageKey === hubs[0].pageKey
   const isQuiz = page.pageKey === 'teste'
   const isAbout = page.pageKey === 'sobre'
 
   const breadcrumb = renderBreadcrumb(breadcrumbItems)
   const content = unwrapOuterMain(page.body)
+
+  const headerHtml = multiHub
+    ? `<header class="jf-gen-header jf-gen-header--multi">
+  <div class="jf-gen-shell jf-gen-header-inner">
+    <a class="jf-gen-brand" href="${escapeHtml(homePath)}"${isHome ? ' aria-current="page"' : ''}>
+      <span class="jf-gen-brand-mark">Jota Fit</span>
+      <span class="jf-gen-brand-tag">Calistenia</span>
+    </a>
+    <nav class="jf-gen-nav jf-gen-nav--multi" aria-label="Navegação do mapa">
+      <div class="jf-gen-hub-links">
+        ${hubs.map((hub) => `<a class="jf-gen-nav-link" href="${escapeHtml(ctx.path(hub.slug))}"${page.pageKey === hub.pageKey ? ' aria-current="page"' : ''}>${escapeHtml(hubShortLabel(hub))}</a>`).join('\n        ')}
+      </div>
+      <a class="jf-gen-nav-link jf-gen-nav-link--accent" href="${escapeHtml(quizPath)}"${isQuiz ? ' aria-current="page"' : ''}>Teste de 1 min</a>
+    </nav>
+  </div>
+</header>`
+    : `<header class="jf-gen-header">
+  <div class="jf-gen-shell jf-gen-header-inner">
+    <a class="jf-gen-brand" href="${escapeHtml(homePath)}"${isHome ? ' aria-current="page"' : ''}>
+      <span class="jf-gen-brand-mark">Jota Fit</span>
+      <span class="jf-gen-brand-tag">Calistenia</span>
+    </a>
+    <nav class="jf-gen-nav" aria-label="Navegação do mapa">
+      <a class="jf-gen-nav-link" href="${escapeHtml(hubPath)}"${isHub ? ' aria-current="page"' : ''}>Parada de mão</a>
+      <a class="jf-gen-nav-link jf-gen-nav-link--accent" href="${escapeHtml(quizPath)}"${isQuiz ? ' aria-current="page"' : ''}>Teste de 1 min</a>
+    </nav>
+  </div>
+</header>`
+
+  const footerHubLinks = multiHub
+    ? hubs.map((hub) => `<a href="${escapeHtml(ctx.path(hub.slug))}"${page.pageKey === hub.pageKey ? ' aria-current="page"' : ''}>${escapeHtml(hubShortLabel(hub))}</a>`).join('\n      ')
+    : `<a href="${escapeHtml(hubPath)}"${isHub ? ' aria-current="page"' : ''}>Parada de mão</a>`
 
   return `<!doctype html>
 <html lang="pt-BR">
@@ -151,18 +209,7 @@ ${scriptTags}
 </head>
 <body class="${bodyClass}" data-page="${escapeHtml(page.pageKey ?? '')}" data-storage-key="${escapeHtml(ctx.storageKey)}"${measurementAttrs}>
 <a class="jf-sr jf-gen-skip" href="#conteudo">Pular para o conteúdo</a>
-<header class="jf-gen-header">
-  <div class="jf-gen-shell jf-gen-header-inner">
-    <a class="jf-gen-brand" href="${escapeHtml(homePath)}"${isHome ? ' aria-current="page"' : ''}>
-      <span class="jf-gen-brand-mark">Jota Fit</span>
-      <span class="jf-gen-brand-tag">Calistenia</span>
-    </a>
-    <nav class="jf-gen-nav" aria-label="Navegação do mapa">
-      <a class="jf-gen-nav-link" href="${escapeHtml(hubPath)}"${isHub ? ' aria-current="page"' : ''}>Parada de mão</a>
-      <a class="jf-gen-nav-link jf-gen-nav-link--accent" href="${escapeHtml(quizPath)}"${isQuiz ? ' aria-current="page"' : ''}>Teste de 1 min</a>
-    </nav>
-  </div>
-</header>
+${headerHtml}
 <main id="conteudo" class="jf-gen-main">
   <div class="jf-gen-shell">
     ${breadcrumb}
@@ -174,7 +221,7 @@ ${scriptTags}
     <p class="jf-gen-disclaimer">${DISCLAIMER}</p>
     <nav class="jf-gen-footer-nav" aria-label="Links do rodapé">
       <a href="${escapeHtml(homePath)}"${isHome ? ' aria-current="page"' : ''}>Início</a>
-      <a href="${escapeHtml(hubPath)}"${isHub ? ' aria-current="page"' : ''}>Parada de mão</a>
+      ${footerHubLinks}
       <a href="${escapeHtml(quizPath)}"${isQuiz ? ' aria-current="page"' : ''}>Teste de 1 min</a>
       <a href="${escapeHtml(aboutPath)}"${isAbout ? ' aria-current="page"' : ''}>Sobre</a>
     </nav>

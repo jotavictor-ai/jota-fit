@@ -70,3 +70,33 @@ equipment:
   paralelas: Paralelas
   argolas: Argolas
   elastico: Elástico
+
+# Prévia fora do Google (lida só com EXPLORER_PREVIA=1): segunda conquista, o primeiro muscle up.
+previa:
+  hub:
+    slug: primeiro-muscle-up
+    title: Primeiro muscle up
+    pageKey: hub-muscle-up
+    goal: muscle-up
+    track: puxar-vertical
+  slugs:
+    dead-hang: pendurado-na-barra
+    barra-escapular: barra-escapular
+    barra-negativa: descida-da-barra
+    barra: barra-fixa
+    barra-10: 10-barras
+    barra-explosiva-elastico: barra-explosiva-com-elastico
+    barra-explosiva: barra-explosiva
+    balanco-barra: balanco-na-barra
+    balanco-impulso: balanco-com-impulso
+    peito-acima-barra: passar-o-peito-da-barra
+    transicao-pendulo: transicao-em-pendulo
+    dip-barra-reta: paralela-na-barra-reta
+    muscle-up: muscle-up
+  trails:
+    - slug: puxar-na-vertical
+      track: puxar-vertical
+  muscles:
+    - slug: costas
+      label: Costas
+      regions: [upper-back, trapezius, lower-back]
