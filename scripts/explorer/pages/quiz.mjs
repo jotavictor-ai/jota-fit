@@ -1,6 +1,7 @@
 // /calistenia/descubra-seu-degrau/ (teste de 1 minuto). Dono: frente TESTE.
 // Contrato (FROZEN.md #1): body sem main/header/footer; poses pré-renderizadas no build em <template>.
 import { escapeHtml } from '../html.mjs'
+import { hubOfPhrase } from '../layout.mjs'
 import { QUIZ_QUESTIONS, buildQuizPayload } from '../../../src/lib/explorer/placement.js'
 
 function safeJsonScript(value) {
@@ -17,12 +18,30 @@ function renderPoseTemplates(ctx, skills) {
   return templates.join('')
 }
 
+function buildGoalHubs(ctx) {
+  const map = {}
+  for (const goal of ctx.site.goals ?? []) {
+    const hub = (ctx.hubs ?? []).find((item) => item.goal === goal.skill)
+    if (!hub) continue
+    map[goal.key] = {
+      href: ctx.path(hub.slug),
+      label: `Ver a escada ${hubOfPhrase(hub)}`,
+    }
+  }
+  return map
+}
+
 function renderNoJsFallback(ctx) {
-  const hubHref = ctx.path(ctx.site.hub.slug)
+  const hubs = ctx.hubs?.length ? ctx.hubs : [{ ...ctx.site.hub, pageKey: 'hub' }]
+  const hubHref = ctx.path(hubs[0].slug)
   const homeHref = ctx.path()
   const items = QUIZ_QUESTIONS
     .map((q) => `<li><strong>${escapeHtml(q.shortLabel)}:</strong> ${escapeHtml(q.hint)}</li>`)
     .join('')
+
+  const hubLinks = ctx.previa && hubs.length > 1
+    ? hubs.map((hub, index) => `<a class="jf-btn${index === 0 ? '' : ' jf-btn--ghost'}" href="${escapeHtml(ctx.path(hub.slug))}">Ver escada ${escapeHtml(hubOfPhrase(hub))}</a>`).join('\n        ')
+    : `<a class="jf-btn" href="${escapeHtml(hubHref)}">Ver escada da parada de mão</a>`
 
   return `
     <div class="jf-card jf-quiz-nojs" data-quiz-nojs>
@@ -33,7 +52,7 @@ function renderNoJsFallback(ctx) {
       </p>
       <ul class="jf-quiz-nojs-list">${items}</ul>
       <div class="jf-quiz-nojs-actions">
-        <a class="jf-btn" href="${escapeHtml(hubHref)}">Ver escada da parada de mão</a>
+        ${hubLinks}
         <a class="jf-btn jf-btn--ghost" href="${escapeHtml(homeHref)}">Explorar o mapa</a>
       </div>
     </div>
@@ -140,7 +159,10 @@ function renderInteractiveShell(ctx) {
           <a class="jf-btn jf-quiz-cta" data-cta data-quiz-cta href="${escapeHtml(ctx.appSkillHref('flexao-inclinada'))}">
             Começar do meu degrau no Jota Fit
           </a>
-          <p class="jf-quiz-cta-hint">Você cria a conta grátis e já abre direto nesse degrau.</p>
+          <p class="jf-quiz-cta-hint">Você cria a conta grátis e já abre direto nesse degrau.</p>${ctx.previa ? `
+          <div class="jf-quiz-hub-wrap" data-quiz-hub-wrap hidden>
+            <a class="jf-quiz-inline-link jf-quiz-hub-link" data-quiz-hub-link></a>
+          </div>` : ''}
         </section>
 
         <section class="jf-quiz-block" aria-labelledby="jf-quiz-tracks-title">
@@ -175,6 +197,10 @@ export function render(ctx) {
   const payload = buildQuizPayload(ctx)
   const templates = renderPoseTemplates(ctx, payload.skills)
 
+  const goalHubsScript = ctx.previa
+    ? `\n      <script type="application/json" data-quiz-hubs>${safeJsonScript(buildGoalHubs(ctx))}</script>`
+    : ''
+
   const body = `
     <section class="jf-quiz" data-quiz>
       <div class="jf-quiz-head" data-quiz-head>
@@ -187,7 +213,7 @@ export function render(ctx) {
       ${renderNoJsFallback(ctx)}
       ${renderInteractiveShell(ctx)}
       <div class="jf-quiz-templates" hidden aria-hidden="true">${templates}</div>
-      <script type="application/json" data-quiz-data>${safeJsonScript(payload)}</script>
+      <script type="application/json" data-quiz-data>${safeJsonScript(payload)}</script>${goalHubsScript}
     </section>
   `.trim()
 
@@ -198,7 +224,7 @@ export function render(ctx) {
       title,
       description,
       body,
-      scripts: ['track', 'quiz'],
+      scripts: ctx.previa ? ['track', 'quiz', 'quiz-previa'] : ['track', 'quiz'],
       breadcrumb: [
         { name: 'Calistenia', path: ctx.path() },
         { name: 'Descubra seu degrau', path },

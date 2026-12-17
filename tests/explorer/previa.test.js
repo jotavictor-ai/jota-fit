@@ -5,6 +5,7 @@ import { join, relative, resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { buildExplorer } from '../../scripts/build-explorer.mjs'
 import { ROOT, buildContext } from '../../scripts/explorer/context.mjs'
+import { resolveGoalHub } from '../../scripts/explorer/client/quiz-previa.js'
 
 const MUSCLE_UP_SLUGS = {
   'dead-hang': 'pendurado-na-barra',
@@ -273,6 +274,49 @@ describe('G3: botão para o app aponta para produção na prévia e fica relativ
       for (const s of payload.skills) {
         expect(s.appHref).toBe(`https://jota-fit.web.app/skills/${s.id}`)
       }
+    })
+  })
+})
+
+describe('G4: teste de 1 minuto na prévia mostra link discreto para o hub da meta escolhida', () => {
+  test('sem EXPLORER_PREVIA, o teste não inclui script nem marcação extra da prévia', async () => {
+    await withTempDist(async (dir) => {
+      const result = await buildExplorer({ distDir: dir, env: {} })
+      const quiz = readPage(dir, '/calistenia/descubra-seu-degrau/')
+      expect(quiz).not.toContain('data-quiz-hubs')
+      expect(quiz).not.toContain('data-quiz-hub-link')
+      expect(result.assets.scripts['quiz-previa']).toBeUndefined()
+    })
+  })
+
+  test('com EXPLORER_PREVIA=1, o teste embute hubs de parada de mão e muscle up, carrega quiz-previa e liga os 13 guias do muscle up', async () => {
+    await withTempDist(async (dir) => {
+      const result = await buildExplorer({ distDir: dir, env: { EXPLORER_PREVIA: '1' } })
+      const quiz = readPage(dir, '/calistenia/descubra-seu-degrau/')
+      expect(result.assets.scripts['quiz-previa']).toMatch(/^\/calistenia\/assets\/quiz-previa-[a-f0-9]+\.js$/)
+      expect(quiz).toContain(result.assets.scripts['quiz-previa'])
+      expect(quiz).toContain('data-quiz-hub-link')
+
+      const hubsMatch = quiz.match(/<script type="application\/json" data-quiz-hubs>([\s\S]*?)<\/script>/)
+      expect(hubsMatch).toBeTruthy()
+      const goalHubs = JSON.parse(hubsMatch[1])
+      expect(resolveGoalHub(goalHubs, 'muscle-up')).toEqual({
+        href: '/calistenia/primeiro-muscle-up/',
+        label: 'Ver a escada do muscle up',
+      })
+      expect(resolveGoalHub(goalHubs, 'parada-de-mao')).toEqual({
+        href: '/calistenia/primeira-parada-de-mao/',
+        label: 'Ver a escada da parada de mão',
+      })
+      expect(resolveGoalHub(goalHubs, 'barra')).toBeNull()
+      expect(resolveGoalHub(goalHubs, 'pistol')).toBeNull()
+
+      const dataMatch = quiz.match(/<script type="application\/json" data-quiz-data>([\s\S]*?)<\/script>/)
+      const payload = JSON.parse(dataMatch[1])
+      const deadHang = payload.skills.find((s) => s.id === 'dead-hang')
+      const muscleUp = payload.skills.find((s) => s.id === 'muscle-up')
+      expect(deadHang.path).toBe('/calistenia/skill/pendurado-na-barra/')
+      expect(muscleUp.path).toBe('/calistenia/skill/muscle-up/')
     })
   })
 })
