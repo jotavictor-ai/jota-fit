@@ -9,9 +9,11 @@ import {
   getDoc,
   getDocs,
   increment,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore'
 import { ANA, BETO, JOAO, PAULA, PROJECT_ID, aluno, createEnv, personal, seed } from './setup.js'
 
@@ -51,7 +53,9 @@ function statDoc(overrides = {}) {
     count: 1,
     ...overrides,
   }
-  const id = `${data.date}_${data.event}_${data.page}_${data.channel}`
+  const hasCampaign = Object.hasOwn(data, 'campaign') && data.campaign !== undefined
+  const baseId = `${data.date}_${data.event}_${data.page}_${data.channel}`
+  const id = hasCampaign ? `${baseId}_${data.campaign}` : baseId
   return { id, data }
 }
 
@@ -275,17 +279,136 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
       }
     })
 
-    test('leitura (get/list) e exclusão são negadas para todos', async () => {
-      const { id, data } = statDoc()
+    test('aceita campaign no canal qr com docId sufixado e nega formatos ou canais inválidos', async () => {
+      const anonDb = env.unauthenticatedContext().firestore()
+      const maxSlug = 'a'.repeat(40)
+
+      // Positivos: qr + apice (e slug no limite de 40 caracteres)
+      for (const campaign of ['apice', 'demo-2026', maxSlug]) {
+        const { id, data } = statDoc({ page: 'hub', channel: 'qr', campaign })
+        const ref = doc(anonDb, 'explorerStats', id)
+        await assertSucceeds(setDoc(ref, data))
+        await assertSucceeds(updateDoc(ref, { count: increment(1) }))
+        await assertSucceeds(setDoc(ref, { ...data, count: increment(1) }, { merge: true }))
+        await env.withSecurityRulesDisabled(async (ctx) => {
+          const snap = await getDoc(doc(ctx.firestore(), 'explorerStats', id))
+          expect(snap.data().count).toBe(3)
+          expect(snap.data().campaign).toBe(campaign)
+        })
+      }
+
+      // Positivo via REST documents:commit com campaign
+      const host = process.env.FIRESTORE_EMULATOR_HOST
+      const restDocId = `${TODAY}_clique_hub_qr_apice`
+      const commitUrl = `http://${host}/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`
+      const restBody = {
+        writes: [
+          {
+            update: {
+              name: `projects/${PROJECT_ID}/databases/(default)/documents/explorerStats/${restDocId}`,
+              fields: {
+                date: { stringValue: TODAY },
+                event: { stringValue: 'clique' },
+                page: { stringValue: 'hub' },
+                channel: { stringValue: 'qr' },
+                campaign: { stringValue: 'apice' },
+              },
+            },
+            updateMask: { fieldPaths: ['date', 'event', 'page', 'channel', 'campaign'] },
+            updateTransforms: [{ fieldPath: 'count', increment: { integerValue: '1' } }],
+          },
+        ],
+      }
+      expect((await fetch(commitUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(restBody) })).status).toBe(200)
+      expect((await fetch(commitUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(restBody) })).status).toBe(200)
+
+      // Negativos: campanha em canal que não é qr
+      for (const channel of ['google', 'instagram', 'direto', 'outro']) {
+        const bad = statDoc({ channel, campaign: 'apice' })
+        await assertFails(setDoc(doc(anonDb, 'explorerStats', bad.id), bad.data))
+      }
+
+      // Negativos: campanha inválida (maiúscula, underscore, espaço, hífen na ponta, duplo hífen, vazia, >40, null)
+      for (const campaign of ['Apice', 'apice_1', 'apice 1', '-apice', 'apice-', 'a--b', '', 'a'.repeat(41), null]) {
+        const bad = statDoc({ channel: 'qr', campaign })
+        await assertFails(setDoc(doc(anonDb, 'explorerStats', bad.id), bad.data))
+      }
+
+      // Negativos: docId que não bate com campaign
+      const withCamp = statDoc({ page: 'inicio', channel: 'qr', campaign: 'apice' })
+      await assertFails(setDoc(doc(anonDb, 'explorerStats', `${TODAY}_visita_inicio_qr`), withCamp.data))
+      await assertFails(setDoc(doc(anonDb, 'explorerStats', `${TODAY}_visita_inicio_qr_outra`), withCamp.data))
+      const withoutCamp = statDoc({ page: 'inicio', channel: 'qr' })
+      await assertFails(setDoc(doc(anonDb, 'explorerStats', `${TODAY}_visita_inicio_qr_apice`), withoutCamp.data))
+
+      // Negativo: trocar ou remover campaign em update
+      const existingId = `${TODAY}_visita_hub_qr_apice`
+      await assertFails(updateDoc(doc(anonDb, 'explorerStats', existingId), { count: increment(1), campaign: 'outra' }))
+    })
+
+    test('aceita evento conta (com e sem campaign no qr) seguindo a regra de criar com 1 ou somar 1', async () => {
+      const anaDb = aluno(env, ANA)
+
+      // Sem campaign (google), usando setDoc(..., { merge: true }) + increment(1) como o app faz
+      const googleFields = { date: TODAY, event: 'conta', page: 'hub', channel: 'google' }
+      const googleRef = doc(anaDb, 'explorerStats', `${TODAY}_conta_hub_google`)
+      await assertSucceeds(setDoc(googleRef, { ...googleFields, count: increment(1) }, { merge: true }))
+      await assertSucceeds(setDoc(googleRef, { ...googleFields, count: increment(1) }, { merge: true }))
+      await assertFails(setDoc(googleRef, { ...googleFields, count: increment(2) }, { merge: true }))
+
+      // Com campaign no qr (apice)
+      const qrFields = { date: TODAY, event: 'conta', page: 'teste', channel: 'qr', campaign: 'apice' }
+      const qrRef = doc(anaDb, 'explorerStats', `${TODAY}_conta_teste_qr_apice`)
+      await assertSucceeds(setDoc(qrRef, { ...qrFields, count: increment(1) }, { merge: true }))
+      await assertSucceeds(setDoc(qrRef, { ...qrFields, count: increment(1) }, { merge: true }))
+
+      // Criar com count != 1 ou campaign fora de qr negado
+      await assertFails(setDoc(doc(anaDb, 'explorerStats', `${TODAY}_conta_inicio_direto`), {
+        date: TODAY, event: 'conta', page: 'inicio', channel: 'direto', count: 2,
+      }))
+      await assertFails(setDoc(doc(anaDb, 'explorerStats', `${TODAY}_conta_inicio_google_apice`), {
+        date: TODAY, event: 'conta', page: 'inicio', channel: 'google', campaign: 'apice', count: 1,
+      }))
+
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const gSnap = await getDoc(doc(ctx.firestore(), 'explorerStats', `${TODAY}_conta_hub_google`))
+        const qSnap = await getDoc(doc(ctx.firestore(), 'explorerStats', `${TODAY}_conta_teste_qr_apice`))
+        expect(gSnap.data().count).toBe(2)
+        expect(qSnap.data().count).toBe(2)
+        expect(qSnap.data().campaign).toBe('apice')
+      })
+    })
+
+    test('só o João com e-mail verificado lê explorerStats; outros e anônimo não leem; ninguém apaga', async () => {
+      const { id, data } = statDoc({ page: 'hub', channel: 'qr', campaign: 'apice' })
       await assertSucceeds(setDoc(doc(env.unauthenticatedContext().firestore(), 'explorerStats', id), data))
 
-      for (const db of [
+      // João com e-mail verificado: lê documento e consulta por data, mas não apaga
+      const joaoDono = env.authenticatedContext('joao-dono', {
+        email: 'joaovs.goncalves1@gmail.com',
+        email_verified: true,
+      }).firestore()
+      const snap = await assertSucceeds(getDoc(doc(joaoDono, 'explorerStats', id)))
+      expect(snap.exists()).toBe(true)
+      expect(snap.data().campaign).toBe('apice')
+
+      const listSnap = await assertSucceeds(getDocs(query(collection(joaoDono, 'explorerStats'), where('date', '>=', TODAY))))
+      expect(listSnap.size).toBe(1)
+      await assertFails(deleteDoc(doc(joaoDono, 'explorerStats', id)))
+
+      // Bloqueados para leitura e exclusão: anônimo, aluno, personal de outro e-mail, outro usuário verificado e João sem verificação
+      const blocked = [
         env.unauthenticatedContext().firestore(),
         aluno(env, ANA),
         personal(env, JOAO),
-      ]) {
+        env.authenticatedContext('outro-verificado', { email: 'outro@gmail.com', email_verified: true, role: 'personal' }).firestore(),
+        env.authenticatedContext('joao-sem-verif', { email: 'joaovs.goncalves1@gmail.com', email_verified: false }).firestore(),
+        env.authenticatedContext('joao-sem-claim', { email: 'joaovs.goncalves1@gmail.com' }).firestore(),
+      ]
+      for (const db of blocked) {
         await assertFails(getDoc(doc(db, 'explorerStats', id)))
         await assertFails(getDocs(collection(db, 'explorerStats')))
+        await assertFails(getDocs(query(collection(db, 'explorerStats'), where('date', '>=', TODAY))))
         await assertFails(deleteDoc(doc(db, 'explorerStats', id)))
       }
     })

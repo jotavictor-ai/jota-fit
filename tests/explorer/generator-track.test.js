@@ -5,6 +5,7 @@ import {
   buildCommitUrl,
   detectChannel,
   fortalezaDate,
+  normalizeCampaign,
   recordFirstOrigin,
   sendStat,
 } from '../../scripts/explorer/client/track.js'
@@ -18,11 +19,32 @@ function createMemoryStorage(initial = {}) {
 }
 
 describe('track.js: deteccao de canal (contrato 5)', () => {
-  test('qr vence quando ha ?origem=qr-<nome> e grava campaign', () => {
+  test('qr vence quando ha ?origem=qr-<nome> e grava campaign normalizada', () => {
     expect(detectChannel({ search: '?origem=qr-apice', referrer: 'https://www.google.com.br/' }))
       .toEqual({ channel: 'qr', campaign: 'apice' })
     expect(detectChannel({ search: '?origem=QR-demo-2026&utm_source=instagram' }))
       .toEqual({ channel: 'qr', campaign: 'demo-2026' })
+    expect(detectChannel({ search: '?origem=qr-APICE' }))
+      .toEqual({ channel: 'qr', campaign: 'apice' })
+    // campanha invalida mantém o canal qr mas omite campaign
+    expect(detectChannel({ search: '?origem=qr-apice_2026' }))
+      .toEqual({ channel: 'qr' })
+    expect(detectChannel({ search: `?origem=qr-${'a'.repeat(41)}` }))
+      .toEqual({ channel: 'qr' })
+  })
+
+  test('normalizeCampaign aceita slug valido ate 40 caracteres e rejeita demais', () => {
+    expect(normalizeCampaign('apice')).toBe('apice')
+    expect(normalizeCampaign('  QR-Apice-2026  ')).toBe('qr-apice-2026')
+    expect(normalizeCampaign('a'.repeat(40))).toBe('a'.repeat(40))
+    expect(normalizeCampaign('a'.repeat(41))).toBeNull()
+    expect(normalizeCampaign('apice_1')).toBeNull()
+    expect(normalizeCampaign('-apice')).toBeNull()
+    expect(normalizeCampaign('apice-')).toBeNull()
+    expect(normalizeCampaign('apice--2')).toBeNull()
+    expect(normalizeCampaign('apice 1')).toBeNull()
+    expect(normalizeCampaign('')).toBeNull()
+    expect(normalizeCampaign(null)).toBeNull()
   })
 
   test('instagram detecta utm_source instagram ou ig sem diferenciar maiusculas', () => {
@@ -134,10 +156,70 @@ describe('track.js: commit anonimo Firestore REST (contrato 6)', () => {
     })
   })
 
-  test('recusa evento, canal ou pageKey fora do contrato', () => {
+  test('monta :commit com campaign quando canal e qr e campanha e valida', () => {
+    const body = buildCommitBody({
+      projectId: 'jota-fitnessapp',
+      date: '2026-12-17',
+      event: 'visita',
+      page: 'hub',
+      channel: 'qr',
+      campaign: 'apice',
+    })
+    expect(body).toEqual({
+      writes: [
+        {
+          update: {
+            name: 'projects/jota-fitnessapp/databases/(default)/documents/explorerStats/2026-12-17_visita_hub_qr_apice',
+            fields: {
+              date: { stringValue: '2026-12-17' },
+              event: { stringValue: 'visita' },
+              page: { stringValue: 'hub' },
+              channel: { stringValue: 'qr' },
+              campaign: { stringValue: 'apice' },
+            },
+          },
+          updateMask: {
+            fieldPaths: ['date', 'event', 'page', 'channel', 'campaign'],
+          },
+          updateTransforms: [
+            {
+              fieldPath: 'count',
+              increment: { integerValue: '1' },
+            },
+          ],
+        },
+      ],
+    })
+  })
+
+  test('recusa evento, canal, pageKey ou campaign fora do contrato', () => {
     expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'invalido', page: 'hub', channel: 'qr' })).toBeNull()
     expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'visita', page: 'HUB_BAD', channel: 'qr' })).toBeNull()
     expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'visita', page: 'hub', channel: 'tiktok' })).toBeNull()
+    expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'visita', page: 'hub', channel: 'google', campaign: 'apice' })).toBeNull()
+    expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'visita', page: 'hub', channel: 'instagram', campaign: 'apice' })).toBeNull()
+    expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'visita', page: 'hub', channel: 'qr', campaign: 'Apice' })).toBeNull()
+    expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'visita', page: 'hub', channel: 'qr', campaign: 'apice_1' })).toBeNull()
+    expect(buildCommitBody({ projectId: 'p', date: '2026-12-16', event: 'visita', page: 'hub', channel: 'qr', campaign: 'a'.repeat(41) })).toBeNull()
+  })
+
+  test('sendStat envia campaign no docId e nos campos quando canal e qr', () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true }))
+    const sent = sendStat({
+      measurement: { projectId: 'demo-proj', apiKey: 'demo-key' },
+      event: 'visita',
+      page: 'hub',
+      channel: 'qr',
+      campaign: 'apice',
+      now: new Date('2026-12-17T18:00:00.000Z'),
+      fetchImpl: fetchMock,
+    })
+    expect(sent).toBe(true)
+    const parsed = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(parsed.writes[0].update.name)
+      .toBe('projects/demo-proj/databases/(default)/documents/explorerStats/2026-12-17_visita_hub_qr_apice')
+    expect(parsed.writes[0].update.fields.campaign).toEqual({ stringValue: 'apice' })
+    expect(parsed.writes[0].updateMask.fieldPaths).toContain('campaign')
   })
 
   test('nao chama fetch quando measurement e null e envia com keepalive quando ativo', () => {

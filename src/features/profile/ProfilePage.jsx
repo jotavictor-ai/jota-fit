@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, ClipboardList, LogOut, Smartphone, UserRoundX } from 'lucide-react'
+import { BarChart3, ChevronRight, ClipboardList, LogOut, Smartphone, UserRoundX } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { ConfirmAction } from '@/components/ConfirmAction'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
@@ -17,6 +17,7 @@ import { useTrainingStats } from '@/features/training/queries'
 import { keys, useActiveStudentCount, useMyCoaches } from '@/features/students/queries'
 import { removeLink } from '@/lib/coach'
 import { errorMessage } from '@/lib/errors'
+import { isExplorerOwner } from '@/lib/explorer/owner'
 import { STEPS, readDraft, remainingSteps } from '@/lib/intake/model'
 import { toMillis } from '@/lib/invite-model'
 import { ROLES } from '@/lib/profile-model'
@@ -140,7 +141,7 @@ function rowIcon(Icon) {
 
 // "3 ativos · 1 pausado", ou o convite quando não há nenhum.
 // "Minha ficha" (com o estado dela) e "Como instalar no celular". Suplementos e remédios moraram aqui; agora ficam na Nutrição.
-function MoreSection({ uid }) {
+function MoreSection({ uid, showExplorerPanel }) {
   const intake = useIntake(uid)
   const [installing, setInstalling] = useState(false)
   const [left] = useState(() => remainingSteps(readDraft(globalThis.localStorage, uid) ?? {}))
@@ -164,6 +165,18 @@ function MoreSection({ uid }) {
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
         </li>
+        {showExplorerPanel && (
+          <li>
+            <Link to="/painel" className={ROW}>
+              {rowIcon(BarChart3)}
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">Painel do mapa da calistenia</span>
+                <span className="block text-[13px] text-muted-foreground">Visitas, cliques, testes e contas novas</span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          </li>
+        )}
         <li hidden={useAppInstalled()}>
           <button type="button" className={ROW} onClick={() => setInstalling(true)}>
             {rowIcon(Smartphone)}
@@ -259,7 +272,7 @@ export function ProfilePage() {
           <div className="jf-surface overflow-hidden rounded-3xl"><ActiveStudentsRow /></div>
         </section>
       )}
-      <MoreSection uid={user.uid} />
+      <MoreSection uid={user.uid} showExplorerPanel={isExplorerOwner(user)} />
 
       <MyCoachSection uid={user.uid} isPersonal={isPersonal} />
       <DataExportCard key={user.uid} uid={user.uid} />
