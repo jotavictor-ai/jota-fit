@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useBeforeUnload, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowRightLeft, ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { MuscleThumb } from '@/components/BodyMap'
 import { ConfirmAction } from '@/components/ConfirmAction'
@@ -43,6 +43,8 @@ import { GroupBadge, Scheme } from './display'
 import { ItemSheet } from './ItemSheet'
 import { LibraryView } from './LibraryView'
 import { trainingKeys } from './queries'
+
+const PlanPickerSheet = lazy(() => import('./PlanPicker').then((module) => ({ default: module.PlanPickerSheet })))
 
 const STATUS_TEXT = {
   dirty: 'Alterações não salvas',
@@ -203,6 +205,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate =
   const [status, setStatus] = useState(() => location.state?.saved ?? null) // saved | queued
   const [error, setError] = useState(null)
   const [flash, setFlash] = useState(null) // retorno do seletor
+  const [plansOpen, setPlansOpen] = useState(false)
   const dirtyRef = useRef(false)
   const allowLeaveRef = useRef(false)
   const mountedRef = useRef(true)
@@ -430,6 +433,12 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate =
       <header className="mb-6 mt-3">
         <h1 className="jf-display text-[2.75rem] leading-[0.95]">{title}</h1>
         {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
+        {!alternate && ownerUid === author.uid && (
+          <Button variant="secondary" size="sm" className="mt-3" onClick={() => setPlansOpen(true)}>
+            <ArrowRightLeft />
+            {isNew ? 'Escolher plano pronto' : 'Trocar por plano pronto'}
+          </Button>
+        )}
       </header>
       {included && <Notice onClose={() => setIncluded(null)}>{included}</Notice>}
 
@@ -627,6 +636,22 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate =
       />
 
       {leaveSheet}
+
+      {plansOpen && (
+        <Suspense fallback={null}>
+          <PlanPickerSheet
+            open={plansOpen}
+            onClose={() => setPlansOpen(false)}
+            uid={ownerUid}
+            author={author}
+            currentPlanId={draft.plan ?? null}
+            onApplied={() => {
+              allowLeaveRef.current = true
+              navigate('/treino', { replace: true })
+            }}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

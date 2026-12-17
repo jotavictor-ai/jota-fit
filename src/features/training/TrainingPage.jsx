@@ -1,17 +1,22 @@
+import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ChartColumnIncreasing, History, Library, PencilLine, Play, Plus } from 'lucide-react'
+import { ArrowRightLeft, ChartColumnIncreasing, History, Library, PencilLine, Play, Plus } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
-import { ErrorBlock } from '@/components/Feedback'
+import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ALTERNATES_PATH, workoutPath } from '@/lib/program/alternates'
+import { programHasBlocks } from '@/lib/program/blocks'
 import { AlternatesPanel } from './AlternatesPanel'
 import { errorMessage } from '@/lib/errors'
 import { firstName, plural } from '@/lib/utils'
 import { DayCard } from './display'
 import { useActiveProgram, useActiveSession, useHasCoach } from './queries'
 import { RetroButton } from './RetroSheet'
+
+const PlanPicker = lazy(() => import('./PlanPicker').then((module) => ({ default: module.PlanPicker })))
+const PlanPickerSheet = lazy(() => import('./PlanPicker').then((module) => ({ default: module.PlanPickerSheet })))
 
 function LibraryButton() {
   return (
@@ -46,22 +51,46 @@ function ProgressButton() {
   )
 }
 
-// Sem programa ativo: diz o que acontece e o que dá para fazer agora.
-function EmptyProgram({ coachName }) {
+// Sem programa ativo: planos prontos em 2 toques (sem personal) e opção de montar do zero.
+function EmptyProgram({ uid, author, coachName }) {
   const coach = firstName(coachName)
+  if (coach) {
+    return (
+      <EmptyState art="programa" title="Seu personal ainda não montou seu treino" action={
+        <>
+          <Button asChild variant="secondary">
+            <Link to="/treino/novo"><Plus />Montar meu treino</Link>
+          </Button>
+          <LibraryButton />
+        </>
+      }>
+        {`Quando ${coach} montar, os dias aparecem aqui. Se quiser, monte um treino seu enquanto isso.`}
+      </EmptyState>
+    )
+  }
   return (
-    <EmptyState art="programa" title={coach ? 'Seu personal ainda não montou seu treino' : 'Monte o seu treino'} action={
-      <>
-        <Button asChild variant={coach ? 'secondary' : 'default'}>
-          <Link to="/treino/novo"><Plus />Montar meu treino</Link>
-        </Button>
-        <LibraryButton />
-      </>
-    }>
-      {coach
-        ? `Quando ${coach} montar, os dias aparecem aqui. Se quiser, monte um treino seu enquanto isso.`
-        : 'Escolha os dias da semana e os exercícios que vai fazer em cada um.'}
-    </EmptyState>
+    <div className="space-y-4">
+      <section aria-labelledby="monte-treino-titulo">
+        <h2 id="monte-treino-titulo" className="jf-display mb-3 text-[1.75rem]">
+          Monte o seu treino
+        </h2>
+        <Suspense fallback={<LoadingLine>Carregando planos prontos</LoadingLine>}>
+          <PlanPicker uid={uid} author={author} />
+        </Suspense>
+      </section>
+      <div className="jf-surface flex flex-wrap items-center justify-between gap-3 rounded-3xl px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">Prefere montar do zero?</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">Escolha os dias e os exercícios um por um.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary" size="sm">
+            <Link to="/treino/novo"><Plus />Montar meu treino</Link>
+          </Button>
+          <LibraryButton />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -113,11 +142,13 @@ export function OpeningQueries({ uid }) {
 }
 
 export function TrainingPage() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const uid = user.uid
+  const author = { uid, name: profile?.name ?? '' }
   const { alternate, active } = useTrainingProgram(uid)
   const coaches = useHasCoach()
   const running = useActiveSession(uid)
+  const [plansOpen, setPlansOpen] = useState(false)
 
   if (alternate) return <><PageHeader title="Treino" /><TrainingTabs alternate /><RunningWorkout session={running.data} /><AlternatesPanel uid={uid} session={running.data} /></>
 
@@ -152,7 +183,7 @@ export function TrainingPage() {
         <PageHeader title="Treino" subtitle="Sua semana de treino, dia por dia." />
         <TrainingTabs />
         <RunningWorkout session={running.data} />
-        <EmptyProgram coachName={activeCoach?.personalName} />
+        <EmptyProgram uid={uid} author={author} coachName={activeCoach?.personalName} />
       </>
     )
   }
@@ -160,15 +191,17 @@ export function TrainingPage() {
   const mine = program.createdBy === uid
   // Montado por quem não acompanha mais: o aluno pode trocar por um programa dele.
   const orphan = !mine && coaches.isSuccess && !coaches.links.some((link) => link.personalUid === program.createdBy)
-  const author = mine ? 'você' : program.createdByName || 'seu personal'
+  const authorLabel = mine ? 'você' : program.createdByName || 'seu personal'
   const days = program.days ?? []
+  const blocked = programHasBlocks(program)
+  const canSwitchPlan = orphan || (mine && (Boolean(program.plan) || blocked))
 
   return (
     <>
       <header className="mb-6 mt-4">
         <h1 className="jf-display text-[2.75rem] sm:text-5xl">{program.name}</h1>
         <p className="mt-2 text-muted-foreground">
-          Montado por {author} · {plural(days.length, 'dia', 'dias')}
+          Montado por {authorLabel} · {plural(days.length, 'dia', 'dias')}
           {program.goal ? ` · ${program.goal}` : ''}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -181,6 +214,12 @@ export function TrainingPage() {
                 <PencilLine />
                 Editar programa
               </Link>
+            </Button>
+          )}
+          {canSwitchPlan && (
+            <Button variant="secondary" size="sm" onClick={() => setPlansOpen(true)}>
+              <ArrowRightLeft />
+              Trocar plano
             </Button>
           )}
           {orphan && (
@@ -214,6 +253,18 @@ export function TrainingPage() {
       )}
 
       {!running.data && <RetroButton program={program} className="mt-6 w-full" />}
+
+      {plansOpen && (
+        <Suspense fallback={null}>
+          <PlanPickerSheet
+            open={plansOpen}
+            onClose={() => setPlansOpen(false)}
+            uid={uid}
+            author={author}
+            currentPlanId={program.plan ?? null}
+          />
+        </Suspense>
+      )}
     </>
   )
 }
