@@ -3,6 +3,7 @@ import { StatusScreen } from '@/components/StatusScreen'
 import { AppOpening } from '@/components/AppOpening'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
+import { isExplorerOwner } from '@/lib/explorer/owner'
 import { entryRedirect } from '@/lib/intake/model'
 import { safeNext } from '@/lib/invite-model'
 
@@ -46,5 +47,11 @@ export function RequireAuth() {
 export function RequirePersonal() {
   const { role } = useAuth()
   if (role !== 'personal') return <Navigate to="/" replace />
+  return <Outlet />
+}
+
+export function RequireExplorerOwner() {
+  const { user } = useAuth()
+  if (!isExplorerOwner(user)) return <Navigate to="/" replace />
   return <Outlet />
 }

@@ -1,10 +1,11 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AppShell } from '@/app/AppShell'
-import { RequireAuth, RequirePersonal } from '@/app/guards'
+import { RequireAuth, RequireExplorerOwner, RequirePersonal } from '@/app/guards'
 import { RouteError } from '@/app/RouteError'
 import { StatusScreen } from '@/components/StatusScreen'
 import { EmailLinkPage } from '@/features/auth/EmailLinkPage'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { ExplorerPanelRoute } from '@/features/panel/ExplorerPanelRoute'
 import { WelcomePage } from '@/features/profile/WelcomePage'
 import { TodayPage } from '@/features/today/TodayPage'
 import { OpeningQueries as TrainingOpeningQueries, TrainingPage } from '@/features/training/TrainingPage'
@@ -90,6 +91,12 @@ export const router = createBrowserRouter([
                     children: [
                       { path: 'alunos', lazy: StudentsPage },
                       { path: 'alunos/:alunoId', lazy: StudentPage },
+                    ],
+                  },
+                  {
+                    element: <RequireExplorerOwner />,
+                    children: [
+                      { path: 'painel', element: <ExplorerPanelRoute /> },
                     ],
                   },
                 ],
