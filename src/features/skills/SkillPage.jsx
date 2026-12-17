@@ -84,7 +84,7 @@ function TodayStrip({ todayLine, done }) {
     <section
       aria-label={done ? 'Séries da skill' : 'O que fazer hoje'}
       data-skill-today=""
-      className="jf-surface mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl px-4 py-3 sm:mt-0"
+      className="jf-surface mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl px-4 py-2.5 sm:mt-0 sm:py-3"
     >
       <p className="text-[13px] font-medium text-muted-foreground">{done ? 'Séries da skill' : 'O que fazer hoje'}</p>
       <p className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-0.5">
@@ -116,36 +116,38 @@ function SkillOverview({ skill, view, reading, own, isPlacementStart, onTechniqu
       <header data-skill-hero="" className="sm:grid sm:grid-cols-[204px_minmax(0,1fr)] sm:items-stretch sm:gap-4">
         <div
           data-state={state ?? 'disponivel'}
-          className="jf-skill-stage relative grid h-[164px] w-full place-items-center overflow-hidden rounded-3xl sm:h-[204px]"
+          className="jf-skill-stage flex h-[152px] w-full flex-col overflow-hidden rounded-3xl sm:h-[204px]"
         >
-          <div className="pointer-events-none absolute left-3 top-3 z-[2]">
+          <div className="flex shrink-0 items-center justify-between gap-2 px-3 pt-2.5">
             <StatePill state={state} />
+            {skill.boss && (
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground">
+                <Crown className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+                Chefão
+              </span>
+            )}
           </div>
-          {skill.boss && (
-            <span className="pointer-events-none absolute right-3 top-3 z-[2] inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground">
-              <Crown className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
-              Chefão
-            </span>
-          )}
-          {skill.pose ? (
-            <PoseFigure
-              skill={skill}
-              state={poseState}
-              idSuffix={`-hero-${skill.id}`}
-              className="jf-skill-stage-figure size-[144px] sm:size-[172px]"
-            />
-          ) : (
-            <SkillNode skill={skill} state={state} score={reading.fraction} size={96} />
-          )}
+          <div className="grid flex-1 place-items-center pb-2">
+            {skill.pose ? (
+              <PoseFigure
+                skill={skill}
+                state={poseState}
+                idSuffix={`-hero-${skill.id}`}
+                className="jf-skill-stage-figure size-[112px] sm:size-[152px]"
+              />
+            ) : (
+              <SkillNode skill={skill} state={state} score={reading.fraction} size={84} />
+            )}
+          </div>
         </div>
 
-        <div className="mt-3 flex min-w-0 flex-col justify-between sm:mt-0">
+        <div className="mt-2.5 flex min-w-0 flex-col justify-between sm:mt-0">
           <div>
             <h1 className="jf-display text-[2.125rem] leading-[0.98] [overflow-wrap:anywhere] sm:text-[2.5rem]">
               <Unbroken text={skill.name} />
             </h1>
-            {subtitle && <p className="mt-1 text-[14px] text-muted-foreground">{subtitle}</p>}
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+            {subtitle && <p className="mt-0.5 text-[14px] text-muted-foreground">{subtitle}</p>}
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 text-secondary-foreground">
                 <Pictogram icon={track.icon} className="size-3.5 shrink-0" style={{ color: trackColor(track) }} />
                 {track.short}
@@ -275,11 +277,11 @@ export function HowTo({ skill, embedded = false, active = true }) {
         {active && (
           offline ? (
             <div className="space-y-3">
-              <MediaSlot skill={skill} offline />
+              <MediaSlot skill={skill} offline embedded />
               <SkillMuscles skill={skill} offline embedded />
             </div>
           ) : (
-            <MediaSlot skill={skill} />
+            <MediaSlot skill={skill} embedded />
           )
         )}
         <NumberedCues title="Dicas de execução" items={skill.cues} embedded />

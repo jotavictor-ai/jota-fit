@@ -37,7 +37,7 @@ export function CriterionBar({
       data-skill-criterion=""
       data-state={activeState ?? 'offline'}
       className={cn(
-        compact ? 'rounded-2xl bg-secondary/50 p-3.5' : 'jf-surface rounded-3xl p-4 sm:p-5',
+        compact ? 'rounded-2xl bg-secondary/50 p-3.5' : 'jf-surface rounded-3xl p-3.5 sm:p-5',
         className,
       )}
     >
@@ -70,7 +70,7 @@ export function CriterionBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuetext={summary.remainingText}
-        className={cn('overflow-hidden rounded-full bg-secondary', compact ? 'mt-2.5 h-1.5' : 'mt-3 h-2')}
+        className={cn('overflow-hidden rounded-full bg-secondary', compact ? 'mt-2.5 h-1.5' : 'mt-2.5 h-2')}
       >
         <div
           className={cn('jf-progress-fill h-full rounded-full', barFillClass)}
@@ -125,7 +125,7 @@ export function CriterionBar({
         </div>
       </div>
 
-      {children && <div className="mt-3">{children}</div>}
+      {children && <div className="mt-2.5">{children}</div>}
     </section>
   )
 }
