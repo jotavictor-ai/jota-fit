@@ -8,7 +8,7 @@ baseUrl: https://jota-fit.web.app
 
 # Interruptor do Google. false = todas as páginas com noindex,nofollow e nada no robots.txt/sitemap público.
 # Só vira true com o ok do João.
-indexable: false
+indexable: true
 
 # Contagem anônima (visita, clique no botão, fim do teste), sem cookie. false desliga sem rebuild de código.
 measurement: true
