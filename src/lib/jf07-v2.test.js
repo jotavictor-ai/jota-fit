@@ -41,3 +41,40 @@ test('leitura v2 recompõe a ordem e recusa filho ausente', () => {
   const food = splitFoodDay('users/ana/foodDays/d1', { items: [{ id: 'a' }] })
   expect(joinFoodDay(food[0].data, food[0].path, new Map(food.slice(1).map(({ path, data }) => [path, data]))).items).toEqual([{ id: 'a' }])
 })
+
+test('v2 preserva plan e block quando existem e não os inventa quando ausentes', () => {
+  const withBlocks = splitProgram('users/ana/programs/p1', {
+    name: 'Plano 3 dias',
+    plan: 'corpo-inteiro-3x',
+    days: [{
+      id: 'd1',
+      name: 'Treino A',
+      focus: 'Corpo inteiro',
+      items: [
+        { id: 'i1', exerciseId: 'push-up', block: 'skill', sets: 3, restSec: 60 },
+        { id: 'i2', exerciseId: 'barbell-bench-press', block: 'forca', sets: 3, restSec: 120 },
+      ],
+    }],
+  })
+  const joinedProgram = joinProgram(withBlocks[0].data, withBlocks[0].path, new Map(withBlocks.slice(1).map(({ path, data }) => [path, data])))
+  expect(joinedProgram.plan).toBe('corpo-inteiro-3x')
+  expect(joinedProgram.days[0].items.map((item) => item.block)).toEqual(['skill', 'forca'])
+
+  const withoutBlocks = splitProgram('users/ana/programs/p2', {
+    name: 'Antigo',
+    days: [{ id: 'd1', name: 'Treino A', focus: '', items: [{ id: 'i1', exerciseId: 'push-up', sets: 3, restSec: 60 }] }],
+  })
+  const joinedLegacy = joinProgram(withoutBlocks[0].data, withoutBlocks[0].path, new Map(withoutBlocks.slice(1).map(({ path, data }) => [path, data])))
+  expect('plan' in joinedLegacy).toBe(false)
+  expect('block' in joinedLegacy.days[0].items[0]).toBe(false)
+
+  const sessWithBlock = splitSession('users/ana/sessions/s1', {
+    exercises: [
+      { itemId: 'i1', exerciseId: 'barbell-bench-press', block: 'forca', sets: [{ type: 'work', done: true }] },
+      { itemId: 'i2', exerciseId: 'push-up', sets: [{ type: 'work', done: true }] },
+    ],
+  })
+  const joinedSession = joinSession(sessWithBlock[0].data, sessWithBlock[0].path, new Map(sessWithBlock.slice(1).map(({ path, data }) => [path, data])))
+  expect(joinedSession.exercises[0].block).toBe('forca')
+  expect('block' in joinedSession.exercises[1]).toBe(false)
+})

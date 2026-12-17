@@ -74,6 +74,26 @@ describe('criar sessão', () => {
     const session = createSession({ program, day: program.days[0], date: '2026-10-14', retro: true, now: NOW })
     expect(session).toMatchObject({ date: '2026-10-14', retro: true })
   })
+
+  test('preserva block válido na sessão e ao trocar exercício, e omite quando ausente', () => {
+    const blockedProgram = {
+      ...program,
+      days: [{
+        ...program.days[0],
+        items: [
+          { ...program.days[0].items[0], block: 'forca' },
+          { ...program.days[0].items[1], block: 'invalido' },
+          program.days[0].items[2],
+        ],
+      }],
+    }
+    const session = createSession({ program: blockedProgram, day: blockedProgram.days[0], date: '2026-10-15', now: NOW })
+    expect(session.exercises[0].block).toBe('forca')
+    expect('block' in session.exercises[1]).toBe(false)
+    expect('block' in session.exercises[2]).toBe(false)
+    const swapped = swapExercise(session, 0, { id: 'dumbbell-bench', ...bench, name: 'Supino halteres' }, { lastSets: null })
+    expect(swapped.session.exercises[0].block).toBe('forca')
+  })
 })
 
 describe('séries', () => {

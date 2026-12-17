@@ -15,6 +15,7 @@ import { useSkillsCatalog } from '@/features/skills/queries'
 import { errorMessage } from '@/lib/errors'
 import { MAP_GROUPS, tracksForGroup } from '@/lib/skills/groups'
 import { openingTrack } from '@/lib/skills/ladder'
+import { blockMeta } from '@/lib/program/blocks'
 import {
   DAY_SPLITS,
   LIMITS,
@@ -152,6 +153,7 @@ function EditorRow({ items, index, onOpen, onMove }) {
           <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
             <Scheme item={item} />
             {item.restSec > 0 && <span>· {item.restSec} s</span>}
+            {item.block && <span className="text-primary">{blockMeta(item.block)?.label}</span>}
             {position === 'start' && <GroupBadge size={groupSize(items, index)} />}
           </span>
         </span>
@@ -345,7 +347,7 @@ export function ProgramEditor({ ownerUid, programId, isNew, initial, alternate =
         queryClient.setQueryData(key, (old) => (old ? { ...old, ...clean } : old))
       }
       queryClient.invalidateQueries({ queryKey: alternate ? trainingKeys.alternates(ownerUid) : trainingKeys.active(ownerUid) })
-      const saved = { name: clean.name, goal: clean.goal ?? '', days: clean.days }
+      const saved = { name: clean.name, goal: clean.goal ?? '', ...(clean.plan && { plan: clean.plan }), days: clean.days }
       setBaseline(saved)
       // Quem editou durante a gravação mantém o que digitou.
       setDraft((current) => (current === snapshot ? saved : current))
