@@ -1320,7 +1320,7 @@ service cloud.firestore {
         || isOwner(resource.data.alunoId);
     }
 
-    // ---------- explorerStats/{date}_{event}_{page}_{channel} ----------
+    // ---------- explorerStats/{date}_{event}_{page}_{channel}[_{campaign}] ----------
     // Contagem anônima das páginas públicas /calistenia (visita, clique, teste), sem login nem cookie.
     // Qualquer pessoa cria com 1 ou soma exatamente 1; ninguém lê nem apaga.
 
@@ -1336,16 +1336,24 @@ service cloud.firestore {
         return day > request.time - duration.value(2, 'd') && day < request.time + duration.value(1, 'd');
       }
 
+      function isExplorerStatCampaign(value) {
+        return value is string && value.size() >= 1 && value.size() <= 40
+          && value.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+      }
+
       function isValidExplorerStat(data) {
+        let hasCampaign = 'campaign' in data;
+        let baseId = data.date + '_' + data.event + '_' + data.page + '_' + data.channel;
         return data.keys().hasAll(['date', 'event', 'page', 'channel', 'count'])
-          && data.keys().hasOnly(['date', 'event', 'page', 'channel', 'count'])
+          && data.keys().hasOnly(['date', 'event', 'page', 'channel', 'campaign', 'count'])
           && isExplorerStatDate(data.date)
           && isTodayStat(data.date)
           && data.event in ['visita', 'clique', 'teste']
           && isExplorerPageKey(data.page)
           && isExplorerChannel(data.channel)
+          && (!hasCampaign || (data.channel == 'qr' && isExplorerStatCampaign(data.campaign)))
           && data.count is int
-          && docId == data.date + '_' + data.event + '_' + data.page + '_' + data.channel;
+          && docId == (hasCampaign ? baseId + '_' + data.campaign : baseId);
       }
 
       allow read: if false;

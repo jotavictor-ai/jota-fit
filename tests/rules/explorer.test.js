@@ -51,7 +51,9 @@ function statDoc(overrides = {}) {
     count: 1,
     ...overrides,
   }
-  const id = `${data.date}_${data.event}_${data.page}_${data.channel}`
+  const hasCampaign = Object.hasOwn(data, 'campaign') && data.campaign !== undefined
+  const baseId = `${data.date}_${data.event}_${data.page}_${data.channel}`
+  const id = hasCampaign ? `${baseId}_${data.campaign}` : baseId
   return { id, data }
 }
 
@@ -273,6 +275,73 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
       ]) {
         await assertFails(setDoc(doc(anonDb, 'explorerStats', bad.id), bad.data))
       }
+    })
+
+    test('aceita campaign no canal qr com docId sufixado e nega formatos ou canais inválidos', async () => {
+      const anonDb = env.unauthenticatedContext().firestore()
+      const maxSlug = 'a'.repeat(40)
+
+      // Positivos: qr + apice (e slug no limite de 40 caracteres)
+      for (const campaign of ['apice', 'demo-2026', maxSlug]) {
+        const { id, data } = statDoc({ page: 'hub', channel: 'qr', campaign })
+        const ref = doc(anonDb, 'explorerStats', id)
+        await assertSucceeds(setDoc(ref, data))
+        await assertSucceeds(updateDoc(ref, { count: increment(1) }))
+        await assertSucceeds(setDoc(ref, { ...data, count: increment(1) }, { merge: true }))
+        await env.withSecurityRulesDisabled(async (ctx) => {
+          const snap = await getDoc(doc(ctx.firestore(), 'explorerStats', id))
+          expect(snap.data().count).toBe(3)
+          expect(snap.data().campaign).toBe(campaign)
+        })
+      }
+
+      // Positivo via REST documents:commit com campaign
+      const host = process.env.FIRESTORE_EMULATOR_HOST
+      const restDocId = `${TODAY}_clique_hub_qr_apice`
+      const commitUrl = `http://${host}/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`
+      const restBody = {
+        writes: [
+          {
+            update: {
+              name: `projects/${PROJECT_ID}/databases/(default)/documents/explorerStats/${restDocId}`,
+              fields: {
+                date: { stringValue: TODAY },
+                event: { stringValue: 'clique' },
+                page: { stringValue: 'hub' },
+                channel: { stringValue: 'qr' },
+                campaign: { stringValue: 'apice' },
+              },
+            },
+            updateMask: { fieldPaths: ['date', 'event', 'page', 'channel', 'campaign'] },
+            updateTransforms: [{ fieldPath: 'count', increment: { integerValue: '1' } }],
+          },
+        ],
+      }
+      expect((await fetch(commitUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(restBody) })).status).toBe(200)
+      expect((await fetch(commitUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(restBody) })).status).toBe(200)
+
+      // Negativos: campanha em canal que não é qr
+      for (const channel of ['google', 'instagram', 'direto', 'outro']) {
+        const bad = statDoc({ channel, campaign: 'apice' })
+        await assertFails(setDoc(doc(anonDb, 'explorerStats', bad.id), bad.data))
+      }
+
+      // Negativos: campanha inválida (maiúscula, underscore, espaço, hífen na ponta, duplo hífen, vazia, >40, null)
+      for (const campaign of ['Apice', 'apice_1', 'apice 1', '-apice', 'apice-', 'a--b', '', 'a'.repeat(41), null]) {
+        const bad = statDoc({ channel: 'qr', campaign })
+        await assertFails(setDoc(doc(anonDb, 'explorerStats', bad.id), bad.data))
+      }
+
+      // Negativos: docId que não bate com campaign
+      const withCamp = statDoc({ page: 'inicio', channel: 'qr', campaign: 'apice' })
+      await assertFails(setDoc(doc(anonDb, 'explorerStats', `${TODAY}_visita_inicio_qr`), withCamp.data))
+      await assertFails(setDoc(doc(anonDb, 'explorerStats', `${TODAY}_visita_inicio_qr_outra`), withCamp.data))
+      const withoutCamp = statDoc({ page: 'inicio', channel: 'qr' })
+      await assertFails(setDoc(doc(anonDb, 'explorerStats', `${TODAY}_visita_inicio_qr_apice`), withoutCamp.data))
+
+      // Negativo: trocar ou remover campaign em update
+      const existingId = `${TODAY}_visita_hub_qr_apice`
+      await assertFails(updateDoc(doc(anonDb, 'explorerStats', existingId), { count: increment(1), campaign: 'outra' }))
     })
 
     test('leitura (get/list) e exclusão são negadas para todos', async () => {
