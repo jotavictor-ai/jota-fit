@@ -6,9 +6,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  row-gap: 0.5rem;
+  min-height: 0;
+  row-gap: 0.375rem;
   column-gap: 0.75rem;
-  padding-block: 0.5rem 0.625rem;
+  padding-block: 0.375rem 0.5rem;
+}
+
+.jf-gen-header--multi .jf-gen-brand {
+  min-height: 2.375rem;
 }
 
 .jf-gen-header--multi .jf-gen-nav--multi {
@@ -19,6 +24,7 @@
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
+  min-height: 2.375rem;
 }
 
 .jf-gen-header--multi .jf-gen-hub-links {
@@ -27,13 +33,13 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
-  padding-top: 0.5rem;
+  padding-top: 0.375rem;
   border-top: 1px solid var(--jf-line);
 }
 
 .jf-gen-header--multi .jf-gen-hub-links .jf-gen-nav-link {
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: 2.375rem;
   background: var(--jf-surface);
   box-shadow: var(--jf-hairline);
   color: var(--jf-muted);
@@ -50,7 +56,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-height: 3.75rem;
     padding-block: 0.5rem;
+  }
+
+  .jf-gen-header--multi .jf-gen-brand,
+  .jf-gen-header--multi .jf-gen-nav-link--accent {
+    min-height: 2.75rem;
   }
 
   .jf-gen-header--multi .jf-gen-nav--multi {
@@ -86,18 +98,19 @@
   gap: 1rem;
 }
 
-.jf-gen-conquest--multi {
+.jf-gen-conquest.jf-gen-conquest--multi {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 1.125rem;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 1rem;
   padding: clamp(1.125rem, 3.5vw, 1.625rem);
   height: 100%;
 }
 
 .jf-gen-conquest-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.75rem;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
   align-items: center;
   gap: 1rem;
 }
@@ -107,9 +120,9 @@
 }
 
 .jf-gen-conquest-pose {
-  width: 6.75rem;
-  height: 6.75rem;
-  padding: 0.5rem;
+  width: 6.5rem;
+  height: 6.5rem;
+  padding: 0.45rem;
   border-radius: var(--jf-radius-sm);
   background: color-mix(in srgb, var(--jf-bg) 60%, var(--jf-surface-raised));
   box-shadow: var(--jf-hairline);
@@ -126,18 +139,22 @@
 }
 
 .jf-gen-conquest--multi .jf-gen-kpis {
+  width: 100%;
   margin-top: 0;
 }
 
 .jf-gen-conquest--multi .jf-gen-conquest-criterion {
   margin-top: 0;
+  text-align: left;
 }
 
 .jf-gen-conquest-foot {
   margin-top: auto;
+  padding-top: 0.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  align-items: stretch;
+  gap: 0.375rem;
 }
 
 .jf-gen-conquest-foot .jf-btn {
@@ -164,8 +181,11 @@
   gap: 0.75rem;
 }
 
-/* Rótulo sutil para degrau de apoio de outra trilha na escada */
-.jf-gen-step-support-track {
+/* Rótulo discreto para degrau de apoio de outra trilha na escada */
+.jf-gen-step-support {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--jf-muted);
 }
 
@@ -176,8 +196,16 @@
     align-items: stretch;
   }
 
+  .jf-gen-conquest.jf-gen-conquest--multi {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
   .jf-gen-conquest-top {
     grid-template-columns: minmax(0, 1fr) 7.75rem;
+    min-height: 7.75rem;
   }
 
   .jf-gen-conquest-pose {
@@ -185,20 +213,17 @@
     height: 7.75rem;
   }
 
-  .jf-gen-conquest-foot {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.625rem 1rem;
-  }
-
-  .jf-gen-conquest-foot .jf-btn {
-    width: auto;
+  .jf-gen-spec-groups--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Link discreto para a escada no resultado do teste de 1 minuto (prévia) */
+/* Ajustes do teste de 1 minuto na prévia */
+.jf-quiz-tag {
+  padding: 0.25rem 0.625rem;
+  line-height: 1.2;
+}
+
 .jf-quiz-hub-wrap {
   margin-top: 0.375rem;
   display: flex;

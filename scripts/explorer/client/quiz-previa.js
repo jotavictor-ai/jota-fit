@@ -1,4 +1,4 @@
-/* global document, MutationObserver */
+/* global window, document, MutationObserver */
 // Extensão de prévia do teste de 1 minuto (carregada só quando EXPLORER_PREVIA=1).
 // Mostra um link discreto para o hub da conquista escolhida no resultado do teste.
 
@@ -24,11 +24,20 @@ export function initQuizPrevia(root) {
     return null
   }
 
+  let wasResultVisible = !resultViewEl.hidden
+
   const sync = () => {
-    if (resultViewEl.hidden) {
+    const isVisible = !resultViewEl.hidden
+    if (!isVisible) {
+      wasResultVisible = false
       wrapEl.hidden = true
       return
     }
+    if (!wasResultVisible && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    }
+    wasResultVisible = true
+
     const active = goalsEl.querySelector('[data-goal][aria-pressed="true"]')
     const hub = resolveGoalHub(goalHubs, active?.dataset?.goal)
     if (hub) {

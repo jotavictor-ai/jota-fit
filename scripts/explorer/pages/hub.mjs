@@ -27,19 +27,15 @@ function renderLadderItem(ctx, skill, index, { isFirst, isGoal, hub, showSupport
         ? '<span class="jf-gen-pill jf-gen-pill--muted">No app</span>'
         : ''
 
-  const levelMeta = supportTrack
-    ? `Degrau ${index + 1} · Nível ${escapeHtml(skill.tier)} · Apoio (${escapeHtml(supportTrack.name)})`
-    : `Degrau ${index + 1} · Nível ${escapeHtml(skill.tier)}`
-
   const inner = `${figure}
     <div class="jf-gen-step-body">
       <div class="jf-gen-step-top">
-        <span class="jf-gen-step-level">${levelMeta}</span>
+        <span class="jf-gen-step-level">Degrau ${index + 1} · Nível ${escapeHtml(skill.tier)}</span>
         ${badge}
       </div>
       <h3 class="jf-gen-step-title">${escapeHtml(skill.name)}</h3>
       ${comm ? `<p class="jf-gen-skill-comm">${escapeHtml(comm)}</p>` : ''}
-      <p class="jf-gen-step-criterion">${escapeHtml(skill.criterion)}</p>
+      <p class="jf-gen-step-criterion">${escapeHtml(skill.criterion)}</p>${supportTrack ? `\n      <p class="jf-gen-step-support">Apoio · ${escapeHtml(supportTrack.name)}</p>` : ''}
       ${equip ? `<p class="jf-gen-step-equip">${escapeHtml(equip)}</p>` : ''}
     </div>
     ${href ? CHEVRON_SVG : ''}`

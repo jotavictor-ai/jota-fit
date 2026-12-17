@@ -184,7 +184,7 @@ ${joaoSection}
       ${musclePage && musclePath ? `<a class="jf-gen-text-link" href="${escapeHtml(musclePath)}">Ver mais skills de ${escapeHtml(musclePage.label)}</a>` : ''}
     </div>
 
-    <div class="jf-gen-spec-groups">
+    <div class="jf-gen-spec-groups${equipLabels.length ? '' : ' jf-gen-spec-groups--two'}">
       <div class="jf-gen-spec-group">
         <h3>Principais</h3>
         <ul class="jf-gen-tag-list">
