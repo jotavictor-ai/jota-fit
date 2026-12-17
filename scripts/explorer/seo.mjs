@@ -90,16 +90,17 @@ export function serializeJsonLd(items) {
     .join('\n')
 }
 
-// Sitemap contém apenas páginas de valor: início, hub, 10 skills, trilha, músculo e teste (sobre fica fora).
-export function isSitemapPage(page) {
+// Sitemap contém apenas páginas de valor de produção (sobre, nao-encontrado e páginas só de prévia ficam fora).
+export function isSitemapPage(page, ctx = null) {
   const key = page?.pageKey ?? ''
-  if (key === 'inicio' || key === 'hub' || key === 'teste') return true
+  if (page?.noindex || ctx?.previaOnlyPageKeys?.has(key)) return false
+  if (key === 'inicio' || key === 'hub' || key.startsWith('hub-') || key === 'teste') return true
   return key.startsWith('skill-') || key.startsWith('trilha-') || key.startsWith('musculo-')
 }
 
 export function renderSitemapXml(ctx, pages) {
   const urls = pages
-    .filter(isSitemapPage)
+    .filter((page) => isSitemapPage(page, ctx))
     .map((page) => `  <url><loc>${escapeXml(ctx.absolute(page.path))}</loc></url>`)
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`

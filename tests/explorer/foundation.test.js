@@ -45,10 +45,12 @@ describe('contexto das páginas', () => {
     expect(ctx.skillPath('barra')).toBeNull()
     expect(ctx.appSkillHref('parada-livre')).toBe('/skills/parada-livre')
     expect(ctx.measurement).toBeNull()
-    expect(ctx.indexable).toBe(false)
+    expect(ctx.indexable).toBe(true)
+    expect(buildContext({ env: { EXPLORER_PREVIA: '1' } }).indexable).toBe(false)
     const env = { VITE_FIREBASE_PROJECT_ID: 'p', VITE_FIREBASE_API_KEY: 'k' }
     expect(buildContext({ env }).measurement).toEqual({ projectId: 'p', apiKey: 'k' })
     expect(buildContext({ env: { ...env, EXPLORER_MEDICAO: 'desligada' } }).measurement).toBeNull()
+    expect(buildContext({ env: { ...env, EXPLORER_PREVIA: '1' } }).measurement).toBeNull()
   })
 
   test('caminho da parada de mão em ordem de nível', () => {

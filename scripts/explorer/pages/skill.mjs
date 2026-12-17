@@ -36,12 +36,19 @@ function renderNeighborList(ctx, items, emptyLabel) {
   return `<ul class="jf-gen-neighbor-list">${rows}</ul>`
 }
 
-export function render(ctx) {
-  const hubPath = ctx.path(ctx.site.hub.slug)
-  const ombros = ctx.site.muscles?.find((item) => item.slug === 'ombros')
-  const ombrosPath = ombros ? ctx.path(`musculo/${ombros.slug}`) : null
+function findMusclePage(muscles, primaryMuscles, secondaryMuscles) {
+  const list = muscles ?? []
+  return (
+    list.find((item) => primaryMuscles.some((key) => item.regions.includes(key))) ??
+    list.find((item) => secondaryMuscles.some((key) => item.regions.includes(key))) ??
+    null
+  )
+}
 
+export function render(ctx) {
   return ctx.publishable.map((skill) => {
+    const hub = ctx.hubForSkill ? ctx.hubForSkill(skill.id) : ctx.site.hub
+    const hubPath = ctx.path(hub.slug)
     const slug = ctx.site.slugs[skill.id]
     const pagePath = ctx.skillPath(skill.id)
     const comm = distinctCommunityName(skill)
@@ -55,7 +62,7 @@ export function render(ctx) {
     const videoDesc = `Demonstração em loop de ${skill.name}: ${skill.cues?.[0] ?? skill.criterion}`
 
     const poseStage = renderPoseSlot(ctx, skill, {
-      state: skill.id === ctx.site.hub.goal ? 'conquistada' : 'disponivel',
+      state: skill.id === hub.goal ? 'conquistada' : 'disponivel',
       size: 280,
       idSuffix: '-main',
       variant: 'hero',
@@ -73,7 +80,8 @@ export function render(ctx) {
 
     const primaryMuscles = skill.muscles?.primary ?? []
     const secondaryMuscles = skill.muscles?.secondary ?? []
-    const worksShoulders = ombros && [...primaryMuscles, ...secondaryMuscles].some((key) => ombros.regions.includes(key))
+    const musclePage = findMusclePage(ctx.site.muscles, primaryMuscles, secondaryMuscles)
+    const musclePath = musclePage ? ctx.path(`musculo/${musclePage.slug}`) : null
     const equipLabels = (skill.equipment ?? []).map((key) => ctx.equipmentLabel(key))
 
     const prevSkills = (skill.prereqs ?? [])
@@ -108,6 +116,18 @@ export function render(ctx) {
   </div>
 </section>`
       : ''
+
+    const equipGroup = equipLabels.length
+      ? `
+      <div class="jf-gen-spec-group">
+        <h3>Equipamento</h3>
+        <ul class="jf-gen-tag-list">
+          ${equipLabels.map((label) => `<li class="jf-gen-pill">${escapeHtml(label)}</li>`).join('')}
+        </ul>
+      </div>`
+      : ''
+
+    const specsHeading = equipLabels.length ? 'Músculos e equipamento' : 'Músculos trabalhados'
 
     const body = `<section class="jf-gen-skill-hero">
   <div class="jf-gen-skill-hero-head jf-gen-enter">
@@ -160,11 +180,11 @@ ${joaoSection}
 <section class="jf-gen-section" aria-labelledby="musculos-equip-titulo">
   <div class="jf-card jf-gen-specs">
     <div class="jf-gen-specs-head">
-      <h2 id="musculos-equip-titulo" class="jf-h2">Músculos e equipamento</h2>
-      ${worksShoulders && ombrosPath ? `<a class="jf-gen-text-link" href="${escapeHtml(ombrosPath)}">Ver mais skills de ${escapeHtml(ombros.label)}</a>` : ''}
+      <h2 id="musculos-equip-titulo" class="jf-h2">${specsHeading}</h2>
+      ${musclePage && musclePath ? `<a class="jf-gen-text-link" href="${escapeHtml(musclePath)}">Ver mais skills de ${escapeHtml(musclePage.label)}</a>` : ''}
     </div>
 
-    <div class="jf-gen-spec-groups">
+    <div class="jf-gen-spec-groups${equipLabels.length ? '' : ' jf-gen-spec-groups--two'}">
       <div class="jf-gen-spec-group">
         <h3>Principais</h3>
         <ul class="jf-gen-tag-list">
@@ -178,13 +198,7 @@ ${joaoSection}
           ${secondaryMuscles.map((key) => `<li class="jf-gen-pill">${escapeHtml(ctx.muscleLabel(key))}</li>`).join('')}
         </ul>
       </div>` : ''}
-
-      <div class="jf-gen-spec-group">
-        <h3>Equipamento</h3>
-        <ul class="jf-gen-tag-list">
-          ${equipLabels.map((label) => `<li class="jf-gen-pill">${escapeHtml(label)}</li>`).join('')}
-        </ul>
-      </div>
+${equipGroup}
     </div>
   </div>
 </section>
@@ -192,7 +206,7 @@ ${joaoSection}
 <section class="jf-gen-section" aria-labelledby="degraus-vizinhos-titulo">
   <div class="jf-gen-section-head">
     <h2 id="degraus-vizinhos-titulo" class="jf-h2">Na escada de progressão</h2>
-    <a class="jf-gen-text-link" href="${escapeHtml(hubPath)}">Voltar para ${escapeHtml(ctx.site.hub.title)}</a>
+    <a class="jf-gen-text-link" href="${escapeHtml(hubPath)}">Voltar para ${escapeHtml(hub.title)}</a>
   </div>
 
   <div class="jf-gen-neighbors">
@@ -225,7 +239,7 @@ ${joaoSection}
       stickyCta: true,
       breadcrumb: [
         { name: 'Início', path: ctx.path() },
-        { name: ctx.site.hub.title, path: hubPath },
+        { name: hub.title, path: hubPath },
         { name: skill.name, path: pagePath },
       ],
       jsonLd: hasLoop ? [videoJsonLd(ctx, skill, videoDesc)] : [],

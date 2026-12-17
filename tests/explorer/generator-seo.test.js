@@ -141,9 +141,10 @@ describe('gerador Explorer: SEO, sitemap, JSON-LD e interruptor indexable', () =
       const publicRobots = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8')
       expect(publicRobots).toBe(robots)
 
-      // firebase.json atual traz X-Robots-Tag noindex para /calistenia
+      // firebase.json de produção está com o Google ligado (sem X-Robots-Tag), mas applyIndexableToHosting volta a
+      // exigir noindex quando indexable = false.
       const firebaseJson = JSON.parse(readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'))
-      expect(hostingHasExplorerNoindex(firebaseJson.hosting)).toBe(true)
+      expect(hostingHasExplorerNoindex(firebaseJson.hosting)).toBe(false)
       expect(hostingHasExplorerNoindex(applyIndexableToHosting(firebaseJson.hosting, result.ctx))).toBe(true)
     })
   })

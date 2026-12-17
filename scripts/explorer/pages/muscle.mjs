@@ -1,18 +1,24 @@
 // /calistenia/musculo/<slug>/. Dono: frente GERADOR.
 import { escapeHtml } from '../html.mjs'
-import { ARROW_SVG, renderSkillCard } from '../layout.mjs'
+import { ARROW_SVG, hubOfPhrase, renderSkillCard } from '../layout.mjs'
 import { renderBodyMap, renderEquipmentFilter } from '../sections/bodymap.mjs'
 
-export function render(ctx) {
-  const hubPath = ctx.path(ctx.site.hub.slug)
+function joinPt(items) {
+  if (items.length <= 1) return items[0] ?? ''
+  if (items.length === 2) return `${items[0]} e ${items[1]}`
+  return `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`
+}
 
+export function render(ctx) {
   return (ctx.site.muscles ?? []).map((muscle) => {
+    const hub = ctx.hubForMuscle ? ctx.hubForMuscle(muscle) : ctx.site.hub
+    const hubPath = ctx.path(hub.slug)
     const pagePath = ctx.path(`musculo/${muscle.slug}`)
     const skills = ctx.publishable
       .filter((skill) => [...skill.muscles.primary, ...skill.muscles.secondary].some((key) => muscle.regions.includes(key)))
       .sort((a, b) => ctx.byLevel(a.id, b.id))
 
-    const regionLabels = muscle.regions.map((key) => ctx.muscleLabel(key)).join(' e ')
+    const regionLabels = joinPt(muscle.regions.map((key) => ctx.muscleLabel(key)))
     const cards = skills.map((skill) => renderSkillCard(ctx, skill, { idPrefix: `muscle-${muscle.slug}` })).join('')
 
     const body = `<section class="jf-gen-page-hero jf-gen-enter">
@@ -20,7 +26,7 @@ export function render(ctx) {
   <p class="jf-lead">${skills.length} progressões públicas de calistenia que trabalham ${escapeHtml(regionLabels.toLowerCase())}.</p>
 
   <div class="jf-gen-actions">
-    <a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada da parada de mão ${ARROW_SVG}</a>
+    <a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada ${escapeHtml(hubOfPhrase(hub))} ${ARROW_SVG}</a>
   </div>
 </section>
 

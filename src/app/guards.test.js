@@ -9,7 +9,7 @@ import { OpeningQueries as SkillsQueries } from '@/features/skills/SkillsPage'
 import { useSkillProgress, useSkillsCatalog } from '@/features/skills/queries'
 import { OpeningQueries as TrainingQueries } from '@/features/training/TrainingPage'
 import { useActiveProgram } from '@/features/training/queries'
-import { RequireAuth } from './guards'
+import { RequireAuth, RequireExplorerOwner } from './guards'
 
 vi.mock('react-router', async (load) => {
   const actual = await load()
@@ -127,4 +127,26 @@ test('preserva o destino /skills/:id nos redirecionamentos de conta nova (/entra
   const r4 = navegar({ status: 'signedIn', user: { uid: 'ana' }, profile: { name: 'Ana', isNew: false }, profileStatus: 'success' }, '/skills/flexao-escapular')
   expect(r4.to).toBeNull()
   expect(r4.html).toContain('Skill aberta')
+})
+
+test('RequireExplorerOwner libera /painel só para o e-mail verificado do João e redireciona qualquer outro para /', () => {
+  function tentarPainel(user, role = 'personal') {
+    useAuth.mockReturnValue({ status: 'signedIn', user, role, profile: { name: 'Teste', isNew: false }, profileStatus: 'success' })
+    const router = createMemoryRouter([
+      {
+        element: createElement(RequireExplorerOwner),
+        children: [{ path: 'painel', element: 'Painel aberto' }],
+      },
+    ], { initialEntries: ['/painel'] })
+    try {
+      return renderToStaticMarkup(createElement(RouterProvider, { router }))
+    } finally {
+      router.dispose()
+    }
+  }
+
+  expect(tentarPainel({ uid: 'joao', email: 'joaovs.goncalves1@gmail.com', emailVerified: true })).toContain('Painel aberto')
+  expect(tentarPainel({ uid: 'joao', email: 'joaovs.goncalves1@gmail.com', emailVerified: false })).toContain('data-redirect-to="/"')
+  expect(tentarPainel({ uid: 'outro', email: 'outro@gmail.com', emailVerified: true }, 'personal')).toContain('data-redirect-to="/"')
+  expect(tentarPainel({ uid: 'ana', email: 'ana@exemplo.com', emailVerified: true }, 'aluno')).toContain('data-redirect-to="/"')
 })

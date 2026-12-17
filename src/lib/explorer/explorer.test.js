@@ -17,11 +17,12 @@ vi.mock('firebase/firestore', () => ({
   doc: (...parts) => parts.slice(1).join('/'),
   getDoc: vi.fn(),
   getDocFromServer: vi.fn(),
+  increment: (n) => ({ __inc: n }),
   serverTimestamp: () => '__SERVER_TIME__',
   setDoc: vi.fn(),
 }))
 
-const { readExplorerEntry, syncExplorerEntry } = await import('./store.js')
+const { buildAccountStatPayload, readExplorerEntry, syncExplorerEntry } = await import('./store.js')
 
 function memoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial))
@@ -107,36 +108,103 @@ describe('storage e critério de conta nova', () => {
   })
 })
 
-describe('syncExplorerEntry e fallback quando a regra recusa', () => {
-  test('grava users/{uid}/explorer/entrada uma vez para conta nova e limpa jf.explorer.v1', async () => {
-    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ v: 1, origin: VALID_ORIGIN, quiz: VALID_QUIZ }) })
+describe('syncExplorerEntry, contador conta e fallback quando a regra recusa', () => {
+  test('grava users/{uid}/explorer/entrada, soma 1 no evento conta e limpa jf.explorer.v1', async () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ v: 1, origin: { ...VALID_ORIGIN, campaign: 'apice' }, quiz: VALID_QUIZ }) })
     const getServer = vi.fn().mockResolvedValue({ exists: () => false })
     const writeDoc = vi.fn().mockResolvedValue(undefined)
+    const writeStat = vi.fn().mockResolvedValue(undefined)
+    const at = Date.parse('2026-12-18T01:30:00.000Z') // 22:30 do dia 17/12 em Fortaleza
 
-    const result = await syncExplorerEntry('uid-novo', { isNew: true, storage, getServer, writeDoc, now: () => '__TS__' })
+    const result = await syncExplorerEntry('uid-novo', {
+      isNew: true,
+      storage,
+      getServer,
+      writeDoc,
+      writeStat,
+      now: () => '__TS__',
+      statAt: () => at,
+    })
     expect(result.status).toBe('created')
     expect(writeDoc).toHaveBeenCalledOnce()
     expect(writeDoc.mock.calls[0][0]).toBe('users/uid-novo/explorer/entrada')
     expect(writeDoc.mock.calls[0][1]).toMatchObject({
       channel: 'qr',
       page: 'teste',
-      campaign: 'teste',
+      campaign: 'apice',
       quiz: VALID_QUIZ,
       createdAt: '__TS__',
     })
+    expect(writeStat).toHaveBeenCalledOnce()
+    expect(writeStat.mock.calls[0]).toEqual([
+      'explorerStats/2026-12-17_conta_teste_qr_apice',
+      {
+        date: '2026-12-17',
+        event: 'conta',
+        page: 'teste',
+        channel: 'qr',
+        campaign: 'apice',
+        count: { __inc: 1 },
+      },
+      { merge: true },
+    ])
     expect(storage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('não sobrescreve documento já existente no servidor', async () => {
+  test('evento conta omite campaign em canal não-qr e quando campanha não é slug válido', () => {
+    const at = Date.parse('2026-12-17T15:00:00.000Z')
+    expect(buildAccountStatPayload({ channel: 'google', page: 'hub', campaign: 'apice' }, { at })).toEqual({
+      docId: '2026-12-17_conta_hub_google',
+      data: { date: '2026-12-17', event: 'conta', page: 'hub', channel: 'google' },
+    })
+    expect(buildAccountStatPayload({ channel: 'qr', page: 'hub', campaign: 'APICE' }, { at })).toEqual({
+      docId: '2026-12-17_conta_hub_qr_apice',
+      data: { date: '2026-12-17', event: 'conta', page: 'hub', channel: 'qr', campaign: 'apice' },
+    })
+    expect(buildAccountStatPayload({ channel: 'qr', page: 'hub', campaign: 'apice_invalida' }, { at })).toEqual({
+      docId: '2026-12-17_conta_hub_qr',
+      data: { date: '2026-12-17', event: 'conta', page: 'hub', channel: 'qr' },
+    })
+    expect(buildAccountStatPayload({ channel: null, page: null }, { at })).toBeNull()
+  })
+
+  test('conta antiga que só fez o teste não incrementa evento conta', async () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ v: 1, origin: VALID_ORIGIN, quiz: VALID_QUIZ }) })
+    const getServer = vi.fn().mockResolvedValue({ exists: () => false })
+    const writeDoc = vi.fn().mockResolvedValue(undefined)
+    const writeStat = vi.fn().mockResolvedValue(undefined)
+
+    const result = await syncExplorerEntry('uid-antigo', { isNew: false, storage, getServer, writeDoc, writeStat, now: () => '__TS__' })
+    expect(result.status).toBe('created')
+    expect(writeDoc).toHaveBeenCalledOnce()
+    expect(writeStat).not.toHaveBeenCalled()
+  })
+
+  test('falha ao somar evento conta é silenciosa e não atrapalha o cadastro', async () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ v: 1, origin: VALID_ORIGIN, quiz: null }) })
+    const getServer = vi.fn().mockResolvedValue({ exists: () => false })
+    const writeDoc = vi.fn().mockResolvedValue(undefined)
+    const writeStat = vi.fn().mockRejectedValue(new Error('permission-denied'))
+
+    const result = await syncExplorerEntry('uid-novo', { isNew: true, storage, getServer, writeDoc, writeStat, now: () => '__TS__' })
+    expect(result.status).toBe('created')
+    expect(writeDoc).toHaveBeenCalledOnce()
+    expect(writeStat).toHaveBeenCalledOnce()
+    expect(storage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  test('não sobrescreve documento já existente no servidor nem soma conta de novo', async () => {
     const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ v: 1, origin: VALID_ORIGIN, quiz: VALID_QUIZ }) })
     const existing = { channel: 'google', page: 'hub', campaign: null, originAt: VALID_ORIGIN.at, quiz: null }
     const getServer = vi.fn().mockResolvedValue({ exists: () => true, data: () => existing })
     const writeDoc = vi.fn()
+    const writeStat = vi.fn()
 
-    const result = await syncExplorerEntry('uid-1', { isNew: true, storage, getServer, writeDoc })
+    const result = await syncExplorerEntry('uid-1', { isNew: true, storage, getServer, writeDoc, writeStat })
     expect(result.status).toBe('exists')
     expect(result.entry).toEqual(existing)
     expect(writeDoc).not.toHaveBeenCalled()
+    expect(writeStat).not.toHaveBeenCalled()
   })
 
   test('se o Firestore recusar (permission-denied na prévia), segue normal e mantém o localStorage', async () => {

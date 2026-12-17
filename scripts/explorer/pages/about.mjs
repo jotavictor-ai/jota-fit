@@ -1,13 +1,23 @@
 // /calistenia/sobre/. Dono: frente GERADOR.
 import { escapeHtml } from '../html.mjs'
-import { ARROW_SVG } from '../layout.mjs'
+import { ARROW_SVG, hubOfPhrase } from '../layout.mjs'
 import { authorPersonJsonLd } from '../seo.mjs'
 
 export function render(ctx) {
   const authorName = ctx.site.author?.name ?? 'João Victor'
   const instagram = ctx.site.author?.instagram ?? 'jotav.fit'
   const pagePath = ctx.path('sobre')
-  const hubPath = ctx.path(ctx.site.hub.slug)
+  const hubs = ctx.hubs?.length ? ctx.hubs : [{ ...ctx.site.hub, pageKey: 'hub' }]
+  const hubPath = ctx.path(hubs[0].slug)
+  const ctaBlock = hubs.length > 1
+    ? `<div class="jf-gen-about-cta jf-gen-about-cta--multi">
+    ${hubs.map((hub, index) => (index === 0
+      ? `<a class="jf-btn" href="${escapeHtml(ctx.path(hub.slug))}">Explorar a escada ${escapeHtml(hubOfPhrase(hub))} ${ARROW_SVG}</a>`
+      : `<a class="jf-btn jf-btn--ghost" href="${escapeHtml(ctx.path(hub.slug))}">Ver a escada ${escapeHtml(hubOfPhrase(hub))}</a>`)).join('\n    ')}
+  </div>`
+    : `<div class="jf-gen-about-cta">
+    <a class="jf-btn" href="${escapeHtml(hubPath)}">Explorar a escada da parada de mão ${ARROW_SVG}</a>
+  </div>`
 
   const body = `<article class="jf-gen-about jf-gen-enter">
   <header class="jf-gen-page-hero">
@@ -39,9 +49,7 @@ export function render(ctx) {
     <p>O mapa muscular exibido nas páginas públicas usa a biblioteca react-body-highlighter, distribuída sob licença MIT.</p>
   </section>
 
-  <div class="jf-gen-about-cta">
-    <a class="jf-btn" href="${escapeHtml(hubPath)}">Explorar a escada da parada de mão ${ARROW_SVG}</a>
-  </div>
+  ${ctaBlock}
 </article>`
 
   return [{

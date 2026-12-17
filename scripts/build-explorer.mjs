@@ -31,10 +31,14 @@ function copyFonts(fontsDir) {
   return copied
 }
 
-async function bundleClients(assetsDir) {
+async function bundleClients(assetsDir, { previa = false } = {}) {
   const dir = resolve(ROOT, 'scripts/explorer/client')
   const files = {}
-  for (const name of readdirSync(dir).filter((file) => file.endsWith('.js')).sort()) {
+  const names = readdirSync(dir)
+    .filter((file) => file.endsWith('.js'))
+    .filter((file) => previa || !file.endsWith('-previa.js'))
+    .sort()
+  for (const name of names) {
     const bundle = await rolldown({ input: resolve(dir, name), platform: 'browser' })
     const { output } = await bundle.generate({ format: 'esm', minify: true })
     await bundle.close()
@@ -55,10 +59,14 @@ function minifyCss(css) {
     .trim()
 }
 
-function bundleStyles(assetsDir) {
+function bundleStyles(assetsDir, { previa = false } = {}) {
   const dir = resolve(ROOT, 'scripts/explorer/styles')
   const parts = [readFileSync(resolve(ROOT, 'scripts/explorer/tokens.css'), 'utf8')]
-  for (const name of readdirSync(dir).filter((file) => file.endsWith('.css')).sort()) {
+  const names = readdirSync(dir)
+    .filter((file) => file.endsWith('.css'))
+    .filter((file) => previa || file !== 'previa.css')
+    .sort()
+  for (const name of names) {
     parts.push(readFileSync(resolve(dir, name), 'utf8'))
   }
   const css = minifyCss(parts.join('\n'))
@@ -78,8 +86,8 @@ export async function buildExplorer({ distDir = resolve(ROOT, 'dist'), site, cat
   mkdirSync(assetsDir, { recursive: true })
 
   const fonts = copyFonts(fontsDir)
-  const scripts = await bundleClients(assetsDir)
-  const style = bundleStyles(assetsDir)
+  const scripts = await bundleClients(assetsDir, ctx)
+  const style = bundleStyles(assetsDir, ctx)
   ctx.assets = { scripts, style, fonts }
 
   const pages = []

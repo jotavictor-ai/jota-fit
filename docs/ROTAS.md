@@ -41,6 +41,7 @@ A configuração da Vercel reserva os caminhos que começam com `/api/` e redire
 | GET | `/perfil` | Aluno ou personal | `ProfilePage` |
 | GET | `/alunos` | Personal | `StudentsPage` |
 | GET | `/alunos/:alunoId` | Personal | `StudentPage` |
+| GET | `/painel` | Aluno ou personal | `ExplorerPanelRoute` |
 | GET | `*` | Pública | Redireciona para `/` |
 
 ## Vercel e /api/

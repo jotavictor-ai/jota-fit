@@ -1320,9 +1320,9 @@ service cloud.firestore {
         || isOwner(resource.data.alunoId);
     }
 
-    // ---------- explorerStats/{date}_{event}_{page}_{channel} ----------
-    // Contagem anônima das páginas públicas /calistenia (visita, clique, teste), sem login nem cookie.
-    // Qualquer pessoa cria com 1 ou soma exatamente 1; ninguém lê nem apaga.
+    // ---------- explorerStats/{date}_{event}_{page}_{channel}[_{campaign}] ----------
+    // Contagem anônima do Explorer (visita, clique, teste nas páginas públicas; conta no app), sem cookie.
+    // Qualquer pessoa cria com 1 ou soma exatamente 1; só o João lê; ninguém apaga.
 
     match /explorerStats/{docId} {
       function isExplorerStatDate(value) {
@@ -1336,19 +1336,29 @@ service cloud.firestore {
         return day > request.time - duration.value(2, 'd') && day < request.time + duration.value(1, 'd');
       }
 
-      function isValidExplorerStat(data) {
-        return data.keys().hasAll(['date', 'event', 'page', 'channel', 'count'])
-          && data.keys().hasOnly(['date', 'event', 'page', 'channel', 'count'])
-          && isExplorerStatDate(data.date)
-          && isTodayStat(data.date)
-          && data.event in ['visita', 'clique', 'teste']
-          && isExplorerPageKey(data.page)
-          && isExplorerChannel(data.channel)
-          && data.count is int
-          && docId == data.date + '_' + data.event + '_' + data.page + '_' + data.channel;
+      function isExplorerStatCampaign(value) {
+        return value is string && value.size() >= 1 && value.size() <= 40
+          && value.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
       }
 
-      allow read: if false;
+      function isValidExplorerStat(data) {
+        let hasCampaign = 'campaign' in data;
+        let baseId = data.date + '_' + data.event + '_' + data.page + '_' + data.channel;
+        return data.keys().hasAll(['date', 'event', 'page', 'channel', 'count'])
+          && data.keys().hasOnly(['date', 'event', 'page', 'channel', 'campaign', 'count'])
+          && isExplorerStatDate(data.date)
+          && isTodayStat(data.date)
+          && data.event in ['visita', 'clique', 'teste', 'conta']
+          && isExplorerPageKey(data.page)
+          && isExplorerChannel(data.channel)
+          && (!hasCampaign || (data.channel == 'qr' && isExplorerStatCampaign(data.campaign)))
+          && data.count is int
+          && docId == (hasCampaign ? baseId + '_' + data.campaign : baseId);
+      }
+
+      allow read: if isSignedIn()
+        && request.auth.token.get('email', '') == 'joaovs.goncalves1@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
       allow create: if isValidExplorerStat(request.resource.data)
         && request.resource.data.count == 1;
       allow update: if isValidExplorerStat(request.resource.data)

@@ -67,7 +67,8 @@ O gerador lê as referências diretas de documento e coleção em `src/lib` e a 
 | --- | --- |
 | [src/lib/coach.js](../src/lib/coach.js) | `/coachLinks/{id}`, `/invites/{id}`, `/users/{uid}` |
 | [src/lib/exercises.js](../src/lib/exercises.js) | `/users/{uid}/exercises/{id}` |
-| [src/lib/explorer/store.js](../src/lib/explorer/store.js) | `/users/{uid}/explorer/entrada` |
+| [src/lib/explorer/panelStore.js](../src/lib/explorer/panelStore.js) | `/explorerStats/{id}` |
+| [src/lib/explorer/store.js](../src/lib/explorer/store.js) | `/explorerStats/{id}`, `/users/{uid}/explorer/entrada` |
 | [src/lib/exportacao/leitura.js](../src/lib/exportacao/leitura.js) | `/coachLinks/{id}`, `/invites/{id}`, `/users/{uid}` |
 | [src/lib/food/store.js](../src/lib/food/store.js) | `/users/{uid}/foodDays/{id}`, `/users/{uid}/foods/{id}`, `/users/{uid}/meals/{id}`, `/users/{uid}/nutrition/profile`, `/users/{uid}/stats/body`, `/users/{uid}/stats/nutrition`, `/users/{uid}/weights/{id}` |
 | [src/lib/intake/store.js](../src/lib/intake/store.js) | `/users/{uid}/intake/main` |
@@ -179,11 +180,11 @@ Cada linha reproduz uma cláusula `allow` com o caminho completo e o ponto exato
 | `/coachLinks/{linkId}` | Criar | `isValidAccept()` | [L1308](../firestore.rules#L1308) |
 | `/coachLinks/{linkId}` | Alterar | `isPersonal() && request.auth.uid == resource.data.personalUid && changedOnly(['status', 'updatedAt']) && request.resource.data.updatedAt == request.time && resource.data.status in ['active', 'paused'] && request.resource.data.status in ['active', 'paused']` | [L1311](../firestore.rules#L1311) |
 | `/coachLinks/{linkId}` | Excluir | `(isPersonal() && request.auth.uid == resource.data.personalUid) \|\| isOwner(resource.data.alunoId)` | [L1319](../firestore.rules#L1319) |
-| `/explorerStats/{docId}` | Ler | `false` | [L1351](../firestore.rules#L1351) |
-| `/explorerStats/{docId}` | Criar | `isValidExplorerStat(request.resource.data) && request.resource.data.count == 1` | [L1352](../firestore.rules#L1352) |
-| `/explorerStats/{docId}` | Alterar | `isValidExplorerStat(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count']) && resource.data.count is int && request.resource.data.count == resource.data.count + 1` | [L1354](../firestore.rules#L1354) |
-| `/explorerStats/{docId}` | Excluir | `false` | [L1358](../firestore.rules#L1358) |
-| `/{document=**}` | Ler, Gravar | `false` | [L1364](../firestore.rules#L1364) |
+| `/explorerStats/{docId}` | Ler | `isSignedIn() && request.auth.token.get('email', '') == 'joaovs.goncalves1@gmail.com' && request.auth.token.get('email_verified', false) == true` | [L1359](../firestore.rules#L1359) |
+| `/explorerStats/{docId}` | Criar | `isValidExplorerStat(request.resource.data) && request.resource.data.count == 1` | [L1362](../firestore.rules#L1362) |
+| `/explorerStats/{docId}` | Alterar | `isValidExplorerStat(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count']) && resource.data.count is int && request.resource.data.count == resource.data.count + 1` | [L1364](../firestore.rules#L1364) |
+| `/explorerStats/{docId}` | Excluir | `false` | [L1368](../firestore.rules#L1368) |
+| `/{document=**}` | Ler, Gravar | `false` | [L1374](../firestore.rules#L1374) |
 
 <!-- docs-gen:fim regras -->
 
@@ -222,6 +223,6 @@ Os validadores abaixo declaram uma lista fechada de campos no primeiro nível. A
 | [isValidExplorerEntry](../firestore.rules#L1181) | `channel`, `page`, `campaign`, `originAt`, `quiz`, `createdAt` | Nenhum |
 | [isValidNewInvite](../firestore.rules#L1210) | `personalUid`, `personalName`, `status`, `createdAt`, `expiresAt`, `usedBy` | `note` |
 | [isValidAccept](../firestore.rules#L1277) | `personalUid`, `alunoId`, `status`, `inviteToken`, `personalName`, `alunoName`, `alunoPhotoURL`, `createdAt`, `updatedAt` | Nenhum |
-| [isValidExplorerStat](../firestore.rules#L1339) | `date`, `event`, `page`, `channel`, `count` | Nenhum |
+| [isValidExplorerStat](../firestore.rules#L1344) | `date`, `event`, `page`, `channel`, `count` | `campaign` |
 
 <!-- docs-gen:fim campos -->

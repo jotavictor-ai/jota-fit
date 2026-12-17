@@ -7,15 +7,24 @@ export const EVENTS = new Set(['visita', 'clique', 'teste'])
 export const CHANNELS = new Set(['qr', 'instagram', 'google', 'direto', 'outro'])
 
 const PAGE_KEY_RE = /^[a-z0-9-]{1,60}$/
+const CAMPAIGN_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const MAX_CAMPAIGN_LEN = 40
 const GOOGLE_HOST_RE = /^(?:[a-z0-9-]+\.)*google\.(?:com(?:\.[a-z]{2})?|co\.[a-z]{2}|[a-z]{2,3})$/i
+
+export function normalizeCampaign(value) {
+  if (typeof value !== 'string') return null
+  const clean = value.trim().toLowerCase()
+  if (clean.length < 1 || clean.length > MAX_CAMPAIGN_LEN) return null
+  return CAMPAIGN_SLUG_RE.test(clean) ? clean : null
+}
 
 export function detectChannel({ search = '', referrer = '' } = {}) {
   const params = new URLSearchParams(search)
   const origem = (params.get('origem') ?? '').trim()
   const qrMatch = origem.match(/^qr-(.+)$/i)
   if (qrMatch) {
-    const campaign = qrMatch[1].trim().slice(0, 60)
-    if (campaign) return { channel: 'qr', campaign }
+    const campaign = normalizeCampaign(qrMatch[1])
+    return campaign ? { channel: 'qr', campaign } : { channel: 'qr' }
   }
 
   const utmSource = (params.get('utm_source') ?? '').trim().toLowerCase()
@@ -50,25 +59,43 @@ export function buildCommitUrl({ projectId, apiKey }) {
   return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:commit?key=${encodeURIComponent(apiKey)}`
 }
 
-export function buildCommitBody({ projectId, date, event, page, channel }) {
+export function buildCommitBody({ projectId, date, event, page, channel, campaign } = {}) {
   if (!projectId || !EVENTS.has(event) || !CHANNELS.has(channel) || !PAGE_KEY_RE.test(page ?? '')) {
     return null
   }
-  const docId = `${date}_${event}_${page}_${channel}`
+  const hasCampaign = campaign !== undefined && campaign !== null && campaign !== ''
+  if (hasCampaign) {
+    if (
+      channel !== 'qr'
+      || typeof campaign !== 'string'
+      || campaign.length > MAX_CAMPAIGN_LEN
+      || !CAMPAIGN_SLUG_RE.test(campaign)
+    ) {
+      return null
+    }
+  }
+  const docId = hasCampaign
+    ? `${date}_${event}_${page}_${channel}_${campaign}`
+    : `${date}_${event}_${page}_${channel}`
+  const fields = {
+    date: { stringValue: date },
+    event: { stringValue: event },
+    page: { stringValue: page },
+    channel: { stringValue: channel },
+    ...(hasCampaign ? { campaign: { stringValue: campaign } } : {}),
+  }
+  const fieldPaths = hasCampaign
+    ? ['date', 'event', 'page', 'channel', 'campaign']
+    : ['date', 'event', 'page', 'channel']
   return {
     writes: [
       {
         update: {
           name: `projects/${projectId}/databases/(default)/documents/explorerStats/${docId}`,
-          fields: {
-            date: { stringValue: date },
-            event: { stringValue: event },
-            page: { stringValue: page },
-            channel: { stringValue: channel },
-          },
+          fields,
         },
         updateMask: {
-          fieldPaths: ['date', 'event', 'page', 'channel'],
+          fieldPaths,
         },
         updateTransforms: [
           {
@@ -113,10 +140,10 @@ export function recordFirstOrigin(storage, { storageKey = STORAGE_KEY, search = 
   return origin
 }
 
-export function sendStat({ measurement, event, page, channel, now = new Date(), fetchImpl = typeof fetch === 'function' ? fetch : null }) {
+export function sendStat({ measurement, event, page, channel, campaign, now = new Date(), fetchImpl = typeof fetch === 'function' ? fetch : null }) {
   if (!measurement?.projectId || !measurement?.apiKey || !fetchImpl) return false
   const date = fortalezaDate(now)
-  const body = buildCommitBody({ projectId: measurement.projectId, date, event, page, channel })
+  const body = buildCommitBody({ projectId: measurement.projectId, date, event, page, channel, campaign })
   if (!body) return false
 
   try {
@@ -268,8 +295,11 @@ export function bootExplorerClient() {
 
   const explicit = detectChannel({ search, referrer: '' })
   const channel = explicit.channel === 'qr' || explicit.channel === 'instagram' ? explicit.channel : origin.channel
+  const campaign = channel === 'qr'
+    ? normalizeCampaign(explicit.channel === 'qr' ? explicit.campaign : origin.campaign)
+    : undefined
 
-  const track = (event) => sendStat({ measurement, event, page, channel })
+  const track = (event) => sendStat({ measurement, event, page, channel, campaign })
   window.jfTrack = track
 
   track('visita')
