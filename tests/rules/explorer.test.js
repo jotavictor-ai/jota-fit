@@ -9,9 +9,11 @@ import {
   getDoc,
   getDocs,
   increment,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore'
 import { ANA, BETO, JOAO, PAULA, PROJECT_ID, aluno, createEnv, personal, seed } from './setup.js'
 
@@ -377,17 +379,36 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
       })
     })
 
-    test('leitura (get/list) e exclusão são negadas para todos', async () => {
-      const { id, data } = statDoc()
+    test('só o João com e-mail verificado lê explorerStats; outros e anônimo não leem; ninguém apaga', async () => {
+      const { id, data } = statDoc({ page: 'hub', channel: 'qr', campaign: 'apice' })
       await assertSucceeds(setDoc(doc(env.unauthenticatedContext().firestore(), 'explorerStats', id), data))
 
-      for (const db of [
+      // João com e-mail verificado: lê documento e consulta por data, mas não apaga
+      const joaoDono = env.authenticatedContext('joao-dono', {
+        email: 'joaovs.goncalves1@gmail.com',
+        email_verified: true,
+      }).firestore()
+      const snap = await assertSucceeds(getDoc(doc(joaoDono, 'explorerStats', id)))
+      expect(snap.exists()).toBe(true)
+      expect(snap.data().campaign).toBe('apice')
+
+      const listSnap = await assertSucceeds(getDocs(query(collection(joaoDono, 'explorerStats'), where('date', '>=', TODAY))))
+      expect(listSnap.size).toBe(1)
+      await assertFails(deleteDoc(doc(joaoDono, 'explorerStats', id)))
+
+      // Bloqueados para leitura e exclusão: anônimo, aluno, personal de outro e-mail, outro usuário verificado e João sem verificação
+      const blocked = [
         env.unauthenticatedContext().firestore(),
         aluno(env, ANA),
         personal(env, JOAO),
-      ]) {
+        env.authenticatedContext('outro-verificado', { email: 'outro@gmail.com', email_verified: true, role: 'personal' }).firestore(),
+        env.authenticatedContext('joao-sem-verif', { email: 'joaovs.goncalves1@gmail.com', email_verified: false }).firestore(),
+        env.authenticatedContext('joao-sem-claim', { email: 'joaovs.goncalves1@gmail.com' }).firestore(),
+      ]
+      for (const db of blocked) {
         await assertFails(getDoc(doc(db, 'explorerStats', id)))
         await assertFails(getDocs(collection(db, 'explorerStats')))
+        await assertFails(getDocs(query(collection(db, 'explorerStats'), where('date', '>=', TODAY))))
         await assertFails(deleteDoc(doc(db, 'explorerStats', id)))
       }
     })

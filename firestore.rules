@@ -1322,7 +1322,7 @@ service cloud.firestore {
 
     // ---------- explorerStats/{date}_{event}_{page}_{channel}[_{campaign}] ----------
     // Contagem anônima do Explorer (visita, clique, teste nas páginas públicas; conta no app), sem cookie.
-    // Qualquer pessoa cria com 1 ou soma exatamente 1; ninguém lê nem apaga.
+    // Qualquer pessoa cria com 1 ou soma exatamente 1; só o João lê; ninguém apaga.
 
     match /explorerStats/{docId} {
       function isExplorerStatDate(value) {
@@ -1356,7 +1356,9 @@ service cloud.firestore {
           && docId == (hasCampaign ? baseId + '_' + data.campaign : baseId);
       }
 
-      allow read: if false;
+      allow read: if isSignedIn()
+        && request.auth.token.get('email', '') == 'joaovs.goncalves1@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
       allow create: if isValidExplorerStat(request.resource.data)
         && request.resource.data.count == 1;
       allow update: if isValidExplorerStat(request.resource.data)
