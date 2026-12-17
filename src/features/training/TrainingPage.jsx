@@ -7,11 +7,11 @@ import { ErrorBlock, LoadingLine } from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ALTERNATES_PATH, workoutPath } from '@/lib/program/alternates'
-import { programHasBlocks } from '@/lib/program/blocks'
+import { BLOCK_META, TRAINING_BLOCKS, programHasBlocks } from '@/lib/program/blocks'
 import { AlternatesPanel } from './AlternatesPanel'
 import { errorMessage } from '@/lib/errors'
 import { firstName, plural } from '@/lib/utils'
-import { DayCard } from './display'
+import { BlockBadge, DayCard } from './display'
 import { useActiveProgram, useActiveSession, useHasCoach } from './queries'
 import { RetroButton } from './RetroSheet'
 
@@ -235,6 +235,23 @@ export function TrainingPage() {
 
       <TrainingTabs />
       <RunningWorkout session={running.data} />
+
+      {blocked && days.length > 0 && (
+        <section aria-label="Estrutura dos 4 blocos" className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {TRAINING_BLOCKS.map((id) => {
+            const meta = BLOCK_META[id]
+            return (
+              <div key={id} className="jf-surface rounded-2xl px-3.5 py-3">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="jf-display text-[1.25rem] leading-none">{meta.label}</span>
+                  <BlockBadge meta={meta} className="h-5 px-2 text-[10px]" />
+                </div>
+                <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{meta.description}</p>
+              </div>
+            )
+          })}
+        </section>
+      )}
 
       {days.length === 0 ? (
         <EmptyState art="programa" title="Adicione o primeiro dia" action={mine ? (

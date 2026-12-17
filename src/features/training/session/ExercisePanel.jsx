@@ -8,7 +8,7 @@ import { formatDelta, formatSet, headline } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
 import { lastProgress } from '@/lib/training/stats'
 import { cn } from '@/lib/utils'
-import { Scheme } from '../display'
+import { BlockBadge, Scheme } from '../display'
 
 const HISTORY_KEY = { duration: 'topDurationSec', distance: 'topDistanceM', reps: 'topReps' }
 
@@ -92,7 +92,7 @@ export function LastTime({ stats, status, tracking, today, exercise }) {
 // Cabeçalho do exercício atual: mapa muscular, nome, meta do personal, bi-set, observação e ações.
 // `towards`: a skill em progresso que este exercício treina (selo discreto "Treina para Front lever", sem artigo:
 // os nomes das skills misturam masculino, feminino e inglês).
-export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, onSwap, onSkip, towards = null }) {
+export function ExerciseHeader({ exercise, block = null, groupInfo, note, video, canChange, onSwap, onSkip, towards = null }) {
   const { ex, target } = exercise
   return (
     <>
@@ -104,6 +104,12 @@ export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, on
             <Scheme item={{ ex, ...target }} />
             {target.restSec > 0 && <span className="whitespace-nowrap">· descanso {formatSeconds(target.restSec)}</span>}
           </p>
+          {block && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+              <BlockBadge meta={block} />
+              <span className="min-w-0">{block.label}: {block.description.toLowerCase()}</span>
+            </p>
+          )}
           {groupInfo && (
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
               <span className="inline-flex h-6 items-center rounded-full px-2 text-[11px] font-bold tracking-[0.08em] text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.45)]">

@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { ALTERNATES_PATH, isAlternateProgram, workoutPath } from '@/lib/program/alternates'
+import { groupItemsByBlock, hasBlocks } from '@/lib/program/blocks'
 import { daySummary } from '@/lib/program/model'
+import { usesDynamicBlocks } from '@/lib/plans/resolve'
 import { MAP_GROUPS } from '@/lib/skills/groups'
 import { usesLadderDay } from '@/lib/skills/ladder'
 import { formatSet } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
-import { DayHero, ExerciseItemRow } from './display'
+import { BlockCardHeader, DayHero, ExerciseItemRow } from './display'
 import { useActiveProgram, useActiveSession, useExerciseStatsMany, useProgram } from './queries'
 import { canStartWorkout, startDaySession, useDayPreview } from './session-start'
 
@@ -81,11 +83,19 @@ export function DayPage() {
   }
 
   const summary = daySummary(day)
+  const blocks = groupItemsByBlock(day.items)
+  const usesDynamicDay = hasBlocks(savedDay?.items) ? usesDynamicBlocks(savedDay) : usesLadderDay(savedDay)
   const splitLabel = MAP_GROUPS.find(({ id }) => id === day.split)?.label
   const query = new URLSearchParams({ dia: day.id })
   if (alternateId) query.set('alternativo', alternateId)
   const sessionPath = workoutPath('sessao', { programId: program.id, dayId: day.id })
   if (alunoId) query.set('aluno', alunoId)
+
+  const itemHref = (item) => (
+    item.skillId
+      ? `/skills/${item.skillId}${alunoId ? `?aluno=${alunoId}` : ''}`
+      : `/treino/exercicio/${encodeURIComponent(item.exerciseId)}?${query}&item=${item.id}`
+  )
 
   return (
     <>
@@ -101,11 +111,41 @@ export function DayPage() {
 
       <DayHero day={day} />
 
-      {day.ladderTrack && !day.openingSkillId && (
+      {!blocks && day.ladderTrack && !day.openingSkillId && (
         <p className="mt-4 text-sm text-secondary-foreground">Você chegou ao fim desta trilha.</p>
       )}
       {day.items.length === 0 ? (
         <p className="jf-surface mt-4 rounded-3xl px-5 py-4 text-muted-foreground">Esse dia ainda não tem exercícios.</p>
+      ) : blocks ? (
+        <div className="mt-4 space-y-3" aria-label={`Blocos do ${day.name}`}>
+          {blocks.map((group) => {
+            const blockItems = group.entries.map((entry) => entry.item)
+            return (
+              <section key={group.id} aria-labelledby={`bloco-${group.id}`} className="jf-surface overflow-hidden rounded-3xl">
+                <BlockCardHeader group={group} headingId={`bloco-${group.id}`} />
+                {blockItems.length === 0 ? (
+                  <p className="px-4 py-3.5 text-sm text-muted-foreground">
+                    {group.id === 'skill' && day.ladderTrack && !day.openingSkillId
+                      ? 'Você chegou ao fim desta trilha.'
+                      : 'Nenhum exercício neste bloco.'}
+                  </p>
+                ) : (
+                  <ol aria-label={`Exercícios de ${group.label}`} className="divide-y divide-border/70">
+                    {blockItems.map((item, localIndex) => (
+                      <ExerciseItemRow
+                        key={item.id}
+                        items={blockItems}
+                        index={localIndex}
+                        to={itemHref(item)}
+                        last={lastLabel(stats.byId[item.exerciseId], item.ex.tracking)}
+                      />
+                    ))}
+                  </ol>
+                )}
+              </section>
+            )
+          })}
+        </div>
       ) : (
         <ol aria-label={`Exercícios do ${day.name}`} className="jf-surface mt-4 divide-y divide-border/70 overflow-hidden rounded-3xl">
           {day.items.map((item, index) => (
@@ -113,7 +153,7 @@ export function DayPage() {
               key={item.id}
               items={day.items}
               index={index}
-              to={item.skillId ? `/skills/${item.skillId}${alunoId ? `?aluno=${alunoId}` : ''}` : `/treino/exercicio/${encodeURIComponent(item.exerciseId)}?${query}&item=${item.id}`}
+              to={itemHref(item)}
               last={lastLabel(stats.byId[item.exerciseId], item.ex.tracking)}
             />
           ))}
@@ -122,7 +162,7 @@ export function DayPage() {
 
       <CtaBar>
         {start.isError && <ErrorLine>{errorMessage(start.error)}</ErrorLine>}
-        {!alunoId && usesLadderDay(savedDay) && session.isError && (
+        {!alunoId && usesDynamicDay && session.isError && (
           <ErrorBlock message={errorMessage(session.error)} onRetry={session.refetch} />
         )}
         {alunoId ? (
@@ -139,7 +179,7 @@ export function DayPage() {
               Continuar treino
             </Link>
           </Button>
-        ) : usesLadderDay(savedDay) && !session.data ? (
+        ) : usesDynamicDay && !session.data ? (
           <Button size="lg" className="h-14 w-full rounded-2xl text-base"
             disabled={start.isPending || !day.items.length || !canStartWorkout(session, active, savedDay)}
             onClick={() => {
