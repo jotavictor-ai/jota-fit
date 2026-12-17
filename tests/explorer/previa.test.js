@@ -320,3 +320,41 @@ describe('G4: teste de 1 minuto na prévia mostra link discreto para o hub da me
     })
   })
 })
+
+describe('G5: deploy-previa-explorer.sh e cartões OG novos só nas páginas da prévia', () => {
+  test('deploy-previa-explorer.sh exporta EXPLORER_PREVIA=1 e medição desligada', () => {
+    const script = readFileSync(resolve(ROOT, 'scripts/deploy-previa-explorer.sh'), 'utf8')
+    expect(script).toMatch(/^export EXPLORER_PREVIA=1$/m)
+    expect(script).toMatch(/^export EXPLORER_MEDICAO=desligada$/m)
+  })
+
+  test('todas as 16 páginas novas têm cartão OG em public/media/og/ e nenhum aparece em produção', async () => {
+    const newOgKeys = [
+      'hub-muscle-up',
+      'trilha-puxar-na-vertical',
+      'musculo-costas',
+      ...Object.values(MUSCLE_UP_SLUGS).map((slug) => `skill-${slug}`),
+    ]
+    for (const key of newOgKeys) {
+      expect(existsSync(resolve(ROOT, `public/media/og/${key}.jpg`)), key).toBe(true)
+    }
+
+    await withTempDist(async (dir) => {
+      const prod = await buildExplorer({ distDir: dir, env: {} })
+      for (const page of prod.pages) {
+        const html = readPage(dir, page.path)
+        for (const key of newOgKeys) {
+          expect(html, `${page.path} não deve citar ${key}.jpg`).not.toContain(`/media/og/${key}.jpg`)
+        }
+      }
+
+      const prev = await buildExplorer({ distDir: dir, env: { EXPLORER_PREVIA: '1' } })
+      for (const key of newOgKeys) {
+        const page = prev.pages.find((p) => p.pageKey === key)
+        expect(page, key).toBeDefined()
+        const html = readPage(dir, page.path)
+        expect(html, key).toContain(`content="https://jota-fit.web.app/media/og/${key}.jpg"`)
+      }
+    })
+  })
+})
