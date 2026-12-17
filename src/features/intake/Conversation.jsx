@@ -157,6 +157,7 @@ export function Conversation({
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [savedInSession, setSavedInSession] = useState(false)
   const timer = useRef(null)
   const title = useRef(null)
 
@@ -265,7 +266,10 @@ export function Conversation({
     try {
       if (!hasExistingQuiz && onSaveQuiz && placement?.ok) {
         const record = buildQuizRecord(placement)
-        if (record) await onSaveQuiz(record)
+        if (record) {
+          await onSaveQuiz(record)
+          setSavedInSession(true)
+        }
       }
       const nextQuiz = { ...quizState, confirmed: true }
       setQuizState(nextQuiz)
@@ -439,7 +443,7 @@ export function Conversation({
                   </div>
                 </>
               ) : placement?.ok ? (
-                <QuizResult placement={placement} fromExisting={hasExistingQuiz} titleRef={title} />
+                <QuizResult placement={placement} fromExisting={hasExistingQuiz && !savedInSession} titleRef={title} />
               ) : null}
               <div className="mt-4 min-h-6">
                 <ErrorLine>{error}</ErrorLine>

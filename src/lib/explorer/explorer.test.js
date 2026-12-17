@@ -20,6 +20,7 @@ vi.mock('firebase/firestore', () => ({
   increment: (n) => ({ __inc: n }),
   serverTimestamp: () => '__SERVER_TIME__',
   setDoc: vi.fn(),
+  updateDoc: vi.fn(),
 }))
 
 const { buildAccountStatPayload, readExplorerEntry, syncExplorerEntry } = await import('./store.js')

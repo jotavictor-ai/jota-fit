@@ -1,9 +1,15 @@
 // Persistência de users/{uid}/explorer/entrada no Firestore, com fallback silencioso para localStorage.
 // Nunca quebra o login nem o app quando as regras de produção na prévia recusam a leitura ou gravação.
-import { doc, getDoc, getDocFromServer, increment, serverTimestamp, setDoc } from 'firebase/firestore'
+import { doc, getDoc, getDocFromServer, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { localDateKey } from '@/lib/training/dates'
-import { buildExplorerEntry, clearExplorerStorage, readExplorerStorage } from './storage'
+import {
+  buildExplorerEntry,
+  buildIntakeQuizEntry,
+  clearExplorerStorage,
+  readExplorerStorage,
+  writeExplorerQuizFallback,
+} from './storage'
 
 const STAT_CAMPAIGN_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -49,13 +55,14 @@ export async function recordExplorerAccount(entry, { writeDoc = setDoc, inc = in
 
 export async function readExplorerEntry(uid, { storage = globalThis.localStorage, readDoc = getDoc } = {}) {
   if (!uid) return null
+  const before = readExplorerStorage(storage)
   try {
     const snap = await readDoc(entryRef(uid))
     if (snap?.exists?.()) return snap.data()
   } catch {
     // Prévia com regras antigas (permission-denied) ou sem rede: segue com o localStorage.
   }
-  const stored = readExplorerStorage(storage)
+  const stored = readExplorerStorage(storage) ?? before
   return stored?.quiz ? { channel: null, page: null, campaign: null, originAt: null, quiz: stored.quiz } : null
 }
 
@@ -96,6 +103,76 @@ export async function syncExplorerEntry(
     return { status: 'created', entry: payload }
   } catch {
     // Recusa de regra ou falha de rede: não interrompe o login e preserva o localStorage como fallback.
+    return { status: 'fallback', entry: payload }
+  }
+}
+
+// Grava o quiz do teste dentro do cadastro em users/{uid}/explorer/entrada.
+// - Sem entrada ainda: cria o documento sem origem (channel/page/campaign/originAt nulos).
+// - Entrada já existente só com origem (quiz == null): acrescenta `quiz` uma única vez com updateDoc.
+// - Entrada que já tem quiz: devolve o existente sem sobrescrever.
+// Nunca chama recordExplorerAccount nem soma explorerStats.
+export async function saveIntakeQuiz(
+  uid,
+  rawQuiz,
+  {
+    storage = globalThis.localStorage,
+    getServer = getDocFromServer,
+    readDoc = getDoc,
+    writeDoc = setDoc,
+    updateEntry = updateDoc,
+    now = serverTimestamp,
+    settle = (promise) => promise,
+  } = {},
+) {
+  const payload = buildIntakeQuizEntry(rawQuiz)
+  if (!uid || !payload) return { status: 'invalid', entry: null }
+
+  const ref = entryRef(uid)
+  let existing = null
+  try {
+    existing = await getServer(ref)
+  } catch {
+    try {
+      existing = await readDoc(ref)
+    } catch {
+      // sem leitura disponível: tenta criar abaixo
+    }
+  }
+
+  if (existing?.exists?.()) {
+    const current = existing.data()
+    if (current?.quiz) {
+      return { status: 'exists', entry: current }
+    }
+    const merged = { ...current, quiz: payload.quiz }
+    try {
+      const writeStatus = await settle(updateEntry(ref, { quiz: payload.quiz }))
+      return { status: writeStatus === 'queued' ? 'queued' : 'updated', entry: merged }
+    } catch {
+      writeExplorerQuizFallback(payload.quiz, storage)
+      return { status: 'fallback', entry: merged }
+    }
+  }
+
+  try {
+    const writeStatus = await settle(writeDoc(ref, { ...payload, createdAt: now() }))
+    return { status: writeStatus === 'queued' ? 'queued' : 'created', entry: payload }
+  } catch {
+    // Corrida rara: entrada criada só com origem entre a leitura e a gravação. Tenta acrescentar quiz uma vez.
+    try {
+      const after = await getServer(ref)
+      if (after?.exists?.()) {
+        const current = after.data()
+        if (current?.quiz) return { status: 'exists', entry: current }
+        const merged = { ...current, quiz: payload.quiz }
+        const writeStatus = await settle(updateEntry(ref, { quiz: payload.quiz }))
+        return { status: writeStatus === 'queued' ? 'queued' : 'updated', entry: merged }
+      }
+    } catch {
+      // segue para fallback local
+    }
+    writeExplorerQuizFallback(payload.quiz, storage)
     return { status: 'fallback', entry: payload }
   }
 }

@@ -108,18 +108,60 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
       }
     })
 
-    test('não permite update (nem canal, nem quiz), nem delete, nem docId diferente de entrada', async () => {
+    test('não permite update quando já tem quiz, nem delete, nem docId diferente de entrada', async () => {
       const anaDb = aluno(env, ANA)
       const ref = doc(anaDb, 'users', ANA, 'explorer', 'entrada')
       await assertSucceeds(setDoc(ref, validEntry()))
 
+      const otherQuiz = { ...VALID_QUIZ, goal: 'barra', at: '2026-12-17T10:00:00.000Z' }
       await assertFails(updateDoc(ref, { channel: 'google' }))
       await assertFails(updateDoc(ref, { quiz: null }))
+      await assertFails(updateDoc(ref, { quiz: otherQuiz }))
       await assertFails(setDoc(ref, validEntry({ channel: 'instagram' })))
       await assertFails(deleteDoc(ref))
 
       await assertFails(setDoc(doc(anaDb, 'users', ANA, 'explorer', 'outro'), validEntry()))
       await assertFails(setDoc(doc(anaDb, 'users', ANA, 'explorer', 'praxis_teste'), validEntry()))
+    })
+
+    test('dono com entrada só de origem pode acrescentar quiz válido uma única vez, sem mudar mais nada', async () => {
+      const anaDb = aluno(env, ANA)
+      const ref = doc(anaDb, 'users', ANA, 'explorer', 'entrada')
+      await assertSucceeds(setDoc(ref, validEntry({ quiz: null, channel: 'google', page: 'hub', campaign: null })))
+
+      // Negativos antes de gravar: quiz inválido, null, mexer na origem/createdAt ou campo extra
+      await assertFails(updateDoc(ref, { quiz: null }))
+      await assertFails(updateDoc(ref, { quiz: { ...VALID_QUIZ, goal: 'front-lever' } }))
+      await assertFails(updateDoc(ref, { quiz: { ...VALID_QUIZ, answers: { ...VALID_QUIZ.answers, flexoes: 201 } } }))
+      await assertFails(updateDoc(ref, { quiz: { ...VALID_QUIZ, start: { 'empurrar-frente': 'flexao' } } }))
+      await assertFails(updateDoc(ref, { quiz: { ...VALID_QUIZ, extra: true } }))
+      await assertFails(updateDoc(ref, { quiz: VALID_QUIZ, channel: 'instagram' }))
+      await assertFails(updateDoc(ref, { quiz: VALID_QUIZ, page: 'inicio' }))
+      await assertFails(updateDoc(ref, { quiz: VALID_QUIZ, campaign: 'apice' }))
+      await assertFails(updateDoc(ref, { quiz: VALID_QUIZ, originAt: '2026-12-17T00:00:00.000Z' }))
+      await assertFails(updateDoc(ref, { quiz: VALID_QUIZ, createdAt: serverTimestamp() }))
+      await assertFails(updateDoc(ref, { quiz: VALID_QUIZ, extra: 'nao' }))
+
+      // Negativos: outro usuário, personal ativo, personal sem vínculo e anônimo não podem acrescentar quiz
+      for (const db of [
+        aluno(env, BETO),
+        personal(env, JOAO),
+        personal(env, PAULA),
+        env.unauthenticatedContext().firestore(),
+      ]) {
+        await assertFails(updateDoc(doc(db, 'users', ANA, 'explorer', 'entrada'), { quiz: VALID_QUIZ }))
+      }
+
+      // Positivo: dono acrescenta quiz válido preservando a origem original
+      await assertSucceeds(updateDoc(ref, { quiz: VALID_QUIZ }))
+      const snap = await assertSucceeds(getDoc(ref))
+      expect(snap.data().channel).toBe('google')
+      expect(snap.data().page).toBe('hub')
+      expect(snap.data().quiz).toEqual(VALID_QUIZ)
+
+      // Negativo depois: não permite sobrescrever nem remover o quiz já gravado
+      await assertFails(updateDoc(ref, { quiz: { ...VALID_QUIZ, goal: 'muscle-up' } }))
+      await assertFails(updateDoc(ref, { quiz: null }))
     })
 
     test('rejeita campos extras, enums fora, teto excedido, origem inconsistente e createdAt forjado', async () => {

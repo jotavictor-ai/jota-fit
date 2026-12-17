@@ -76,6 +76,7 @@ function IntakeFlow({ uid, name, initialIntake, existingQuiz, catalog, catalogSt
         catalogStatus={catalogStatus}
         intro={introLines({ name, coach: ctx.coach, flash, answers: draft })}
         ctx={ctx}
+        onSaveQuiz={(quiz) => actions.saveQuiz(quiz)}
         onLater={() => {
           actions.markSeen()
           navigate(from, { replace: true })
