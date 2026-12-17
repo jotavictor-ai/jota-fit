@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { StatusScreen } from '@/components/StatusScreen'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useBodyStats } from '@/features/food/queries'
 import { useToday } from '@/features/food/shared'
+import { useSkillsCatalog } from '@/features/skills/queries'
 import { useMyCoaches } from '@/features/students/queries'
 import { useActiveProgram } from '@/features/training/queries'
 import { errorMessage } from '@/lib/errors'
+import { useExplorerEntry } from '@/lib/explorer/queries'
+import { pickEffectiveQuiz, readExplorerStorage } from '@/lib/explorer/storage'
 import { safeNext } from '@/lib/invite-model'
-import { STEPS, answersFromIntake, buildIntake, clearDraft, firstOpenStep, introLines, readDraft, shouldRecordWeight } from '@/lib/intake/model'
+import { STEPS, answersFromIntake, buildIntake, clearDraft, introLines, readDraft, shouldRecordWeight } from '@/lib/intake/model'
+import { clearQuizDraft, firstOpenFlowStep, readQuizDraft } from '@/lib/intake/quiz'
 import { firstName } from '@/lib/utils'
 import { useIntakeActions } from './actions'
 import { updateArrival } from './firstArrival'
@@ -19,9 +23,9 @@ import { StartingPoint } from './StartingPoint'
 const EXITS = { '/': 'Ir para o Hoje', '/perfil': 'Voltar ao perfil' }
 const BACKS = { '/': 'Hoje', '/perfil': 'Perfil' }
 
-// Conversa até o fim e, depois, o "Seu ponto de partida". Já respondida: "Minha ficha" (o resumo editável).
+// Conversa até o fim e, depois, o resumo. Já respondida: "Minha ficha" (o resumo editável).
 // ?editar=<pergunta> abre só aquela, com "Salvar", e volta para o resumo (o "acabou de responder" continua).
-function IntakeFlow({ uid, name, initialIntake, ctx, from, flash, needsTraining, editStep }) {
+function IntakeFlow({ uid, name, initialIntake, existingQuiz, catalog, catalogStatus, ctx, from, flash, needsTraining, editStep }) {
   const navigate = useNavigate()
   const location = useLocation()
   const today = useToday()
@@ -29,6 +33,7 @@ function IntakeFlow({ uid, name, initialIntake, ctx, from, flash, needsTraining,
   const actions = useIntakeActions(uid)
   const [phase, setPhase] = useState(() => (initialIntake ? 'view' : 'questions'))
   const [draft] = useState(() => readDraft(globalThis.localStorage, uid) ?? {})
+  const [quizDraft] = useState(() => readQuizDraft(globalThis.localStorage, uid))
   const [weightStatus, setWeightStatus] = useState(null)
   const [savedStatus, setSavedStatus] = useState(null)
   const current = intake.data ?? initialIntake
@@ -55,11 +60,20 @@ function IntakeFlow({ uid, name, initialIntake, ctx, from, flash, needsTraining,
   }
 
   if (phase === 'questions' || !current) {
+    const startStep =
+      firstOpenFlowStep(draft, quizDraft, {
+        hasExistingQuiz: Boolean(existingQuiz),
+        quizSkipped: quizDraft.skipped,
+      }) ?? STEPS.at(-1)
     return (
       <Conversation
         uid={uid}
         initialAnswers={draft}
-        initialStep={firstOpenStep(draft) ?? STEPS.at(-1)}
+        initialStep={startStep}
+        initialQuizDraft={quizDraft}
+        existingQuiz={existingQuiz}
+        catalog={catalog}
+        catalogStatus={catalogStatus}
         intro={introLines({ name, coach: ctx.coach, flash, answers: draft })}
         ctx={ctx}
         onLater={() => {
@@ -70,15 +84,16 @@ function IntakeFlow({ uid, name, initialIntake, ctx, from, flash, needsTraining,
           const built = buildIntake(answers)
           // Sem internet, a ficha fica na fila do aparelho: a tela diz e troca a frase quando ela subir.
           const saved = await actions.save(built, { onSynced: () => setSavedStatus('saved') })
-          setSavedStatus((current) => current ?? saved)
+          setSavedStatus((state) => state ?? saved)
           clearDraft(globalThis.localStorage, uid)
+          clearQuizDraft(globalThis.localStorage, uid)
           actions.markSeen()
           updateArrival(uid, 'completed')
           setPhase('done')
           // Peso de partida no gráfico (só se faltar o de hoje): segue sozinho, a tela não espera.
           actions
             .recordWeight(built.weightKg, today, { onSynced: () => setWeightStatus('saved') })
-            .then((status) => setWeightStatus((current) => (current === 'saved' ? current : status)), () => setWeightStatus('failed'))
+            .then((status) => setWeightStatus((state) => (state === 'saved' ? state : status)), () => setWeightStatus('failed'))
         }}
       />
     )
@@ -120,6 +135,10 @@ export function IntakePage() {
   const body = useBodyStats(uid)
   const coaches = useMyCoaches()
   const program = useActiveProgram(uid)
+  const explorerEntry = useExplorerEntry(uid)
+  const skillsCatalog = useSkillsCatalog()
+  const localExplorer = useMemo(() => readExplorerStorage(), [])
+  const existingQuiz = useMemo(() => pickEffectiveQuiz(explorerEntry.data, localExplorer), [explorerEntry.data, localExplorer])
 
   if (intake.isError && intake.data === undefined) {
     return <StatusScreen title="Não deu para abrir sua ficha" message={errorMessage(intake.error)} action="Tentar de novo" onAction={() => intake.refetch()} />
@@ -141,6 +160,13 @@ export function IntakePage() {
       uid={uid}
       name={firstName(profile?.name)}
       initialIntake={intake.data ?? null}
+      existingQuiz={existingQuiz}
+      catalog={skillsCatalog.data ?? null}
+      catalogStatus={{
+        isPending: skillsCatalog.isPending,
+        isError: skillsCatalog.isError,
+        refetch: skillsCatalog.refetch,
+      }}
       ctx={ctx}
       from={from}
       flash={arrival.flash}
