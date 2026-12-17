@@ -22,12 +22,17 @@ import { useExplorerStats } from './queries'
 
 const VISIBLE_PAGES = 8
 
-function MetricTile({ value, label, highlight = false }) {
+function MetricTile({ value, label, tone = 'default' }) {
+  const color = tone === 'gold'
+    ? 'text-primary'
+    : tone === 'accent'
+      ? 'text-accent'
+      : 'text-foreground'
   return (
     <div className="flex min-w-0 flex-col-reverse">
       <dt className="mt-1.5 text-[13px] leading-tight text-muted-foreground">{label}</dt>
       <dd>
-        <span className={cn('jf-num text-[2.25rem] leading-none', highlight ? 'text-primary' : 'text-foreground')}>
+        <span className={cn('jf-num text-[2.25rem] leading-none', color)}>
           {formatInt(value)}
         </span>
       </dd>
@@ -48,8 +53,8 @@ function RateTile({ value, label, detail }) {
 }
 
 function PanelEmpty({ rangeCaption, periodId, onChangePeriod, onRefresh, refreshing }) {
-  const nextPeriod = periodId === '7d' ? { id: '30d', label: 'Ver últimos 30 dias' }
-    : periodId === '30d' ? { id: '8w', label: 'Ver por semana (8 semanas)' }
+  const nextPeriod = periodId === '7d' ? { id: '30d', label: 'Ver 30 dias' }
+    : periodId === '30d' ? { id: '8w', label: 'Ver 8 semanas' }
       : null
 
   return (
@@ -77,7 +82,7 @@ function PanelEmpty({ rangeCaption, periodId, onChangePeriod, onRefresh, refresh
         </svg>
       </div>
       <p className="mt-2.5 max-w-[54ch] text-[15px] leading-relaxed text-muted-foreground">
-        Nenhuma visita, clique, teste ou conta nova registrada entre {rangeCaption}. Quando chegarem acessos nas páginas públicas da calistenia, os números aparecem aqui.
+        Nenhuma visita, clique, teste ou conta nova registrada de {rangeCaption}. Quando chegarem acessos nas páginas públicas da calistenia, os números aparecem aqui.
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
         {nextPeriod && (
@@ -87,7 +92,7 @@ function PanelEmpty({ rangeCaption, periodId, onChangePeriod, onRefresh, refresh
         )}
         <Button variant="ghost" size="sm" onClick={onRefresh} disabled={refreshing}>
           <RefreshCw className={cn('size-4', refreshing && 'jf-spin')} aria-hidden="true" />
-          Atualizar agora
+          Atualizar
         </Button>
       </div>
     </section>
@@ -140,11 +145,15 @@ function OriginsSection({ origins, totalVisits }) {
               </div>
 
               <p className="jf-tabular mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px] text-muted-foreground">
-                <span>{plural(origin.clique, 'clique', 'cliques')}</span>
-                <span aria-hidden="true">·</span>
-                <span>{plural(origin.teste, 'teste', 'testes')}</span>
-                <span aria-hidden="true">·</span>
-                <span className={origin.conta > 0 ? 'font-medium text-accent' : undefined}>
+                <span className={origin.clique > 0 ? 'text-foreground/85' : 'text-muted-foreground/65'}>
+                  {plural(origin.clique, 'clique', 'cliques')}
+                </span>
+                <span aria-hidden="true" className="text-muted-foreground/50">·</span>
+                <span className={origin.teste > 0 ? 'text-foreground/85' : 'text-muted-foreground/65'}>
+                  {plural(origin.teste, 'teste', 'testes')}
+                </span>
+                <span aria-hidden="true" className="text-muted-foreground/50">·</span>
+                <span className={origin.conta > 0 ? 'font-medium text-accent' : 'text-muted-foreground/65'}>
                   {plural(origin.conta, 'conta nova', 'contas novas')}
                 </span>
               </p>
@@ -190,12 +199,16 @@ function PagesSection({ pages }) {
             </div>
 
             <p className="jf-tabular mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px] text-muted-foreground">
-              <span>{plural(page.clique, 'clique', 'cliques')}</span>
-              <span aria-hidden="true">·</span>
-              <span>{plural(page.teste, 'teste', 'testes')}</span>
+              <span className={page.clique > 0 ? 'text-foreground/85' : 'text-muted-foreground/65'}>
+                {plural(page.clique, 'clique', 'cliques')}
+              </span>
+              <span aria-hidden="true" className="text-muted-foreground/50">·</span>
+              <span className={page.teste > 0 ? 'text-foreground/85' : 'text-muted-foreground/65'}>
+                {plural(page.teste, 'teste', 'testes')}
+              </span>
               {page.conta > 0 && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-muted-foreground/50">·</span>
                   <span className="font-medium text-accent">
                     {plural(page.conta, 'conta nova', 'contas novas')}
                   </span>
@@ -285,13 +298,13 @@ export default function ExplorerPanelPage() {
         <div className="mt-5 space-y-4">
           <section aria-label="Números do período" className="jf-surface rounded-3xl p-5">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
-              <MetricTile value={view.totals.visita} label={view.totals.visita === 1 ? 'visita' : 'visitas'} />
+              <MetricTile value={view.totals.visita} label={view.totals.visita === 1 ? 'visita' : 'visitas'} tone="gold" />
               <MetricTile value={view.totals.clique} label={view.totals.clique === 1 ? 'clique no botão' : 'cliques no botão'} />
               <MetricTile value={view.totals.teste} label={view.totals.teste === 1 ? 'teste feito' : 'testes feitos'} />
               <MetricTile
                 value={view.totals.conta}
                 label={view.totals.conta === 1 ? 'conta nova' : 'contas novas'}
-                highlight={view.totals.conta > 0}
+                tone={view.totals.conta > 0 ? 'accent' : 'default'}
               />
             </dl>
 

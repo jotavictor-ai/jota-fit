@@ -3,11 +3,11 @@ import { formatInt } from '@/lib/explorer/stats'
 import { cn, plural } from '@/lib/utils'
 
 const WIDTH = 360
-const HEIGHT = 182
+const HEIGHT = 188
 const PAD_LEFT = 6
 const PAD_RIGHT = 6
-const TOP = 28
-const PLOT_BOTTOM = 152
+const TOP = 34
+const PLOT_BOTTOM = 158
 const PLOT_HEIGHT = PLOT_BOTTOM - TOP
 
 function barPath(x, y, width, height, radius) {
@@ -122,7 +122,7 @@ export function ActivityChart({ series, mode, peak, totalContas }) {
           const hasContas = item.conta > 0
           const barTop = hasVisits ? Math.min(PLOT_BOTTOM - 4, yOf(item.visita)) : PLOT_BOTTOM
           const barHeight = Math.max(0, PLOT_BOTTOM - barTop)
-          const markerY = hasVisits ? Math.max(12, barTop - 9) : PLOT_BOTTOM - 9
+          const markerY = hasVisits ? Math.max(18, barTop - 10) : PLOT_BOTTOM - 12
 
           const fill = isSelected
             ? 'hsl(var(--primary-strong))'
@@ -161,9 +161,9 @@ export function ActivityChart({ series, mode, peak, totalContas }) {
               {isSelected && (
                 <rect
                   x={slotX + 0.5}
-                  y={TOP - 6}
+                  y={4}
                   width={Math.max(4, slot - 1)}
-                  height={PLOT_BOTTOM - TOP + 6}
+                  height={PLOT_BOTTOM - 4}
                   rx={dense ? 3 : 8}
                   fill="hsl(var(--primary) / 0.08)"
                 />
@@ -240,12 +240,19 @@ export function ActivityChart({ series, mode, peak, totalContas }) {
       </svg>
 
       {active && (
-        <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-2xl bg-secondary/55 px-3.5 py-2.5 text-[13px]">
-          <span className="font-semibold text-foreground">
-            {active.fullLabel}
-            {active.isCurrent && <span className="ml-1.5 font-normal text-primary">atual</span>}
-          </span>
-          <span className="jf-tabular flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-muted-foreground">
+        <figcaption className="mt-3 rounded-2xl bg-secondary/55 px-3.5 py-2.5 text-[13px]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-foreground">
+              {active.fullLabel}
+              {active.isCurrent && <span className="ml-1.5 font-normal text-primary">atual</span>}
+            </span>
+            {active.conta > 0 && (
+              <span className="jf-tabular rounded-full bg-accent/15 px-2.5 py-0.5 text-[12px] font-semibold text-accent">
+                +{formatInt(active.conta)} {active.conta === 1 ? 'conta nova' : 'contas novas'}
+              </span>
+            )}
+          </div>
+          <p className="jf-tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-muted-foreground">
             <span>
               <strong className="font-semibold text-foreground">{formatInt(active.visita)}</strong>{' '}
               {active.visita === 1 ? 'visita' : 'visitas'}
@@ -260,15 +267,7 @@ export function ActivityChart({ series, mode, peak, totalContas }) {
               <strong className="font-semibold text-foreground">{formatInt(active.teste)}</strong>{' '}
               {active.teste === 1 ? 'teste' : 'testes'}
             </span>
-            {active.conta > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-semibold text-accent">
-                  +{formatInt(active.conta)} {active.conta === 1 ? 'conta' : 'contas'}
-                </span>
-              </>
-            )}
-          </span>
+          </p>
         </figcaption>
       )}
     </figure>

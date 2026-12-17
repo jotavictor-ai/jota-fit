@@ -96,7 +96,7 @@ export const router = createBrowserRouter([
                   {
                     element: <RequireExplorerOwner />,
                     children: [
-                      { path: 'painel', element: <ExplorerPanelRoute /> },
+                      { path: 'painel', element: <ExplorerPanelRoute />, handle: { focused: true } },
                     ],
                   },
                 ],
