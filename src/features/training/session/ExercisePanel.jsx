@@ -1,14 +1,15 @@
-import { ArrowRightLeft, ExternalLink, PlayCircle, Route, SkipForward } from 'lucide-react'
+import { ArrowRightLeft, ArrowUpRight, ExternalLink, PlayCircle, Route, SkipForward } from 'lucide-react'
 import { MuscleThumb } from '@/components/BodyMap'
 import { Sparkline } from '@/components/Sparkline'
 import { Button } from '@/components/ui/button'
-import { formatScheme, formatSeconds, groupLabel } from '@/lib/program/model'
+import { formatKg, formatScheme, formatSeconds, groupLabel } from '@/lib/program/model'
 import { shortDay } from '@/lib/training/dates'
 import { formatDelta, formatSet, headline } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
+import { loadProgression } from '@/lib/training/progression'
 import { lastProgress } from '@/lib/training/stats'
 import { cn } from '@/lib/utils'
-import { Scheme } from '../display'
+import { BlockBadge, Scheme } from '../display'
 
 const HISTORY_KEY = { duration: 'topDurationSec', distance: 'topDistanceM', reps: 'topReps' }
 
@@ -49,6 +50,7 @@ export function LastTime({ stats, status, tracking, today, exercise }) {
   const top = topSet(last.sets)
   const big = headline(top, tracking)
   const progress = lastProgress(stats, tracking)
+  const progression = loadProgression({ target: exercise?.target, lastSets: last.sets, tracking, block: exercise?.block })
   const key = HISTORY_KEY[tracking] ?? (top?.weightKg > 0 ? 'topWeightKg' : 'topReps')
   const values = (stats.history ?? [])
     .slice(-8)
@@ -71,6 +73,22 @@ export function LastTime({ stats, status, tracking, today, exercise }) {
         </p>
         <EvolutionBadge progress={progress} className="shrink-0" />
       </div>
+      {progression && (
+        <div role="status" aria-label="Sugestão para subir a carga" className="mt-4 border-t border-primary/30 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[12px] font-bold text-primary-foreground">
+              <ArrowUpRight className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+              Sobe a carga
+            </span>
+            <span className="jf-num text-[1.25rem] leading-none text-primary">
+              {formatKg(progression.lastWeightKg)} → {formatKg(progression.nextWeightKg)}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[13px] leading-snug text-secondary-foreground">
+            Bateu {progression.repMax} reps em todas as séries na última vez. Sugestão de {formatKg(progression.nextWeightKg)} (+{formatKg(progression.stepKg)}) já preenchida; toque na série para ajustar.
+          </p>
+        </div>
+      )}
       {exercise?.target && top && (
         <div aria-label="Escadinha do treino" className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-border/70 pt-4">
           <div className="min-w-0">
@@ -92,7 +110,7 @@ export function LastTime({ stats, status, tracking, today, exercise }) {
 // Cabeçalho do exercício atual: mapa muscular, nome, meta do personal, bi-set, observação e ações.
 // `towards`: a skill em progresso que este exercício treina (selo discreto "Treina para Front lever", sem artigo:
 // os nomes das skills misturam masculino, feminino e inglês).
-export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, onSwap, onSkip, towards = null }) {
+export function ExerciseHeader({ exercise, block = null, groupInfo, note, video, canChange, onSwap, onSkip, towards = null }) {
   const { ex, target } = exercise
   return (
     <>
@@ -104,6 +122,12 @@ export function ExerciseHeader({ exercise, groupInfo, note, video, canChange, on
             <Scheme item={{ ex, ...target }} />
             {target.restSec > 0 && <span className="whitespace-nowrap">· descanso {formatSeconds(target.restSec)}</span>}
           </p>
+          {block && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+              <BlockBadge meta={block}>{block.label}</BlockBadge>
+              <span className="min-w-0">{block.description}</span>
+            </p>
+          )}
           {groupInfo && (
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
               <span className="inline-flex h-6 items-center rounded-full px-2 text-[11px] font-bold tracking-[0.08em] text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.45)]">

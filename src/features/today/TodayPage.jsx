@@ -38,6 +38,7 @@ export function TodayPage() {
         <TodayTraining
           today={today}
           nextSkill={skills.view?.next}
+          skillsView={skills.view}
           between={
             <Suspense fallback={<LoadingLine>Carregando o restante do dia</LoadingLine>}>
               <TodayDetails uid={user.uid} coachName={firstName(coach?.personalName)} skills={skills} />

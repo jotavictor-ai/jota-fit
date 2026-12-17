@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { ChevronRight } from 'lucide-react'
 import { BodyPair, MuscleThumb } from '@/components/BodyMap'
+import { BLOCK_META, TRAINING_BLOCKS, hasBlocks } from '@/lib/program/blocks'
 import { daySummary, groupLabel, groupPosition, groupSize, schemeParts } from '@/lib/program/model'
 import { cn } from '@/lib/utils'
 
@@ -28,6 +29,38 @@ export function GroupBadge({ size }) {
   )
 }
 
+export function BlockBadge({ meta, children, className }) {
+  const text = children ?? meta?.badge
+  if (!text) return null
+  return (
+    <span
+      className={cn(
+        'inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11px] font-semibold tracking-[0.03em]',
+        meta?.tone === 'calisthenics'
+          ? 'bg-primary/[0.13] text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.28)]'
+          : 'bg-secondary text-secondary-foreground',
+        className,
+      )}
+    >
+      {text}
+    </span>
+  )
+}
+
+export function BlockCardHeader({ group, headingId, as: Heading = 'h2' }) {
+  return (
+    <header className="border-b border-border/70 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <Heading id={headingId} className="jf-display text-[1.5rem] leading-none">
+          {group.label}
+        </Heading>
+        <BlockBadge meta={group} />
+      </div>
+      <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{group.description}</p>
+    </header>
+  )
+}
+
 // "6 exercícios · 18 séries · ~55 min", números em fonte display. Cada parte fica inteira se quebrar.
 export function DayStatsLine({ summary, className }) {
   if (summary.exercises === 0) return <p className={cn('text-sm text-muted-foreground', className)}>Nenhum exercício ainda</p>
@@ -51,11 +84,12 @@ export function DayStatsLine({ summary, className }) {
 // Card de um dia na semana: corpo frente/costas pintado pelos músculos do dia.
 export function DayCard({ day, to, className }) {
   const summary = daySummary(day)
+  const blocked = hasBlocks(day?.items)
   return (
     <Link
       to={to}
       className={cn(
-        'jf-surface jf-press flex items-center gap-3 rounded-3xl py-4 pl-4 pr-3 hover:bg-card-raised focus-visible:outline-offset-2',
+        'jf-surface jf-press flex min-w-0 items-center gap-3 rounded-3xl py-4 pl-4 pr-3 hover:bg-card-raised focus-visible:outline-offset-2',
         className,
       )}
     >
@@ -64,6 +98,21 @@ export function DayCard({ day, to, className }) {
         <h3 className="jf-display text-[1.875rem] leading-none">{day.name}</h3>
         {day.focus && <p className="mt-1.5 truncate text-[15px] text-secondary-foreground">{day.focus}</p>}
         <DayStatsLine summary={summary} className="mt-2" />
+        {blocked && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-muted-foreground">
+            {TRAINING_BLOCKS.map((id, index) => {
+              const meta = BLOCK_META[id]
+              return (
+                <span key={id} className="inline-flex items-center gap-1.5">
+                  {index > 0 && <span aria-hidden="true">·</span>}
+                  <span className={meta.tone === 'calisthenics' ? 'font-medium text-primary/90' : 'text-secondary-foreground'}>
+                    {meta.label}
+                  </span>
+                </span>
+              )
+            })}
+          </p>
+        )}
       </div>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>
@@ -96,7 +145,7 @@ export function DayHero({ day }) {
 
 // Linha da lista do dia: thumb do músculo, nome, esquema, selo e linha ouro do bi-set, observação
 // e, discreto, o que foi feito da última vez ("última: 40 kg × 10").
-export function ExerciseItemRow({ items, index, to, last }) {
+export function ExerciseItemRow({ items, index, to, last, hint = null }) {
   const item = items[index]
   const position = groupPosition(items, index)
   const size = position ? groupSize(items, index) : 1
@@ -125,6 +174,7 @@ export function ExerciseItemRow({ items, index, to, last }) {
             {position === 'start' && <GroupBadge size={size} />}
             {(position === 'middle' || position === 'end') && <span className="sr-only">, junto com o exercício anterior</span>}
           </div>
+          {hint && <p className="mt-1 text-[13px] font-semibold text-primary">{hint}</p>}
           {item.note && <p className="mt-1 truncate text-[13px] text-muted-foreground">{item.note}</p>}
           {last && (
             <p className="mt-1 text-[13px] text-muted-foreground">

@@ -1,5 +1,6 @@
 // Regras puras do programa de treino (sem Firebase), testadas em model.test.js.
 import { toMillis } from '../invite-model.js'
+import { isTrainingBlock } from './blocks.js'
 
 // Programa = { name, goal, days: [{ id, name, focus, items: [item] }] }.
 // Item = { id, exerciseId, ex (snapshot do exercício), sets, repMin, repMax, loadKg?, durationSec?,
@@ -8,6 +9,7 @@ import { toMillis } from '../invite-model.js'
 export const LIMITS = {
   programName: 80,
   goal: 80,
+  plan: 40,
   days: 14,
   dayName: 40,
   focus: 60,
@@ -394,6 +396,7 @@ export function sanitizeItem(item) {
   const load = cleanNumber(item.loadKg, LIMITS.loadKg, 0.25)
   if (load) clean.loadKg = load
   if (item.groupId) clean.groupId = item.groupId
+  if (isTrainingBlock(item.block)) clean.block = item.block
   const note = cleanText(item.note).slice(0, LIMITS.note)
   if (note) clean.note = note
   const videoUrl = normalizeVideoUrl(item.videoUrl)
@@ -461,14 +464,13 @@ export function sanitizeProgram(program) {
     id: day.id,
     name: cleanText(day.name).slice(0, LIMITS.dayName),
     focus: cleanText(day.focus).slice(0, LIMITS.focus),
-    ...(DAY_SPLITS.includes(day.split) && {
-      split: day.split,
-      ...(typeof day.ladderTrack === 'string' && day.ladderTrack.length <= 32 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(day.ladderTrack) && { ladderTrack: day.ladderTrack }),
-    }),
+    ...(DAY_SPLITS.includes(day.split) && { split: day.split }),
+    ...(typeof day.ladderTrack === 'string' && day.ladderTrack.length > 0 && day.ladderTrack.length <= 32 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(day.ladderTrack) && { ladderTrack: day.ladderTrack }),
     items: normalizeGroups((day.items ?? []).slice(0, LIMITS.items).map(sanitizeItem)),
   }))
   const goal = cleanText(program.goal).slice(0, LIMITS.goal)
-  return { name: cleanText(program.name).slice(0, LIMITS.programName), goal: goal || null, days, videoUrls: videoUrlsOf(days) }
+  const plan = typeof program.plan === 'string' ? cleanText(program.plan).slice(0, LIMITS.plan) : ''
+  return { name: cleanText(program.name).slice(0, LIMITS.programName), goal: goal || null, ...(plan && { plan }), days, videoUrls: videoUrlsOf(days) }
 }
 
 // Primeiro problema que impede salvar, em PT-BR (null = pode salvar).

@@ -29,3 +29,13 @@ test('sem histórico, mostra só o primeiro degrau sem fingir progressão', () =
   expect(html).toContain('Primeira vez neste exercício')
   expect(html).not.toContain('Escadinha do treino')
 })
+
+test('em Força ou Músculo, bater o topo da faixa em todas mostra Sobe a carga com +2,5 kg', () => {
+  const forcaExercise = { block: 'forca', target: { sets: 3, repMin: 5, repMax: 8 }, ex: { tracking: 'weight_reps' } }
+  const html = renderToStaticMarkup(createElement(LastTime, { stats, exercise: forcaExercise, tracking: 'weight_reps', today: '2026-12-06' }))
+  expect(html).toContain('Sobe a carga')
+  expect(html).toContain('42,5 kg')
+
+  const legacyHtml = renderToStaticMarkup(createElement(LastTime, { stats, exercise: { ...forcaExercise, block: undefined }, tracking: 'weight_reps', today: '2026-12-06' }))
+  expect(legacyHtml).not.toContain('Sobe a carga')
+})

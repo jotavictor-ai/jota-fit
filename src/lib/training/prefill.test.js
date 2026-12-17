@@ -78,4 +78,27 @@ describe('pré-preenchimento das séries', () => {
     expect(targetOf({ sets: 4, repMin: 8, repMax: 10, loadKg: 40, restSec: 90, note: 'x' })).toEqual(TARGET)
     expect(targetOf({ sets: 1, durationSec: 1200, restSec: 0 })).toEqual({ sets: 1, durationSec: 1200, restSec: 0 })
   })
+
+  test('Força e Músculo: bateu o topo da faixa em todas as séries pré-preenche +2,5 kg editável; sem block fica igual', () => {
+    const forcaTarget = { sets: 3, repMin: 5, repMax: 8, restSec: 120 }
+    const last = [
+      { type: 'warmup', weightKg: 20, reps: 10 },
+      { type: 'work', weightKg: 40, reps: 8 },
+      { type: 'work', weightKg: 40, reps: 8 },
+      { type: 'work', weightKg: 40, reps: 8 },
+    ]
+    expect(prefillSets(forcaTarget, last, 'weight_reps', { block: 'forca' })).toEqual([
+      { type: 'warmup', weightKg: 20, reps: 10, done: false },
+      { type: 'work', weightKg: 42.5, reps: 5, done: false },
+      { type: 'work', weightKg: 42.5, reps: 5, done: false },
+      { type: 'work', weightKg: 42.5, reps: 5, done: false },
+    ])
+    // Sem block (programa antigo ou do personal): repete exatamente a última sessão.
+    expect(prefillSets(forcaTarget, last, 'weight_reps')).toEqual([
+      { type: 'warmup', weightKg: 20, reps: 10, done: false },
+      { type: 'work', weightKg: 40, reps: 8, done: false },
+      { type: 'work', weightKg: 40, reps: 8, done: false },
+      { type: 'work', weightKg: 40, reps: 8, done: false },
+    ])
+  })
 })

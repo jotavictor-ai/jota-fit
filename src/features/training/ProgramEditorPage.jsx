@@ -154,7 +154,9 @@ export function ProgramEditorPage() {
   if (wantsPreset && !preset) {
     return <Notice back={back} title="Modelo indisponível" text="O exercício de HSPU em déficit com carga não foi encontrado na sua biblioteca. Você ainda pode montar um treino alternativo manualmente." action={<Button asChild variant="secondary"><Link to="/treino/novo?alternativo=novo">Montar manualmente</Link></Button>} />
   }
-  const initial = program ? { name: program.name, goal: program.goal ?? '', days: program.days ?? [] } : preset ?? createDraft()
+  const initial = program
+    ? { name: program.name, goal: program.goal ?? '', ...(program.plan && { plan: program.plan }), days: program.days ?? [] }
+    : preset ?? createDraft()
   const exercise = include ? library.data?.byId.get(include) : null
   const start = exercise ? includedStart(initial, exercise, params.get('dia')) : null
 

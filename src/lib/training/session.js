@@ -1,5 +1,6 @@
 // Sessão de treino em memória (sem Firebase), testada em session.test.js.
 // Horários em ms aqui; a camada do Firestore converte para Timestamp. Cada função devolve uma sessão nova.
+import { isTrainingBlock } from '../program/blocks.js'
 import { clamp, cleanText, defaultsFor, newId, snapshotOf } from '../program/model.js'
 import { sessionTotals, summarizeSets } from './metrics.js'
 import { copyAssist } from './assist.js'
@@ -24,15 +25,16 @@ export function exerciseSnapshot(ex) {
   return copy
 }
 
-function sessionExercise({ itemId, exerciseId, ex, target, groupId, lastSets }) {
+function sessionExercise({ itemId, exerciseId, ex, target, groupId, block, lastSets }) {
   const exercise = {
     itemId,
     exerciseId,
     ex: exerciseSnapshot(ex),
     target,
-    sets: prefillSets(target, lastSets, ex.tracking),
+    sets: prefillSets(target, lastSets, ex.tracking, { block }),
   }
   if (groupId) exercise.groupId = groupId
+  if (isTrainingBlock(block)) exercise.block = block
   return exercise
 }
 
@@ -54,6 +56,7 @@ export function createSession({ program, day, statsById = {}, date, retro = fals
         ex: item.ex,
         target: targetOf(item),
         groupId: item.groupId,
+        block: item.block,
         lastSets: statsById[item.exerciseId]?.last?.sets,
       }),
     ),
@@ -100,6 +103,7 @@ export function sanitizeExercise(exercise) {
     sets: (exercise.sets ?? []).slice(0, SESSION_LIMITS.sets).map((set) => sanitizeSet(set, tracking)),
   }
   if (exercise.groupId) clean.groupId = exercise.groupId
+  if (isTrainingBlock(exercise.block)) clean.block = exercise.block
   if (exercise.skipped) clean.skipped = true
   if (exercise.swappedFrom) clean.swappedFrom = exercise.swappedFrom
   return clean
@@ -186,6 +190,7 @@ export function swapExercise(session, index, exercise, { lastSets, makeId = () =
     ex: snapshotOf(exercise),
     target,
     groupId: original.groupId,
+    block: original.block,
     lastSets,
   })
   replacement.swappedFrom = { exerciseId: original.exerciseId, name: original.ex.name }
