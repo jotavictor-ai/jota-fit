@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ChevronRight, Flag, Info } from 'lucide-react'
+import { ChevronRight, Flag } from 'lucide-react'
 import { PoseFigure } from '@/features/skills/PoseFigure'
 import { formatQuizAnswer } from '@/lib/intake/quiz'
 
@@ -16,19 +16,19 @@ function TrackCard({ item }) {
   const criterion = shortCriterion(skill?.criterion)
 
   return (
-    <li className="jf-surface flex flex-col rounded-3xl p-4">
-      <div className="flex items-center gap-3.5">
+    <li className="jf-surface flex flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-4">
+      <div className="flex items-center gap-3 sm:gap-3.5">
         {skill?.pose && (
-          <div className="grid size-[4.25rem] shrink-0 place-items-center overflow-hidden rounded-xl bg-background shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.06)]">
-            <PoseFigure skill={skill} state="disponivel" size={62} idSuffix={`-intake-${item.trackId}`} decorative />
+          <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(240_6%_7%)] shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.07)] sm:size-[4.25rem]">
+            <PoseFigure skill={skill} state="disponivel" size={54} idSuffix={`-intake-${item.trackId}`} className="sm:scale-[1.12]" decorative />
           </div>
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-[13px] font-semibold text-primary">{item.trackName}</span>
+            <span className="truncate text-[12px] font-semibold text-primary sm:text-[13px]">{item.trackName}</span>
             {answer && <span className="jf-tabular shrink-0 text-[12px] font-medium text-muted-foreground">{answer}</span>}
           </div>
-          <p className="mt-1 text-[17px] font-semibold leading-tight text-foreground [overflow-wrap:anywhere]">
+          <p className="mt-0.5 text-[16px] font-semibold leading-tight text-foreground [overflow-wrap:anywhere] sm:text-[17px]">
             {skill?.name ?? item.startSkillId}
           </p>
           {subtitle && (
@@ -37,7 +37,7 @@ function TrackCard({ item }) {
         </div>
       </div>
       {criterion && (
-        <p className="mt-2.5 border-t border-border/60 pt-2.5 text-[13px] leading-snug text-secondary-foreground/85">
+        <p className="mt-2 border-t border-border/60 pt-2 text-[12.5px] leading-snug text-secondary-foreground/85 sm:mt-2.5 sm:pt-2.5 sm:text-[13px]">
           {criterion}
         </p>
       )}
@@ -53,51 +53,46 @@ export function QuizResult({ placement, fromExisting = false, titleRef }) {
 
   return (
     <div className="jf-onboard-in">
-      <h1 ref={titleRef} tabIndex={-1} className="jf-display text-[2.625rem] leading-[0.95] focus-visible:outline-none sm:text-[3rem]">
+      <h1 ref={titleRef} tabIndex={-1} className="jf-display text-[2.375rem] leading-[0.95] focus-visible:outline-none sm:text-[3rem]">
         Seu ponto de partida
       </h1>
-      <p className="mt-2.5 max-w-[46ch] text-[15px] leading-snug text-muted-foreground">
+      <p className="mt-1.5 max-w-[54ch] text-[14px] leading-snug text-muted-foreground sm:mt-2 sm:text-[15px]">
         {fromExisting
-          ? 'Você já fez o teste de 1 minuto antes. Mantivemos o seu resultado para começar no degrau certo.'
-          : 'Pelos seus números, cada trilha começa aqui no mapa de skills.'}
+          ? 'Você já fez o teste de 1 minuto antes. Nada aqui conta como conquista ainda, é só onde começar no mapa.'
+          : 'Nada aqui conta como conquista ainda. É só onde começar no mapa de skills.'}
       </p>
 
       {goal && (
-        <div className="jf-onboard-panel mt-5 flex items-center justify-between gap-3 rounded-3xl px-4 py-3.5 sm:px-5">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/[0.14] text-primary">
-              <Flag className="size-5" strokeWidth={2} aria-hidden="true" />
+        <div className="jf-onboard-panel mt-3 flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 sm:mt-5 sm:rounded-3xl sm:px-5 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/[0.14] text-primary sm:size-10">
+              <Flag className="size-4 sm:size-5" strokeWidth={2} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[12px] font-medium text-muted-foreground">Meta escolhida</p>
-              <p className="truncate text-[17px] font-semibold leading-snug text-foreground">{goal.label}</p>
+              <p className="text-[12px] leading-none text-muted-foreground">Meta</p>
+              <p className="mt-0.5 truncate text-[15px] font-semibold leading-tight text-foreground sm:text-[17px]">{goal.label}</p>
             </div>
           </div>
           {placement.goalReached ? (
-            <span className="shrink-0 rounded-full bg-primary/[0.16] px-3 py-1 text-[12px] font-semibold text-primary">
+            <span className="shrink-0 rounded-full bg-primary/[0.16] px-2.5 py-1 text-[12px] font-semibold text-primary">
               Base pronta
             </span>
           ) : (
             <div className="shrink-0 text-right">
-              <span className="jf-num block text-[1.75rem] leading-none text-primary">{remainingCount}</span>
+              <span className="jf-num block text-[1.5rem] leading-none text-primary sm:text-[1.75rem]">{remainingCount}</span>
               <span className="mt-0.5 block text-[12px] leading-none text-muted-foreground">
-                {remainingCount === 1 ? 'degrau' : 'degraus'}
+                {remainingCount === 1 ? 'degrau até a meta' : 'degraus até a meta'}
               </span>
             </div>
           )}
         </div>
       )}
 
-      <ul aria-label="Degraus iniciais por trilha" className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <ul aria-label="Degraus iniciais por trilha" className="mt-3 grid grid-cols-1 gap-2.5 sm:mt-4 sm:gap-3 md:grid-cols-2">
         {placement.tracks.map((item) => (
           <TrackCard key={item.trackId} item={item} />
         ))}
       </ul>
-
-      <p className="mt-4 flex items-start gap-2.5 rounded-2xl bg-secondary/50 px-4 py-3 text-[13px] leading-snug text-secondary-foreground">
-        <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-        <span>Nada aqui conta como conquista ainda. É só onde começar no mapa de skills.</span>
-      </p>
     </div>
   )
 }
@@ -121,7 +116,7 @@ export function PlacementSummaryCard({ placement }) {
           return (
             <li key={item.trackId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
               {skill?.pose && (
-                <div className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-background shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.06)]">
+                <div className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(240_6%_7%)] shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.07)]">
                   <PoseFigure skill={skill} state="disponivel" size={40} idSuffix={`-resumo-${item.trackId}`} decorative />
                 </div>
               )}

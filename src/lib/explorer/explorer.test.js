@@ -23,7 +23,7 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: vi.fn(),
 }))
 
-const { buildAccountStatPayload, readExplorerEntry, syncExplorerEntry } = await import('./store.js')
+const { buildAccountStatPayload, readExplorerEntry, saveIntakeQuiz, syncExplorerEntry } = await import('./store.js')
 
 function memoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial))
@@ -225,5 +225,101 @@ describe('syncExplorerEntry, contador conta e fallback quando a regra recusa', (
 
   test('clearExplorerStorage tolera storage bloqueado', () => {
     expect(() => clearExplorerStorage({ removeItem: () => { throw new Error('blocked') } })).not.toThrow()
+  })
+})
+
+describe('saveIntakeQuiz (teste dentro do cadastro)', () => {
+  test('cria users/{uid}/explorer/entrada sem origem quando não existe e nunca toca explorerStats', async () => {
+    const storage = memoryStorage()
+    const getServer = vi.fn().mockResolvedValue({ exists: () => false })
+    const writeDoc = vi.fn().mockResolvedValue(undefined)
+    const updateEntry = vi.fn()
+
+    const result = await saveIntakeQuiz('uid-cadastro', VALID_QUIZ, {
+      storage,
+      getServer,
+      writeDoc,
+      updateEntry,
+      now: () => '__TS__',
+    })
+    expect(result.status).toBe('created')
+    expect(writeDoc).toHaveBeenCalledOnce()
+    expect(writeDoc.mock.calls[0]).toEqual([
+      'users/uid-cadastro/explorer/entrada',
+      {
+        channel: null,
+        page: null,
+        campaign: null,
+        originAt: null,
+        quiz: VALID_QUIZ,
+        createdAt: '__TS__',
+      },
+    ])
+    expect(updateEntry).not.toHaveBeenCalled()
+    expect(buildAccountStatPayload(result.entry)).toBeNull()
+  })
+
+  test('acrescenta quiz via updateDoc quando a entrada já existe só com origem (quiz == null)', async () => {
+    const existing = {
+      channel: 'google',
+      page: 'skill-parada-de-mao-livre',
+      campaign: null,
+      originAt: '2026-12-16T14:00:00.000Z',
+      quiz: null,
+    }
+    const getServer = vi.fn().mockResolvedValue({ exists: () => true, data: () => existing })
+    const writeDoc = vi.fn()
+    const updateEntry = vi.fn().mockResolvedValue(undefined)
+
+    const result = await saveIntakeQuiz('uid-origem', VALID_QUIZ, {
+      storage: memoryStorage(),
+      getServer,
+      writeDoc,
+      updateEntry,
+    })
+    expect(result.status).toBe('updated')
+    expect(writeDoc).not.toHaveBeenCalled()
+    expect(updateEntry).toHaveBeenCalledOnce()
+    expect(updateEntry.mock.calls[0]).toEqual([
+      'users/uid-origem/explorer/entrada',
+      { quiz: VALID_QUIZ },
+    ])
+    expect(result.entry).toEqual({ ...existing, quiz: VALID_QUIZ })
+  })
+
+  test('não sobrescreve quando a entrada já possui quiz gravado', async () => {
+    const existing = { channel: 'qr', page: 'teste', campaign: 'apice', originAt: VALID_ORIGIN.at, quiz: VALID_QUIZ }
+    const otherQuiz = { ...VALID_QUIZ, goal: 'barra' }
+    const getServer = vi.fn().mockResolvedValue({ exists: () => true, data: () => existing })
+    const writeDoc = vi.fn()
+    const updateEntry = vi.fn()
+
+    const result = await saveIntakeQuiz('uid-ja-tem', otherQuiz, {
+      storage: memoryStorage(),
+      getServer,
+      writeDoc,
+      updateEntry,
+    })
+    expect(result.status).toBe('exists')
+    expect(result.entry).toEqual(existing)
+    expect(writeDoc).not.toHaveBeenCalled()
+    expect(updateEntry).not.toHaveBeenCalled()
+  })
+
+  test('fallback local sem inventar origem quando o Firestore recusa', async () => {
+    const storage = memoryStorage()
+    const denied = Object.assign(new Error('permission-denied'), { code: 'permission-denied' })
+    const getServer = vi.fn().mockResolvedValue({ exists: () => false })
+    const writeDoc = vi.fn().mockRejectedValue(denied)
+
+    const result = await saveIntakeQuiz('uid-fallback', VALID_QUIZ, {
+      storage,
+      getServer,
+      writeDoc,
+    })
+    expect(result.status).toBe('fallback')
+    const savedLocal = readExplorerStorage(storage)
+    expect(savedLocal.origin).toBeNull()
+    expect(savedLocal.quiz).toEqual(VALID_QUIZ)
   })
 })

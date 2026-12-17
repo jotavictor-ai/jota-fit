@@ -63,11 +63,11 @@ export function QuizNumberStep({ question, rawValue, onChangeRaw, inputId, hintI
               onChange={(event) => onChangeRaw(event.target.value)}
               onKeyDown={handleKeyDown}
               className={cn(
-                'jf-num w-full max-w-[6ch] rounded-lg bg-transparent py-1 text-center text-[3.5rem] leading-[0.95] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-[4rem]',
+                'jf-num w-full max-w-[6ch] rounded-2xl bg-transparent px-2 py-1 text-center text-[3.5rem] leading-[0.95] text-foreground transition-shadow duration-150 ease-out focus-visible:shadow-[inset_0_0_0_1.5px_hsl(var(--primary)/0.75)] focus-visible:outline-none sm:text-[4rem]',
                 hasError && 'text-destructive',
               )}
             />
-            <span aria-hidden="true" className="mt-1.5 text-[13px] font-medium text-muted-foreground">
+            <span aria-hidden="true" className="mt-2 text-[13px] font-medium text-muted-foreground">
               {question.unitLong}
             </span>
           </div>

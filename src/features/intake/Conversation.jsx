@@ -106,7 +106,13 @@ function TopBar({ meta, wide, onBack, onLater, editing, onCancel }) {
             <div className="jf-progress-fill h-full w-full rounded-full bg-primary" style={{ transform: `scaleX(${(meta.index + 1) / meta.total})` }} />
           </div>
           {meta.label && (
-            <span aria-hidden="true" className="jf-num min-w-[2.25rem] shrink-0 text-right text-[15px] text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'min-w-[2.25rem] shrink-0 text-right text-muted-foreground',
+                /\d/.test(meta.label) ? 'jf-num text-[15px]' : 'text-[13px] font-medium',
+              )}
+            >
               {meta.label}
             </span>
           )}
@@ -416,8 +422,8 @@ export function Conversation({
       />
       <main
         className={cn(
-          'mx-auto w-full px-5 pt-5',
-          isResultStep ? 'max-w-[780px] pb-[calc(env(safe-area-inset-bottom,0px)+8rem)]' : 'max-w-[560px]',
+          'mx-auto w-full px-5',
+          isResultStep ? 'max-w-[780px] pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] pt-2 sm:pt-4' : 'max-w-[560px] pt-5',
           isQuizInputStep ? 'pb-[calc(env(safe-area-inset-bottom,0px)+11.5rem)]' : !isResultStep && 'pb-[calc(env(safe-area-inset-bottom,0px)+9rem)]',
         )}
       >
@@ -466,7 +472,14 @@ export function Conversation({
               {bubbles.length > 0 && (
                 <p className="mb-3 text-[15px] leading-snug text-secondary-foreground">{bubbles.join(' ')}</p>
               )}
-              <h1 ref={title} tabIndex={-1} className="jf-display max-w-[20ch] text-[2.625rem] leading-[1.02] focus-visible:outline-none">
+              <h1
+                ref={title}
+                tabIndex={-1}
+                className={cn(
+                  'jf-display leading-[1.02] focus-visible:outline-none',
+                  isQuizInputStep ? 'max-w-[24ch] text-[2.25rem] sm:text-[2.625rem]' : 'max-w-[20ch] text-[2.625rem]',
+                )}
+              >
                 {question.title}
               </h1>
               {hint && (
