@@ -56,3 +56,84 @@
   width: 100%;
   height: 100%;
 }
+
+/* Seções recolhidas abaixo da dobra: abertura e fechamento curtos (ease-out), sem barra de rolagem
+   e sem foco de teclado em conteúdo fechado. */
+.jf-acc-trigger {
+  transition-property: background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jf-acc-trigger:hover {
+    background-color: hsl(var(--secondary) / 0.42);
+  }
+}
+
+.jf-acc-chevron {
+  transition-property: transform, color;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.jf-acc-trigger[aria-expanded='true'] .jf-acc-chevron {
+  transform: rotate(180deg);
+}
+
+.jf-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  scrollbar-width: none;
+  visibility: hidden;
+  transition-property: grid-template-rows, visibility;
+  transition-duration: 180ms, 0s;
+  transition-delay: 0s, 180ms;
+  transition-timing-function: var(--ease-out), linear;
+}
+
+.jf-acc-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.jf-acc-panel[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-duration: 220ms, 0s;
+  transition-delay: 0s, 0s;
+}
+
+.jf-acc-inner {
+  min-height: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition-property: opacity, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.jf-acc-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.jf-acc-panel[data-open='true'] > .jf-acc-inner {
+  opacity: 1;
+  transform: translateY(0);
+  transition-duration: 210ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jf-acc-trigger,
+  .jf-acc-chevron,
+  .jf-acc-panel,
+  .jf-acc-inner {
+    transition: none;
+  }
+
+  .jf-acc-inner {
+    transform: none;
+  }
+}
