@@ -31,7 +31,7 @@ function sessionExercise({ itemId, exerciseId, ex, target, groupId, block, lastS
     exerciseId,
     ex: exerciseSnapshot(ex),
     target,
-    sets: prefillSets(target, lastSets, ex.tracking),
+    sets: prefillSets(target, lastSets, ex.tracking, { block }),
   }
   if (groupId) exercise.groupId = groupId
   if (isTrainingBlock(block)) exercise.block = block

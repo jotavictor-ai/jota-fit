@@ -3,6 +3,7 @@
 // como estavam). Sem histórico: a meta do personal. O número de séries de trabalho é o da prescrição.
 
 import { copyAssist } from './assist.js'
+import { loadProgression } from './progression.js'
 
 // Campos que cada tipo de registro guarda na série.
 export const SET_FIELDS = {
@@ -47,12 +48,19 @@ function fromTarget(target, tracking) {
   )
 }
 
-export function prefillSets(target, lastSets, tracking) {
+export function prefillSets(target, lastSets, tracking, { block } = {}) {
   const last = lastSets ?? []
   const warmups = last.filter((set) => set.type === 'warmup')
   const work = last.filter((set) => set.type !== 'warmup')
   const sets = warmups.map((set) => ({ type: 'warmup', ...pick(set, tracking), done: false }))
   const count = Math.max(1, target?.sets ?? 1)
+  const progression = loadProgression({ target, lastSets: last, tracking, block })
+  if (progression) {
+    for (let i = 0; i < count; i += 1) {
+      sets.push({ type: 'work', weightKg: progression.nextWeightKg, reps: progression.repMin, done: false })
+    }
+    return sets
+  }
   for (let i = 0; i < count; i += 1) {
     const source = work[i] ?? work.at(-1)
     if (source) sets.push({ type: work[i] ? source.type : 'work', ...pick(source, tracking), done: false })

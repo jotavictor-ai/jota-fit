@@ -10,12 +10,13 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { ALTERNATES_PATH, isAlternateProgram, workoutPath } from '@/lib/program/alternates'
 import { groupItemsByBlock, hasBlocks } from '@/lib/program/blocks'
-import { daySummary } from '@/lib/program/model'
+import { daySummary, formatKg } from '@/lib/program/model'
 import { usesDynamicBlocks } from '@/lib/plans/resolve'
 import { MAP_GROUPS } from '@/lib/skills/groups'
 import { usesLadderDay } from '@/lib/skills/ladder'
 import { formatSet } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
+import { loadProgression } from '@/lib/training/progression'
 import { BlockCardHeader, DayHero, ExerciseItemRow } from './display'
 import { useActiveProgram, useActiveSession, useExerciseStatsMany, useProgram } from './queries'
 import { canStartWorkout, startDaySession, useDayPreview } from './session-start'
@@ -131,15 +132,24 @@ export function DayPage() {
                   </p>
                 ) : (
                   <ol aria-label={`Exercícios de ${group.label}`} className="divide-y divide-border/70">
-                    {blockItems.map((item, localIndex) => (
-                      <ExerciseItemRow
-                        key={item.id}
-                        items={blockItems}
-                        index={localIndex}
-                        to={itemHref(item)}
-                        last={lastLabel(stats.byId[item.exerciseId], item.ex.tracking)}
-                      />
-                    ))}
+                    {blockItems.map((item, localIndex) => {
+                      const up = loadProgression({
+                        target: item,
+                        lastSets: stats.byId[item.exerciseId]?.last?.sets,
+                        tracking: item.ex.tracking,
+                        block: item.block,
+                      })
+                      return (
+                        <ExerciseItemRow
+                          key={item.id}
+                          items={blockItems}
+                          index={localIndex}
+                          to={itemHref(item)}
+                          last={lastLabel(stats.byId[item.exerciseId], item.ex.tracking)}
+                          hint={up ? `Sobe a carga · sugestão ${formatKg(up.nextWeightKg)}` : null}
+                        />
+                      )
+                    })}
                   </ol>
                 )}
               </section>

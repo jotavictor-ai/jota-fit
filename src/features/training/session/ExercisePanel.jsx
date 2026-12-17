@@ -1,11 +1,12 @@
-import { ArrowRightLeft, ExternalLink, PlayCircle, Route, SkipForward } from 'lucide-react'
+import { ArrowRightLeft, ArrowUpRight, ExternalLink, PlayCircle, Route, SkipForward } from 'lucide-react'
 import { MuscleThumb } from '@/components/BodyMap'
 import { Sparkline } from '@/components/Sparkline'
 import { Button } from '@/components/ui/button'
-import { formatScheme, formatSeconds, groupLabel } from '@/lib/program/model'
+import { formatKg, formatScheme, formatSeconds, groupLabel } from '@/lib/program/model'
 import { shortDay } from '@/lib/training/dates'
 import { formatDelta, formatSet, headline } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
+import { loadProgression } from '@/lib/training/progression'
 import { lastProgress } from '@/lib/training/stats'
 import { cn } from '@/lib/utils'
 import { BlockBadge, Scheme } from '../display'
@@ -49,6 +50,7 @@ export function LastTime({ stats, status, tracking, today, exercise }) {
   const top = topSet(last.sets)
   const big = headline(top, tracking)
   const progress = lastProgress(stats, tracking)
+  const progression = loadProgression({ target: exercise?.target, lastSets: last.sets, tracking, block: exercise?.block })
   const key = HISTORY_KEY[tracking] ?? (top?.weightKg > 0 ? 'topWeightKg' : 'topReps')
   const values = (stats.history ?? [])
     .slice(-8)
@@ -71,6 +73,22 @@ export function LastTime({ stats, status, tracking, today, exercise }) {
         </p>
         <EvolutionBadge progress={progress} className="shrink-0" />
       </div>
+      {progression && (
+        <div role="status" aria-label="Sugestão para subir a carga" className="mt-4 border-t border-primary/30 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[12px] font-bold text-primary-foreground">
+              <ArrowUpRight className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+              Sobe a carga
+            </span>
+            <span className="jf-num text-[1.25rem] leading-none text-primary">
+              {formatKg(progression.lastWeightKg)} → {formatKg(progression.nextWeightKg)}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[13px] leading-snug text-secondary-foreground">
+            Bateu {progression.repMax} reps em todas as séries na última vez. Sugestão de {formatKg(progression.nextWeightKg)} (+{formatKg(progression.stepKg)}) já preenchida; toque na série para ajustar.
+          </p>
+        </div>
+      )}
       {exercise?.target && top && (
         <div aria-label="Escadinha do treino" className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-border/70 pt-4">
           <div className="min-w-0">
