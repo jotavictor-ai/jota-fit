@@ -111,6 +111,8 @@ describe('G1: interruptor EXPLORER_PREVIA=1 e paridade byte a byte de produção
       })
 
       const pageKeys = new Set(result.pages.map((p) => p.pageKey))
+      expect(result.pages).toHaveLength(33) // 17 produção + 16 prévia (1 hub + 13 skills + 1 trilha + 1 músculo)
+      expect(pageKeys.has('hub-muscle-up')).toBe(true)
       expect(pageKeys.has('trilha-puxar-na-vertical')).toBe(true)
       expect(pageKeys.has('musculo-costas')).toBe(true)
       for (const slug of Object.values(MUSCLE_UP_SLUGS)) {
@@ -135,6 +137,93 @@ describe('G1: interruptor EXPLORER_PREVIA=1 e paridade byte a byte de produção
       for (const slug of Object.values(MUSCLE_UP_SLUGS)) {
         expect(sitemap).not.toContain(`/skill/${slug}/`)
       }
+    })
+  })
+})
+
+describe('G2: vários hubs sem texto fixo de parada de mão nas páginas do muscle up', () => {
+  test('home exibe as duas conquistas, hub-muscle-up tem 21 degraus (13 com link, 8 apoios sem link) e zero texto fixo de parada de mão', async () => {
+    await withTempDist(async (dir) => {
+      const result = await buildExplorer({ distDir: dir, env: { EXPLORER_PREVIA: '1' } })
+
+      // Home: duas conquistas e 23 cartões publicáveis
+      const home = readPage(dir, '/calistenia/')
+      expect(home).toContain('data-conquest-card="primeira-parada-de-mao"')
+      expect(home).toContain('data-conquest-card="primeiro-muscle-up"')
+      expect(home).toContain('Primeira parada de mão')
+      expect(home).toContain('Primeiro muscle up')
+      expect(home.match(/data-skill-card="/g)).toHaveLength(23)
+      expect(home).toContain('href="/calistenia/musculo/ombros/"')
+      expect(home).toContain('href="/calistenia/musculo/costas/"')
+
+      // Hub do muscle up: pageKey hub-muscle-up, 21 degraus na escada, 13 links, 8 apoios sem link com pose
+      const hubMu = readPage(dir, '/calistenia/primeiro-muscle-up/')
+      expect(hubMu).toContain('data-page="hub-muscle-up"')
+      expect(hubMu.match(/data-step-reveal/g)).toHaveLength(21)
+      expect(hubMu.match(/class="jf-card jf-gen-step-card jf-gen-step-card--link"/g)).toHaveLength(13)
+      expect(hubMu.match(/class="jf-card jf-gen-step-card jf-gen-step-card--plain"/g)).toHaveLength(8)
+      expect(hubMu).toContain('Remada inclinada na barra alta')
+      expect(hubMu).toContain('Remada australiana')
+      expect(hubMu).toContain('Elevação de joelhos na barra')
+      expect(hubMu).toContain('Paralela')
+      expect(hubMu).not.toMatch(/href="[^"]*remada-/)
+      expect(hubMu).not.toMatch(/href="[^"]*paralela\/"/)
+
+      // Conteúdo principal (<main>) de todas as páginas do muscle up não pode mencionar "parada de mão"
+      const muscleUpPages = [
+        '/calistenia/primeiro-muscle-up/',
+        '/calistenia/trilha/puxar-na-vertical/',
+        ...Object.values(MUSCLE_UP_SLUGS).map((slug) => `/calistenia/skill/${slug}/`),
+      ]
+      for (const pagePath of muscleUpPages) {
+        const html = readPage(dir, pagePath)
+        const mainHtml = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? ''
+        expect(mainHtml.toLowerCase(), pagePath).not.toContain('parada de mão')
+        expect(html, pagePath).not.toContain('—')
+        expect(html, pagePath).not.toContain('–')
+      }
+
+      // Páginas de skill do muscle up apontam breadcrumb e retorno para o hub do muscle up
+      const muSkill = readPage(dir, '/calistenia/skill/muscle-up/')
+      expect(muSkill).toContain('Voltar para Primeiro muscle up')
+      expect(muSkill).toContain('href="/calistenia/primeiro-muscle-up/"')
+      expect(muSkill).toContain('Ver mais skills de Costas')
+      expect(muSkill).toContain('class="jf-pose jf-pose--conquistada"')
+
+      // Skill sem equipment cadastrado não renderiza bloco Equipamento vazio
+      const peitoSkill = readPage(dir, '/calistenia/skill/passar-o-peito-da-barra/')
+      expect(peitoSkill).not.toContain('<h3>Equipamento</h3>')
+      expect(peitoSkill).toContain('Músculos trabalhados')
+
+      // Trilha e músculo novos apontam para o hub do muscle up
+      const trailMu = readPage(dir, '/calistenia/trilha/puxar-na-vertical/')
+      expect(trailMu).toContain('Ver escada do muscle up')
+      expect(trailMu.match(/class="jf-gen-trail-item"/g)).toHaveLength(21)
+      expect(trailMu.match(/href="\/calistenia\/skill\//g)).toHaveLength(13)
+
+      const muscleCostas = readPage(dir, '/calistenia/musculo/costas/')
+      const muscleCostasHero = muscleCostas.match(/<section class="jf-gen-page-hero[\s\S]*?<\/section>/i)?.[0] ?? ''
+      expect(muscleCostasHero).toContain('Ver escada do muscle up')
+      expect(muscleCostasHero.toLowerCase()).not.toContain('parada de mão')
+      expect(muscleCostas).toContain('costas, trapézio e lombar')
+      expect(muscleCostas).toMatch(/data-muscle-option="upper-back"[^>]*aria-pressed="true"/)
+      expect(muscleCostas).not.toContain('—')
+      expect(muscleCostas).not.toContain('–')
+
+      // Sobre e Não encontrado trazem as duas escadas na prévia
+      const about = readPage(dir, '/calistenia/sobre/')
+      expect(about).toContain('href="/calistenia/primeira-parada-de-mao/"')
+      expect(about).toContain('href="/calistenia/primeiro-muscle-up/"')
+
+      const notFound = readPage(dir, '/calistenia/nao-encontrado/')
+      expect(notFound).toContain('href="/calistenia/primeira-parada-de-mao/"')
+      expect(notFound).toContain('href="/calistenia/primeiro-muscle-up/"')
+
+      // Navegação global destaca o hub ativo com aria-current
+      expect(hubMu).toMatch(/href="\/calistenia\/primeiro-muscle-up\/"[^>]*aria-current="page"/)
+      const hubHs = readPage(dir, '/calistenia/primeira-parada-de-mao/')
+      expect(hubHs).toMatch(/href="\/calistenia\/primeira-parada-de-mao\/"[^>]*aria-current="page"/)
+      expect(result.pages.find((p) => p.pageKey === 'hub-muscle-up')?.path).toBe('/calistenia/primeiro-muscle-up/')
     })
   })
 })

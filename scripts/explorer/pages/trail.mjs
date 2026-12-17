@@ -1,12 +1,13 @@
 // /calistenia/trilha/<slug>/. Dono: frente GERADOR.
 import { escapeHtml } from '../html.mjs'
-import { ARROW_SVG, CHEVRON_SVG, distinctCommunityName, renderPoseSlot } from '../layout.mjs'
+import { ARROW_SVG, CHEVRON_SVG, distinctCommunityName, hubOfPhrase, renderPoseSlot } from '../layout.mjs'
 
 export function render(ctx) {
-  const hubPath = ctx.path(ctx.site.hub.slug)
   const quizPath = ctx.path('descubra-seu-degrau')
 
   return (ctx.site.trails ?? []).map((trail) => {
+    const hub = ctx.hubForTrack ? ctx.hubForTrack(trail.track) : (trail.track === ctx.site.hub.track ? ctx.site.hub : null)
+    const hubPath = hub ? ctx.path(hub.slug) : null
     const track = ctx.trackById.get(trail.track)
     const pagePath = ctx.path(`trilha/${trail.slug}`)
     const skills = ctx.catalog.skills
@@ -76,7 +77,7 @@ export function render(ctx) {
   </dl>
 
   <div class="jf-gen-actions">
-    ${trail.track === ctx.site.hub.track ? `<a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada da parada de mão ${ARROW_SVG}</a>` : ''}
+    ${hub && hubPath ? `<a class="jf-btn" href="${escapeHtml(hubPath)}">Ver escada ${escapeHtml(hubOfPhrase(hub))} ${ARROW_SVG}</a>` : ''}
     <a class="jf-btn jf-btn--ghost" href="${escapeHtml(quizPath)}">Descubra seu degrau</a>
   </div>
 </section>
