@@ -47,6 +47,7 @@ import {
 import { cn } from '@/lib/utils'
 import { QUESTIONS } from './copy'
 import { StepBody } from './questions'
+import { QuizResult } from './QuizResult'
 import { QuizGoalStep, QuizNumberStep } from './QuizStep'
 
 // Escolha única: o chip fica ouro por um instante antes da próxima pergunta (dá para ver o que foi tocado).
@@ -419,34 +420,26 @@ export function Conversation({
         <div key={activeStep} className="jf-step" data-direction={direction}>
           {isResultStep ? (
             <>
-              <h1 ref={title} tabIndex={-1} className="jf-display text-[2.625rem] leading-[0.98] focus-visible:outline-none">
-                {question.title}
-              </h1>
               {catalogStatus?.isPending && !catalog ? (
-                <div className="mt-6">
-                  <LoadingLine>Calculando seus degraus</LoadingLine>
-                </div>
+                <>
+                  <h1 ref={title} tabIndex={-1} className="jf-display text-[2.625rem] leading-[0.95] focus-visible:outline-none">
+                    {question.title}
+                  </h1>
+                  <div className="mt-6">
+                    <LoadingLine>Calculando seus degraus</LoadingLine>
+                  </div>
+                </>
               ) : catalogStatus?.isError && !catalog ? (
-                <div className="mt-6">
-                  <ErrorBlock message="Não deu para carregar a árvore de skills agora." onRetry={() => catalogStatus.refetch?.()} />
-                </div>
+                <>
+                  <h1 ref={title} tabIndex={-1} className="jf-display text-[2.625rem] leading-[0.95] focus-visible:outline-none">
+                    {question.title}
+                  </h1>
+                  <div className="mt-6">
+                    <ErrorBlock message="Não deu para carregar a árvore de skills agora." onRetry={() => catalogStatus.refetch?.()} />
+                  </div>
+                </>
               ) : placement?.ok ? (
-                <div className="mt-5 space-y-3">
-                  <p className="text-[15px] text-muted-foreground">
-                    {hasExistingQuiz
-                      ? 'Você já fez o teste de 1 minuto antes. Mantivemos o seu resultado aqui.'
-                      : 'Nada aqui conta como conquista ainda. É só onde começar no mapa.'}
-                  </p>
-                  <ul className="grid gap-3 md:grid-cols-2">
-                    {placement.tracks.map((item) => (
-                      <li key={item.trackId} className="jf-surface rounded-3xl p-4">
-                        <p className="text-[13px] font-medium text-primary">{item.trackName}</p>
-                        <p className="mt-1 text-[17px] font-semibold">{item.skill?.name}</p>
-                        <p className="mt-1 text-[13px] text-muted-foreground">{item.skill?.criterion}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <QuizResult placement={placement} fromExisting={hasExistingQuiz} titleRef={title} />
               ) : null}
               <div className="mt-4 min-h-6">
                 <ErrorLine>{error}</ErrorLine>

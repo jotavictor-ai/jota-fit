@@ -103,6 +103,8 @@ function IntakeFlow({ uid, name, initialIntake, existingQuiz, catalog, catalogSt
     <StartingPoint
       uid={uid}
       intake={current}
+      quiz={existingQuiz}
+      catalog={catalog}
       fresh={phase === 'done'}
       coach={ctx.coach}
       needsTraining={needsTraining}
