@@ -164,10 +164,11 @@ service cloud.firestore {
         function isValidProgram(data) {
           let goal = data.get('goal', null);
           return data.keys().hasAll(['name', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt'])
-            && data.keys().hasOnly(['name', 'goal', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt', 'schemaVersion', 'dayCount'])
+            && data.keys().hasOnly(['name', 'goal', 'active', 'createdBy', 'createdByName', 'days', 'videoUrls', 'createdAt', 'updatedAt', 'schemaVersion', 'dayCount', 'plan'])
             && (!('schemaVersion' in data) || data.schemaVersion == 2)
             && isValidName(data.name, 1)
             && (goal == null || (goal is string && goal.size() <= 80))
+            && (!('plan' in data) || (data.plan is string && data.plan.size() >= 1 && data.plan.size() <= 40))
             && data.active is bool
             && data.createdBy is string
             && isValidName(data.createdByName, 0)
@@ -276,7 +277,7 @@ service cloud.firestore {
             function validItem(data) {
               return validItemId(itemId)
                 && data.keys().hasAll(['id', 'exerciseId', 'ex', 'sets', 'restSec'])
-                && data.keys().hasOnly(['id', 'exerciseId', 'ex', 'sets', 'repMin', 'repMax', 'loadKg', 'durationSec', 'distanceM', 'restSec', 'groupId', 'note', 'videoUrl'])
+                && data.keys().hasOnly(['id', 'exerciseId', 'ex', 'sets', 'repMin', 'repMax', 'loadKg', 'durationSec', 'distanceM', 'restSec', 'groupId', 'note', 'videoUrl', 'block'])
                 && data.id is string && data.id.size() > 0 && data.id.size() <= 64
                 && data.exerciseId is string && data.exerciseId.size() > 0 && data.exerciseId.size() <= 100
                 && validSnapshot(data.ex)
@@ -288,6 +289,7 @@ service cloud.firestore {
                 && (!('distanceM' in data) || inRange(data.distanceM, 10, 100000))
                 && (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 64))
                 && (!('note' in data) || (data.note is string && data.note.size() <= 140))
+                && (!('block' in data) || data.block in ['skill', 'forca', 'musculo', 'core'])
                 && (!('videoUrl' in data) || (data.videoUrl is string
                   && isValidVideoUrls([data.videoUrl])
                   && data.videoUrl in getAfter(/databases/$(database)/documents/users/$(uid)/programs/$(programId)).data.videoUrls));
@@ -467,7 +469,7 @@ service cloud.firestore {
           function validExercise(data) {
             return validExerciseId()
               && data.keys().hasAll(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion'])
-              && data.keys().hasOnly(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion', 'groupId', 'skipped', 'swappedFrom', 'setCount'])
+              && data.keys().hasOnly(['itemId', 'exerciseId', 'ex', 'target', 'sets', 'schemaVersion', 'groupId', 'skipped', 'swappedFrom', 'setCount', 'block'])
               && data.schemaVersion == 2
               && data.itemId is string && data.itemId.size() > 0 && data.itemId.size() <= 64
               && data.exerciseId is string && data.exerciseId.size() > 0 && data.exerciseId.size() <= 100
@@ -489,7 +491,8 @@ service cloud.firestore {
               && (data.sets.size() == 0 || (resource != null && data.sets == resource.data.get('sets', [])))
               && (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 64))
               && (!('skipped' in data) || data.skipped == true)
-              && (!('swappedFrom' in data) || (data.swappedFrom is string && data.swappedFrom.size() <= 100));
+              && (!('swappedFrom' in data) || (data.swappedFrom is string && data.swappedFrom.size() <= 100))
+              && (!('block' in data) || data.block in ['skill', 'forca', 'musculo', 'core']);
           }
 
           allow read: if isOwner(uid) || isActiveCoachOf(uid);
@@ -1131,8 +1134,9 @@ service cloud.firestore {
       }
 
       // ---------- users/{uid}/explorer/entrada ----------
-      // Origem da 1ª visita e resultado do teste de 1 minuto (Explorer).
-      // Gravado uma vez depois do login só pelo dono; ninguém mais lê; nunca atualiza nem apaga.
+      // Origem da 1ª visita e resultado do teste de 1 minuto (Explorer ou cadastro).
+      // Gravado uma vez só pelo dono; se nasceu só com origem (quiz == null), o dono pode acrescentar
+      // o quiz uma única vez. Ninguém mais lê; nunca sobrescreve quiz/origem nem apaga.
       match /explorer/{docId} {
         function isIsoStamp(value) {
           return value is string && value.size() >= 10 && value.size() <= 40;
@@ -1193,11 +1197,19 @@ service cloud.firestore {
             && data.createdAt == request.time;
         }
 
+        function isAddingQuizOnce() {
+          return resource.data.get('quiz', null) == null
+            && changedOnly(['quiz'])
+            && isValidExplorerQuiz(request.resource.data.quiz);
+        }
+
         allow read: if docId == 'entrada' && isOwner(uid);
         allow create: if docId == 'entrada'
           && isOwner(uid)
           && isValidExplorerEntry(request.resource.data);
-        allow update: if false;
+        allow update: if docId == 'entrada'
+          && isOwner(uid)
+          && isAddingQuizOnce();
         allow delete: if false;
       }
     }

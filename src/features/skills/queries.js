@@ -6,7 +6,9 @@ import { getStudentLink } from '@/lib/coach'
 import { catalogQueryOptions } from '@/lib/catalog/query-options'
 import { toMillis } from '@/lib/invite-model'
 import { STORAGE_PREFIX } from '@/lib/session'
+import { useExplorerEntry } from '@/lib/explorer/queries'
 import { loadSkills } from '@/lib/skills/catalog'
+import { withTestStart } from '@/lib/skills/ladder'
 import { deriveStates, pendingValidations, progressSummary, progressionTargets, recommendNext } from '@/lib/skills/model'
 import { getSkillProgress } from '@/lib/skills/store'
 import { localDateKey } from '@/lib/training/dates'
@@ -76,7 +78,7 @@ export function buildSkillsView(catalog, progress, context) {
     context,
     states,
     summary: progressSummary(catalog, states),
-    next: recommendNext(catalog, states),
+    next: recommendNext(catalog, states, progress?.start),
     targets: progressionTargets(catalog, states),
   }
 }
@@ -103,6 +105,8 @@ export function useOwnSkills({ enabled = true } = {}) {
   const uid = user?.uid
   const catalog = useSkillsCatalog({ enabled })
   const progress = useSkillProgress(uid, { enabled })
+  // Degrau de início do teste de 1 minuto (só leitura: mapa, Hoje e recomendação começam por ele).
+  const testStart = useExplorerEntry(uid, { enabled }).data?.quiz?.start ?? null
   const coaches = useMyCoaches()
   const stored = useMemo(() => (uid ? readStoredContext(uid) : null), [uid])
   const fresh = useMemo(() => (coaches.data ? coachContext(coaches.data) : null), [coaches.data])
@@ -118,8 +122,10 @@ export function useOwnSkills({ enabled = true } = {}) {
   }, [fresh, uid])
 
   const view = useMemo(
-    () => (catalog.data && progress.data && context ? buildSkillsView(catalog.data, progress.data, context) : null),
-    [catalog.data, progress.data, context],
+    () => (catalog.data && progress.data && context
+      ? buildSkillsView(catalog.data, withTestStart(progress.data, testStart), context)
+      : null),
+    [catalog.data, progress.data, context, testStart],
   )
   const failed = catalog.error ?? progress.error ?? (context ? null : coaches.error)
   return {

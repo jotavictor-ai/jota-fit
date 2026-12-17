@@ -449,4 +449,30 @@ describe('programa', () => {
     expect(id).toMatch(/^d[0-9a-f]{12}$/)
     expect(newId('d')).not.toBe(id)
   })
+
+  test('sanitizar preserva block válido e plan válido, e omite valores inválidos ou vazios', () => {
+    const cleanItem = sanitizeItem({ ...item('a'), block: 'forca' })
+    expect(cleanItem.block).toBe('forca')
+    expect('block' in sanitizeItem({ ...item('a'), block: 'cardio' })).toBe(false)
+    expect('block' in sanitizeItem(item('a'))).toBe(false)
+
+    const cleanProgram = sanitizeProgram({
+      name: 'Corpo inteiro',
+      goal: '',
+      plan: 'corpo-inteiro-3x',
+      days: [{ id: 'd1', name: 'Treino A', focus: '', ladderTrack: 'empurrar-frente', items: [item('a', { block: 'skill' })] }],
+    })
+    expect(cleanProgram.plan).toBe('corpo-inteiro-3x')
+    expect(cleanProgram.days[0].ladderTrack).toBe('empurrar-frente')
+    expect(cleanProgram.days[0].items[0].block).toBe('skill')
+
+    const legacyProgram = sanitizeProgram({
+      name: 'Antigo',
+      goal: '',
+      plan: '   ',
+      days: [{ id: 'd1', name: 'Treino A', focus: '', items: [item('a')] }],
+    })
+    expect('plan' in legacyProgram).toBe(false)
+    expect('block' in legacyProgram.days[0].items[0]).toBe(false)
+  })
 })

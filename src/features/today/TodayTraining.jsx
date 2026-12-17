@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { workoutPath } from '@/lib/program/alternates'
 import { hasPlannedExercises } from '@/lib/skills/ladder'
 import { Link } from 'react-router'
-import { ChevronRight, CircleCheck, Dumbbell, Play, Plus } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, CircleCheck, Dumbbell, Play, Plus } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 import { BodyPair } from '@/components/BodyMap'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
@@ -11,16 +11,17 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { MilestoneCard } from '@/features/progress/MilestoneCard'
 import { DayStatsLine } from '@/features/training/display'
-import { useActiveProgram, useActiveSession, useHasCoach, useTrainingStats } from '@/features/training/queries'
+import { useActiveProgram, useActiveSession, useExerciseStatsMany, useHasCoach, useTrainingStats } from '@/features/training/queries'
 import { RetroButton } from '@/features/training/RetroSheet'
 import { useNow } from '@/features/training/session/hooks'
 import { errorMessage } from '@/lib/errors'
 import { daySummary } from '@/lib/program/model'
+import { principalBlockExerciseIds, todayBlockSteps } from '@/lib/training/block-steps'
 import { sessionProgress } from '@/lib/training/flow'
 import { formatClock } from '@/lib/training/format'
 import { resolveTodayTraining } from '@/lib/training/today'
 import { markStartup } from '@/lib/startup-performance'
-import { firstName } from '@/lib/utils'
+import { cn, firstName } from '@/lib/utils'
 import { RecentSessions, WeekStrip } from './WeekStrip'
 
 function Elapsed({ startedAt }) {
@@ -63,7 +64,46 @@ function ContinueCard({ session }) {
   )
 }
 
-function NextDayCard({ day, others, doneToday }) {
+function BlockNextSteps({ steps }) {
+  if (!steps?.length) return null
+  return (
+    <ol aria-label="Próximo passo por bloco" className="-mx-2 mt-4 divide-y divide-border/70 border-t border-border/70 pt-1">
+      {steps.map((step) => (
+        <li key={step.id}>
+          <Link
+            to={step.to}
+            className="flex min-h-12 items-center gap-2.5 rounded-xl px-2 py-2.5 transition-colors duration-150 ease-out hover:bg-secondary/40 focus-visible:-outline-offset-2"
+          >
+            <span
+              className={cn(
+                'w-[3.75rem] shrink-0 text-[12px] font-bold tracking-[0.02em]',
+                step.tone === 'calisthenics' ? 'text-primary' : 'text-secondary-foreground',
+              )}
+            >
+              {step.label}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-semibold leading-snug text-foreground">{step.subject}</span>
+              <span className={cn('mt-0.5 block text-[12.5px] leading-snug', step.highlight ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+                {step.highlight && <ArrowUpRight className="mr-0.5 inline size-3.5 align-[-2px]" strokeWidth={2.5} aria-hidden="true" />}
+                {step.rule}
+                {step.status && (
+                  <>
+                    {' · '}
+                    <span className={step.status.length <= 14 ? 'whitespace-nowrap' : undefined}>{step.status}</span>
+                  </>
+                )}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function NextDayCard({ day, others, doneToday, blockSteps = null }) {
   const summary = daySummary(day)
   return (
     <div className="jf-surface rounded-3xl p-5">
@@ -88,6 +128,7 @@ function NextDayCard({ day, others, doneToday }) {
           <DayStatsLine summary={summary} className="mt-2" />
         </div>
       </div>
+      <BlockNextSteps steps={blockSteps} />
       <div className="mt-5 grid gap-2">
         {hasPlannedExercises(day) && (
           <Button asChild size="lg" className="h-14 w-full text-base">
@@ -148,7 +189,7 @@ function NoProgram({ coach, nextSkill }) {
 
 // Treino de hoje com a rotação real (o dia depois do último feito), semana e últimos treinos.
 // `between`: o que entra entre o treino do dia e o histórico (a alimentação do dia).
-export function TodayTraining({ today, between = null, nextSkill }) {
+export function TodayTraining({ today, between = null, nextSkill, skillsView = null }) {
   const { user } = useAuth()
   const uid = user.uid
   const program = useActiveProgram(uid)
@@ -157,6 +198,10 @@ export function TodayTraining({ today, between = null, nextSkill }) {
   const coaches = useHasCoach()
 
   const plan = resolveTodayTraining({ active, program, stats, today })
+  const dayForSteps = plan.kind === 'day' ? plan.day : null
+  const principalIds = principalBlockExerciseIds(dayForSteps)
+  const principalStats = useExerciseStatsMany(uid, principalIds, { enabled: principalIds.length > 0 })
+  const blockSteps = dayForSteps ? todayBlockSteps({ day: dayForSteps, skillsView, exerciseStatsById: principalStats.byId }) : null
   const actionable = plan.kind === 'continue' || (plan.kind === 'day' && hasPlannedExercises(plan.day))
   useEffect(() => {
     if (actionable) markStartup('today-training-action')
@@ -181,7 +226,7 @@ export function TodayTraining({ today, between = null, nextSkill }) {
   }
   else if (plan.kind === 'day') {
     const others = program.data.days.filter((day) => day.id !== plan.day.id)
-    body = <NextDayCard day={plan.day} others={others} doneToday={plan.doneToday} />
+    body = <NextDayCard day={plan.day} others={others} doneToday={plan.doneToday} blockSteps={blockSteps} />
   }
 
   const hasProgram = Boolean(program.data?.days?.length)

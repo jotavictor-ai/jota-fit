@@ -6,7 +6,11 @@ import { loadCatalog } from '@/lib/catalog/catalog'
 import { db } from '@/lib/firebase'
 import { serverOrCache } from '@/lib/reads'
 import { loadSkills } from '@/lib/skills/catalog'
-import { hasPlannedExercises, resolveLadderDay, usesLadderDay } from '@/lib/skills/ladder'
+import { hasBlocks } from '@/lib/program/blocks'
+import { resolveBlockedDay, usesDynamicBlocks } from '@/lib/plans/resolve'
+import { hasPlannedExercises, resolveLadderDay, usesLadderDay, withTestStart } from '@/lib/skills/ladder'
+import { useExplorerEntry } from '@/lib/explorer/queries'
+import { readExplorerEntry } from '@/lib/explorer/store'
 import { localDateKey } from '@/lib/training/dates'
 import { createSession } from '@/lib/training/session'
 import { createSessionDoc, getExerciseStatsMany, newSessionId } from '@/lib/training/store'
@@ -19,19 +23,29 @@ export function canStartWorkout(active, program, day) {
   return active?.status === 'success' && active.data === null && program.status === 'success' && hasPlannedExercises(day)
 }
 
+function needsSkillResolution(day) {
+  return hasBlocks(day?.items) ? usesDynamicBlocks(day) : usesLadderDay(day)
+}
+
+function resolveDay(day, catalog, progress, exercisesById) {
+  if (hasBlocks(day?.items)) return resolveBlockedDay(day, catalog, progress, exercisesById)
+  return resolveLadderDay(day, catalog, progress, exercisesById)
+}
+
 // A prévia acompanha as conquistas locais. Dias antigos abrem sem consultar catálogo nem progresso.
 export function useDayPreview(uid, savedDay) {
-  const enabled = usesLadderDay(savedDay)
+  const enabled = needsSkillResolution(savedDay)
   const skills = useSkillsCatalog({ enabled })
   const progress = useSkillProgress(uid, { enabled })
+  const testStart = useExplorerEntry(uid, { enabled }).data?.quiz?.start ?? null
   const exercises = useQuery({
     queryKey: trainingKeys.catalog, queryFn: () => loadCatalog(), enabled, staleTime: Infinity, gcTime: Infinity,
   })
   const day = useMemo(() => {
     if (!enabled) return savedDay
     if (!skills.data || !progress.data || !exercises.data) return null
-    return resolveLadderDay(savedDay, skills.data, progress.data, exercises.data.byId)
-  }, [enabled, savedDay, skills.data, progress.data, exercises.data])
+    return resolveDay(savedDay, skills.data, withTestStart(progress.data, testStart), exercises.data.byId)
+  }, [enabled, savedDay, skills.data, progress.data, exercises.data, testStart])
   const failed = enabled && [skills, progress, exercises].find((query) => query.isError)
   return { day, error: failed?.error, retry: failed?.refetch }
 }
@@ -39,12 +53,13 @@ export function useDayPreview(uid, savedDay) {
 // Releia no início da sessão, inclusive depois de uma conquista em outro aparelho.
 // Na academia sem sinal, o mesmo documento no cache inclui as gravações locais pendentes.
 export async function resolveDayAtStart(uid, day) {
-  if (!usesLadderDay(day)) return day
+  if (!needsSkillResolution(day)) return day
   const ref = doc(db, 'users', uid, 'skills', 'progress')
-  const [catalog, exercises, snap] = await Promise.all([
+  const [catalog, exercises, snap, entry] = await Promise.all([
     loadSkills(), loadCatalog(), serverOrCache(() => getDocFromServer(ref), () => getDocFromCache(ref)),
+    readExplorerEntry(uid).catch(() => null),
   ])
-  return resolveLadderDay(day, catalog, { skills: snap.get('skills') ?? {} }, exercises.byId)
+  return resolveDay(day, catalog, withTestStart({ skills: snap.get('skills') ?? {} }, entry?.quiz?.start), exercises.byId)
 }
 
 export async function startDaySession({ uid, program, savedDay, queryClient, retroDate }) {

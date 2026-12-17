@@ -1,0 +1,139 @@
+/* Estilos locais da página da skill (palco da figura de pose grande e seções recolhidas).
+   Usa exclusivamente tokens de src/styles/index.css, respeita prefers-reduced-motion e sem scrollbar. */
+
+.jf-skill-stage {
+  background-color: hsl(var(--card));
+  background-image: var(--surface-sheen);
+  box-shadow: var(--hairline), var(--elev-1);
+}
+
+.jf-skill-stage[data-state='conquistada'] {
+  background-color: hsl(39 20% 9%);
+  background-image: radial-gradient(ellipse 72% 62% at 50% 16%, hsl(var(--primary) / 0.24), hsl(39 18% 9%) 64%, hsl(var(--card)) 100%);
+  box-shadow:
+    inset 0 0 0 1.5px hsl(var(--primary) / 0.55),
+    inset 0 1px 0 hsl(48 100% 88% / 0.24),
+    var(--elev-1);
+}
+
+.jf-skill-stage[data-state='aguardando'] {
+  background-color: hsl(240 6% 9%);
+  background-image: radial-gradient(ellipse 70% 58% at 50% 18%, hsl(var(--primary) / 0.14), hsl(var(--card)) 74%);
+  border: 1.5px dashed hsl(var(--primary) / 0.62);
+  box-shadow: var(--elev-1);
+}
+
+.jf-skill-stage[data-state='em_progresso'] {
+  background-color: hsl(var(--card));
+  background-image: radial-gradient(ellipse 70% 58% at 50% 18%, hsl(var(--primary) / 0.12), hsl(var(--card)) 74%);
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--primary) / 0.26),
+    var(--elev-1);
+}
+
+.jf-skill-stage[data-state='disponivel'] {
+  --jf-state-disponivel: hsl(42 54% 88%);
+  background-color: hsl(var(--card-raised));
+  background-image: radial-gradient(ellipse 70% 58% at 50% 18%, hsl(42 36% 22% / 0.22), hsl(var(--card)) 76%);
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--primary) / 0.34),
+    var(--elev-1);
+}
+
+.jf-skill-stage[data-state='bloqueada'] {
+  --jf-state-bloqueada: hsl(240 6% 48%);
+  background-color: hsl(240 6% 8%);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.08);
+}
+
+.jf-skill-stage[data-state='bloqueada'] .jf-skill-stage-figure {
+  opacity: 0.86;
+}
+
+.jf-skill-stage-figure svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Seções recolhidas abaixo da dobra: abertura e fechamento curtos (ease-out), sem barra de rolagem
+   e sem foco de teclado em conteúdo fechado. */
+.jf-acc-trigger {
+  transition-property: background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jf-acc-trigger:hover {
+    background-color: hsl(var(--secondary) / 0.42);
+  }
+}
+
+.jf-acc-chevron {
+  transition-property: transform, color;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.jf-acc-trigger[aria-expanded='true'] .jf-acc-chevron {
+  transform: rotate(180deg);
+}
+
+.jf-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  scrollbar-width: none;
+  visibility: hidden;
+  transition-property: grid-template-rows, visibility;
+  transition-duration: 180ms, 0s;
+  transition-delay: 0s, 180ms;
+  transition-timing-function: var(--ease-out), linear;
+}
+
+.jf-acc-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.jf-acc-panel[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-duration: 220ms, 0s;
+  transition-delay: 0s, 0s;
+}
+
+.jf-acc-inner {
+  min-height: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition-property: opacity, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.jf-acc-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.jf-acc-panel[data-open='true'] > .jf-acc-inner {
+  opacity: 1;
+  transform: translateY(0);
+  transition-duration: 210ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jf-acc-trigger,
+  .jf-acc-chevron,
+  .jf-acc-panel,
+  .jf-acc-inner {
+    transition: none;
+  }
+
+  .jf-acc-inner {
+    transform: none;
+  }
+}

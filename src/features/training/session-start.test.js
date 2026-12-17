@@ -74,4 +74,15 @@ describe('iniciar um treino', () => {
   test('Pernas sem vínculo e sem exercícios continua indisponível', () => {
     expect(canStartWorkout({ status: 'success', data: null }, program, { split: 'legs', items: [] })).toBe(false)
   })
+
+  test('dia em 4 blocos com itens prontos permite iniciar sem depender de split', () => {
+    const active = { status: 'success', data: null }
+    const blockedDay = {
+      id: 'dA',
+      name: 'Treino A',
+      ladderTrack: 'empurrar-frente',
+      items: [{ id: 'i1', exerciseId: 'push-up', block: 'skill', ex: { name: 'Flexão', tracking: 'reps' }, sets: 3, repMin: 10, repMax: 10 }],
+    }
+    expect(canStartWorkout(active, program, blockedDay)).toBe(true)
+  })
 })

@@ -9,6 +9,7 @@ import { Sheet } from '@/components/Sheet'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
 import { workoutPath } from '@/lib/program/alternates'
+import { blockMeta } from '@/lib/program/blocks'
 import { blockAt, playableVideo } from '@/lib/program/model'
 import { formatShortDate, localDateKey, relativeDay } from '@/lib/training/dates'
 import { firstPendingSet, sessionProgress } from '@/lib/training/flow'
@@ -296,6 +297,7 @@ export function SessionView({ uid, initial, program, mode }) {
         }
       : null
   const item = exercise.swappedFrom ? null : program?.days?.flatMap((day) => day.items ?? []).find((candidate) => candidate.id === exercise.itemId)
+  const currentBlock = blockMeta(exercise.block)
   const nextIndex = index < session.exercises.length - 1 ? index + 1 : null
   const restNext = controller.rest ? restNextLabel(session, controller.rest.next) : null
   const error = controller.error ?? actionError
@@ -303,13 +305,13 @@ export function SessionView({ uid, initial, program, mode }) {
   return (
     <>
       <TopBar
-        title={`${position} · ${exercise.ex.group}`}
+        title={`${position} · ${currentBlock ? currentBlock.label : exercise.ex.group}`}
         subtitle={subtitle}
         leftIcon={editing ? ChevronLeft : ChevronDown}
         leftLabel={editing ? 'Voltar ao resumo sem salvar' : 'Minimizar (o treino continua)'}
         onLeft={() => (editing ? navigate(`/treino/resumo/${session.id}`, { replace: true }) : navigate('/'))}
         onTitle={() => setSheet('list')}
-        titleLabel={`Exercício ${index + 1} de ${session.exercises.length}, ${exercise.ex.group}. Ver os exercícios do treino`}
+        titleLabel={`Exercício ${index + 1} de ${session.exercises.length}, ${currentBlock ? currentBlock.label : exercise.ex.group}. Ver os exercícios do treino`}
         onMenu={editing ? null : () => setSheet('menu')}
       />
 
@@ -333,6 +335,7 @@ export function SessionView({ uid, initial, program, mode }) {
 
         <ExerciseHeader
           exercise={exercise}
+          block={currentBlock}
           groupInfo={groupInfo}
           note={item?.note}
           video={item ? playableVideo(item, program) : null}

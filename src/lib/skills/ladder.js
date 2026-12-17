@@ -2,9 +2,25 @@ import { blockAt, createItem } from '../program/model.js'
 import { isAchieved } from './model.js'
 
 // A ordem do arquivo é a da escadinha do João. O nível pode diminuir entre dois degraus.
+// Degrau atual da trilha: o primeiro não conquistado. Se o teste de 1 minuto apontou um degrau mais adiante
+// (progress.start[trilha], só nas visões de leitura, nunca gravado), começa por ele. Nada vira conquista.
 export function currentStep(catalog, trackId, progress) {
-  return catalog.skills.find((skill) =>
-    skill.track === trackId && !skill.variantOf && !isAchieved(progress.skills[skill.id])) ?? null
+  const skills = progress?.skills ?? {}
+  const base = catalog.skills.find((skill) =>
+    skill.track === trackId && !skill.variantOf && !isAchieved(skills[skill.id])) ?? null
+  const startId = progress?.start?.[trackId]
+  if (!base || !startId || startId === base.id) return base
+  const startIndex = catalog.skills.findIndex((skill) => skill.id === startId)
+  const start = catalog.skills[startIndex]
+  if (!start || start.track !== trackId || start.variantOf || isAchieved(skills[start.id])) return base
+  return startIndex > catalog.skills.indexOf(base) ? start : base
+}
+
+// Visão de leitura do progresso com o degrau de início do teste (users/{uid}/explorer/entrada).
+// Não use o resultado para gravar: `start` não existe no documento de progresso.
+export function withTestStart(progress, start) {
+  if (!progress || !start || typeof start !== 'object') return progress
+  return { ...progress, start }
 }
 
 export function usesLadderDay(day) {

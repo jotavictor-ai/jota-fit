@@ -7,6 +7,7 @@ import { Sheet } from '@/components/Sheet'
 import { Stepper } from '@/components/Stepper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BLOCK_META, TRAINING_BLOCKS } from '@/lib/program/blocks'
 import { LIMITS, REST_CHOICES, isJoinedWithNext, videoProblem } from '@/lib/program/model'
 
 function Fields({ item, joined, isFirst, isLast, onUpdate, onMove, onToggleJoin, onRemove }) {
@@ -99,6 +100,22 @@ function Fields({ item, joined, isFirst, isLast, onUpdate, onMove, onToggleJoin,
           {REST_CHOICES.map((seconds) => (
             <Chip key={seconds} pressed={item.restSec === seconds} onClick={() => onUpdate({ restSec: seconds })}>
               <span className="jf-num text-base">{seconds}</span> s
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-5">
+        <legend className="text-sm font-medium text-secondary-foreground">
+          Bloco do treino <span className="font-normal text-muted-foreground">(opcional)</span>
+        </legend>
+        <div className="jf-scroll-x -mx-5 mt-2 flex gap-2 overflow-x-auto px-5">
+          <Chip pressed={!item.block} onClick={() => onUpdate({ block: null })}>
+            Sem bloco
+          </Chip>
+          {TRAINING_BLOCKS.map((id) => (
+            <Chip key={id} pressed={item.block === id} onClick={() => onUpdate({ block: id })}>
+              {BLOCK_META[id].label}
             </Chip>
           ))}
         </div>

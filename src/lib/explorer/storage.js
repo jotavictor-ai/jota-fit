@@ -81,6 +81,34 @@ export function clearExplorerStorage(storage = globalThis.localStorage) {
   }
 }
 
+// Fallback local apenas para o quiz do cadastro (nunca cria origem do Explorer).
+export function writeExplorerQuizFallback(rawQuiz, storage = globalThis.localStorage) {
+  const quiz = sanitizeQuiz(rawQuiz)
+  if (!quiz) return false
+  try {
+    const existing = readExplorerStorage(storage)
+    const next = { v: 1, quiz }
+    if (existing?.origin) next.origin = existing.origin
+    storage?.setItem?.(STORAGE_KEY, JSON.stringify(next))
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Documento users/{uid}/explorer/entrada nascido do teste dentro do cadastro (sem origem do Explorer).
+export function buildIntakeQuizEntry(rawQuiz) {
+  const quiz = sanitizeQuiz(rawQuiz)
+  if (!quiz) return null
+  return {
+    channel: null,
+    page: null,
+    campaign: null,
+    originAt: null,
+    quiz,
+  }
+}
+
 // Critério robusto para "conta criada agora": `profile.isNew === true` só nasce em openProfile
 // (src/lib/profile-startup.js) depois que getDocFromServer(users/{uid}) confirma que o perfil
 // ainda não existia e o cria nesta sessão. Contas antigas (mesmo em aparelho novo) nunca recebem isNew.
