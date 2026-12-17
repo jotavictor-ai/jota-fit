@@ -1321,7 +1321,7 @@ service cloud.firestore {
     }
 
     // ---------- explorerStats/{date}_{event}_{page}_{channel}[_{campaign}] ----------
-    // Contagem anônima das páginas públicas /calistenia (visita, clique, teste), sem login nem cookie.
+    // Contagem anônima do Explorer (visita, clique, teste nas páginas públicas; conta no app), sem cookie.
     // Qualquer pessoa cria com 1 ou soma exatamente 1; ninguém lê nem apaga.
 
     match /explorerStats/{docId} {
@@ -1348,7 +1348,7 @@ service cloud.firestore {
           && data.keys().hasOnly(['date', 'event', 'page', 'channel', 'campaign', 'count'])
           && isExplorerStatDate(data.date)
           && isTodayStat(data.date)
-          && data.event in ['visita', 'clique', 'teste']
+          && data.event in ['visita', 'clique', 'teste', 'conta']
           && isExplorerPageKey(data.page)
           && isExplorerChannel(data.channel)
           && (!hasCampaign || (data.channel == 'qr' && isExplorerStatCampaign(data.campaign)))

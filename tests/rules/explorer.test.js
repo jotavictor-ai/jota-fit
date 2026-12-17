@@ -344,6 +344,39 @@ describe('regras do Explorer (users/{uid}/explorer e explorerStats)', () => {
       await assertFails(updateDoc(doc(anonDb, 'explorerStats', existingId), { count: increment(1), campaign: 'outra' }))
     })
 
+    test('aceita evento conta (com e sem campaign no qr) seguindo a regra de criar com 1 ou somar 1', async () => {
+      const anaDb = aluno(env, ANA)
+
+      // Sem campaign (google), usando setDoc(..., { merge: true }) + increment(1) como o app faz
+      const googleFields = { date: TODAY, event: 'conta', page: 'hub', channel: 'google' }
+      const googleRef = doc(anaDb, 'explorerStats', `${TODAY}_conta_hub_google`)
+      await assertSucceeds(setDoc(googleRef, { ...googleFields, count: increment(1) }, { merge: true }))
+      await assertSucceeds(setDoc(googleRef, { ...googleFields, count: increment(1) }, { merge: true }))
+      await assertFails(setDoc(googleRef, { ...googleFields, count: increment(2) }, { merge: true }))
+
+      // Com campaign no qr (apice)
+      const qrFields = { date: TODAY, event: 'conta', page: 'teste', channel: 'qr', campaign: 'apice' }
+      const qrRef = doc(anaDb, 'explorerStats', `${TODAY}_conta_teste_qr_apice`)
+      await assertSucceeds(setDoc(qrRef, { ...qrFields, count: increment(1) }, { merge: true }))
+      await assertSucceeds(setDoc(qrRef, { ...qrFields, count: increment(1) }, { merge: true }))
+
+      // Criar com count != 1 ou campaign fora de qr negado
+      await assertFails(setDoc(doc(anaDb, 'explorerStats', `${TODAY}_conta_inicio_direto`), {
+        date: TODAY, event: 'conta', page: 'inicio', channel: 'direto', count: 2,
+      }))
+      await assertFails(setDoc(doc(anaDb, 'explorerStats', `${TODAY}_conta_inicio_google_apice`), {
+        date: TODAY, event: 'conta', page: 'inicio', channel: 'google', campaign: 'apice', count: 1,
+      }))
+
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const gSnap = await getDoc(doc(ctx.firestore(), 'explorerStats', `${TODAY}_conta_hub_google`))
+        const qSnap = await getDoc(doc(ctx.firestore(), 'explorerStats', `${TODAY}_conta_teste_qr_apice`))
+        expect(gSnap.data().count).toBe(2)
+        expect(qSnap.data().count).toBe(2)
+        expect(qSnap.data().campaign).toBe('apice')
+      })
+    })
+
     test('leitura (get/list) e exclusão são negadas para todos', async () => {
       const { id, data } = statDoc()
       await assertSucceeds(setDoc(doc(env.unauthenticatedContext().firestore(), 'explorerStats', id), data))
