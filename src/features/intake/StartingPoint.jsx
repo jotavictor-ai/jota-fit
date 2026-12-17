@@ -16,8 +16,10 @@ import { getNutritionProfileFresh } from '@/lib/food/store'
 import { GOALS as NUTRITION_GOALS, buildProfile, setByLabel } from '@/lib/food/targets'
 import { formatKgValue } from '@/lib/food/weight'
 import { suggestTargets } from '@/lib/intake/model'
+import { resolveSavedPlacement } from '@/lib/intake/quiz'
 import { dayMonth } from '@/lib/utils'
 import { IntakeRows } from './IntakeRows'
+import { PlacementSummaryCard } from './QuizResult'
 
 function TargetNumber({ label, value, unit }) {
   return (
@@ -167,8 +169,10 @@ function syncLines({ savedStatus, weightStatus, intake }) {
 
 // "Seu ponto de partida" (fresh: acabou de responder) ou "Minha ficha" (já respondida). As linhas abrem a
 // pergunta para editar. Fresh: metas sugeridas, próximo passo e o CTA fixo para seguir.
-export function StartingPoint({ uid, intake, fresh, coach, needsTraining, weightStatus, savedStatus, exit, back }) {
+export function StartingPoint({ uid, intake, quiz = null, catalog = null, fresh, coach, needsTraining, weightStatus, savedStatus, exit, back }) {
   const lines = fresh ? syncLines({ savedStatus, weightStatus, intake }) : []
+  const placement = useMemo(() => (quiz && catalog ? resolveSavedPlacement(catalog, quiz) : null), [quiz, catalog])
+  const heading = fresh ? (placement?.ok ? 'Ficha pronta' : 'Seu ponto de partida') : 'Minha ficha'
   return (
     <div className="min-h-dvh">
       <main className="jf-safe-top mx-auto w-full max-w-[560px] px-5 pb-[calc(env(safe-area-inset-bottom,0px)+9rem)]">
@@ -181,7 +185,7 @@ export function StartingPoint({ uid, intake, fresh, coach, needsTraining, weight
           </Button>
         )}
         <header className={fresh ? 'jf-onboard-in mb-5 mt-8' : 'mb-6 mt-3'}>
-          <h1 className="jf-display text-[2.75rem] leading-[0.95]">{fresh ? 'Seu ponto de partida' : 'Minha ficha'}</h1>
+          <h1 className="jf-display text-[2.75rem] leading-[0.95]">{heading}</h1>
           <p className="mt-2 text-muted-foreground">
             {fresh
               ? coach
@@ -194,6 +198,7 @@ export function StartingPoint({ uid, intake, fresh, coach, needsTraining, weight
         {fresh ? (
           <>
             <OnboardingSummary intake={intake} />
+            {placement?.ok && <PlacementSummaryCard placement={placement} />}
             {needsTraining && <NextStep />}
             <details className="my-4">
               <summary className="min-h-11 cursor-pointer py-3 font-medium">Ver e editar respostas</summary>
@@ -201,7 +206,14 @@ export function StartingPoint({ uid, intake, fresh, coach, needsTraining, weight
             </details>
           </>
         ) : (
-          <IntakeRows intake={intake} editHref={(step) => `/ficha?editar=${step}`} />
+          <>
+            {placement?.ok && (
+              <div className="mb-4">
+                <PlacementSummaryCard placement={placement} />
+              </div>
+            )}
+            <IntakeRows intake={intake} editHref={(step) => `/ficha?editar=${step}`} />
+          </>
         )}
         {lines.length > 0 && (
           <div role="status" className="mt-3 space-y-1 px-1 text-[14px] text-muted-foreground">

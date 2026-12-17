@@ -1134,8 +1134,9 @@ service cloud.firestore {
       }
 
       // ---------- users/{uid}/explorer/entrada ----------
-      // Origem da 1ª visita e resultado do teste de 1 minuto (Explorer).
-      // Gravado uma vez depois do login só pelo dono; ninguém mais lê; nunca atualiza nem apaga.
+      // Origem da 1ª visita e resultado do teste de 1 minuto (Explorer ou cadastro).
+      // Gravado uma vez só pelo dono; se nasceu só com origem (quiz == null), o dono pode acrescentar
+      // o quiz uma única vez. Ninguém mais lê; nunca sobrescreve quiz/origem nem apaga.
       match /explorer/{docId} {
         function isIsoStamp(value) {
           return value is string && value.size() >= 10 && value.size() <= 40;
@@ -1196,11 +1197,19 @@ service cloud.firestore {
             && data.createdAt == request.time;
         }
 
+        function isAddingQuizOnce() {
+          return resource.data.get('quiz', null) == null
+            && changedOnly(['quiz'])
+            && isValidExplorerQuiz(request.resource.data.quiz);
+        }
+
         allow read: if docId == 'entrada' && isOwner(uid);
         allow create: if docId == 'entrada'
           && isOwner(uid)
           && isValidExplorerEntry(request.resource.data);
-        allow update: if false;
+        allow update: if docId == 'entrada'
+          && isOwner(uid)
+          && isAddingQuizOnce();
         allow delete: if false;
       }
     }
