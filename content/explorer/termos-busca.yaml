@@ -1,0 +1,123 @@
+# Termos de busca acompanhados no Search Console (scripts/termos-busca.mjs).
+# Fonte: lista de 16/12/2026 (outbox/jotafit-explorer/termos-de-busca.md) + muscle up (17/12/2026).
+# paginas = começo do endereço das páginas que deveriam aparecer para o termo.
+grupos:
+  - grupo: Hub primeira parada de mão
+    termos:
+      - como fazer parada de mão
+      - parada de mão
+      - como aprender parada de mão
+      - parada de mão para iniciantes
+      - como fazer parada de mão sozinho
+      - como fazer parada de mão em casa
+      - progressão parada de mão
+      - treino para parada de mão
+      - exercícios para parada de mão
+      - quanto tempo para aprender parada de mão
+      - handstand
+      - handstand para iniciantes
+      - handstand progressão
+      - como fazer handstand
+      - plantar bananeira
+      - como plantar bananeira
+      - bananeira calistenia
+    paginas:
+      - /calistenia/primeira-parada-de-mao/
+  - grupo: Parada livre
+    termos:
+      - parada de mão livre
+      - como ficar na parada de mão sem parede
+      - como equilibrar na parada de mão
+      - parada de mão sem apoio
+      - erros na parada de mão
+    paginas:
+      - /calistenia/skill/parada-de-mao-livre/
+  - grupo: Parede
+    termos:
+      - parada de mão na parede
+      - parada de mão de frente para a parede
+      - parada de mão de costas para a parede
+      - wall handstand
+      - chest to wall handstand
+      - wall walk
+    paginas:
+      - /calistenia/skill/parada-na-parede-
+  - grupo: Chute
+    termos:
+      - como subir na parada de mão
+      - kick up handstand
+      - como sair da parada de mão sem cair
+    paginas:
+      - /calistenia/skill/subir-chutando-para-a-parada/
+  - grupo: Parada de cabeça
+    termos:
+      - parada de cabeça
+      - como fazer parada de cabeça
+      - tripé parada de cabeça
+      - elefantinho ginástica
+      - headstand
+    paginas:
+      - /calistenia/skill/parada-de-cabeca/
+  - grupo: Pike e ombro
+    termos:
+      - flexão pike
+      - pike push up
+      - flexão pike com pés elevados
+      - elevated pike push up
+      - flexão para ombro sem peso
+      - exercício de ombro calistenia
+      - treino de ombro em casa sem equipamento
+    paginas:
+      - /calistenia/skill/pike-
+  - grupo: Flexões de base
+    termos:
+      - flexão escapular
+      - push up plus
+      - flexão com o corpo à frente
+      - planche lean
+      - pseudo planche push up
+    paginas:
+      - /calistenia/skill/flexao-
+  - grupo: Teste
+    termos:
+      - teste de nível calistenia
+      - qual meu nível na calistenia
+      - por onde começar calistenia
+      - calistenia para iniciantes
+      - calistenia do zero
+      - treino de calistenia para iniciantes
+    paginas:
+      - /calistenia/descubra-seu-degrau/
+  - grupo: Mapa e trilha
+    termos:
+      - progressão calistenia
+      - skills de calistenia
+      - árvore de skills calistenia
+      - habilidades da calistenia
+      - calistenia skills lista
+    paginas:
+      - /calistenia/
+      - /calistenia/trilha/empurrar-para-cima/
+  - grupo: Músculo ombros
+    termos:
+      - calistenia para ombros
+      - exercícios de ombro com peso do corpo
+      - handstand push up progressão
+    paginas:
+      - /calistenia/musculo/ombros/
+  - grupo: Primeiro muscle up (prévia, ainda fora do Google)
+    termos:
+      - muscle up
+      - como fazer muscle up
+      - muscle up para iniciantes
+      - progressão muscle up
+      - primeiro muscle up
+      - treino para muscle up
+      - muscle up na barra
+      - muscle up passo a passo
+      - como passar o peito da barra
+      - barra explosiva
+      - como fazer barra explosiva
+      - transição muscle up
+    paginas:
+      - /calistenia/primeiro-muscle-up/
