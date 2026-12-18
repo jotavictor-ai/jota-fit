@@ -63,7 +63,7 @@ function PodiumColumn({ row, place, isMe }) {
 
       <div
         className={cn(
-          'mt-3 flex w-full flex-col items-center justify-center rounded-t-2xl px-2 py-3 text-center',
+          'mt-3 flex w-full flex-col items-center justify-center rounded-2xl px-2 py-3 text-center',
           heightClass,
           isFirst
             ? 'bg-primary/[0.14] shadow-[inset_0_2px_0_hsl(var(--primary)),inset_0_0_0_1px_hsl(var(--primary)/0.25)]'
@@ -99,16 +99,23 @@ function PodiumCard({ podium, uid }) {
     )
   }
 
-  // Ordem visual do pódio: 2º à esquerda, 1º elevado no centro, 3º à direita (adapta bem para 1 ou 2 vencedores).
-  const slots = []
-  if (second) slots.push({ place: 2, row: second })
-  if (first) slots.push({ place: 1, row: first })
-  if (third) slots.push({ place: 3, row: third })
+  // Com 3 vencedores: clássico 2º · 1º · 3º. Com 2 vencedores: 1º à esquerda, 2º à direita.
+  const slots =
+    winners.length >= 3
+      ? [
+          { place: 2, row: second },
+          { place: 1, row: first },
+          { place: 3, row: third },
+        ]
+      : [
+          ...(first ? [{ place: 1, row: first }] : []),
+          ...(second ? [{ place: 2, row: second }] : []),
+        ]
 
   return (
     <section
       aria-labelledby="podio-titulo"
-      className="jf-surface-2 jf-rise overflow-hidden rounded-3xl px-4 pb-0 pt-5 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.26),var(--elev-2)] sm:px-6"
+      className="jf-surface-2 jf-rise overflow-hidden rounded-3xl p-5 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.26),var(--elev-2)] sm:p-6"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="podio-titulo" className="jf-display text-[1.875rem]">
@@ -275,20 +282,20 @@ export function ChallengePage() {
           aria-labelledby="minha-jornada-titulo"
           className="jf-surface-2 rounded-3xl p-5 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.25),var(--elev-2)]"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <h2 id="minha-jornada-titulo" className="text-[13px] font-medium text-muted-foreground">
                 Sua jornada
               </h2>
-              <p className="mt-1 flex items-baseline gap-1.5">
+              <p className="mt-1 flex items-baseline gap-1">
                 <strong className="jf-num text-[3rem] leading-none text-primary">{myRow.points}</strong>
                 <span className="jf-num text-[1.5rem] leading-none text-muted-foreground">/7</span>
-                <span className="ml-1 text-[15px] text-secondary-foreground">
-                  {myRow.points === 1 ? 'dia cumprido' : 'dias cumpridos'}
-                </span>
+              </p>
+              <p className="mt-1 text-[13px] text-secondary-foreground">
+                {myRow.points === 1 ? 'dia cumprido' : 'dias cumpridos'}
               </p>
             </div>
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
               <span className="jf-num text-[1.5rem] leading-none text-foreground">{myRow.position}º lugar</span>
               {phase === 'ativo' && myRow.trainedToday ? (
                 <span className="inline-flex h-7 items-center gap-1 rounded-full bg-accent/15 px-3 text-xs font-semibold text-accent">
@@ -297,7 +304,7 @@ export function ChallengePage() {
                 </span>
               ) : phase === 'ativo' ? (
                 <span className="inline-flex h-7 items-center rounded-full bg-secondary px-3 text-xs font-medium text-secondary-foreground">
-                  Falta o treino de hoje
+                  Falta hoje
                 </span>
               ) : (
                 <span className="inline-flex h-7 items-center rounded-full bg-primary/[0.14] px-3 text-xs font-semibold text-primary">

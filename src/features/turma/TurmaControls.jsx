@@ -28,19 +28,19 @@ export function RankSwitch({ checked, onChange, disabled = false, label, descrip
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          'relative inline-flex h-11 w-[3.25rem] shrink-0 items-center rounded-full px-1 transition-opacity duration-150 ease-out focus-visible:outline-2 disabled:opacity-50',
+          'relative inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-full transition-opacity duration-150 ease-out focus-visible:outline-2 disabled:opacity-50',
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            'relative flex h-7 w-12 items-center rounded-full p-0.5 transition-colors duration-150 ease-out motion-reduce:transition-none',
+            'relative flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-150 ease-out motion-reduce:transition-none',
             checked ? 'bg-primary' : 'bg-secondary shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.08)]',
           )}
         >
           <span
             className={cn(
-              'block size-6 rounded-full shadow-[0_1px_3px_hsl(0_0%_0%/0.45)] transition-transform duration-150 ease-out motion-reduce:transition-none',
+              'block size-5 rounded-full shadow-[0_1px_3px_hsl(0_0%_0%/0.45)] transition-transform duration-150 ease-out motion-reduce:transition-none',
               checked ? 'translate-x-5 bg-primary-foreground' : 'translate-x-0 bg-foreground',
             )}
           />

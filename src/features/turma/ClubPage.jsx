@@ -344,7 +344,8 @@ function ChallengeHighlight({ clubId, challenge, today, uid, blockedUids }) {
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[14px] text-secondary-foreground">
               <strong className="jf-num text-[1.625rem] leading-none text-primary">{myRow.points}</strong>
-              <span className="jf-num text-base text-muted-foreground">/7</span> dias cumpridos
+              <span className="jf-num text-base text-muted-foreground">/7</span>{' '}
+              {myRow.points === 1 ? 'dia cumprido' : 'dias cumpridos'}
             </p>
             <span className="jf-num text-[1.25rem] text-foreground">{myRow.position}º lugar</span>
           </div>
@@ -498,7 +499,7 @@ function ClubInviteSection({ club, membersCount, uid }) {
             />
           </div>
 
-          <p aria-live="polite" className="mt-2 text-sm text-muted-foreground empty:hidden">
+          <p aria-live="polite" className={feedback.result === 'failed' ? 'mt-2 text-sm text-muted-foreground' : 'sr-only'}>
             {feedback.message}
           </p>
           <ErrorLine>{error}</ErrorLine>
@@ -779,12 +780,12 @@ export function ClubPage() {
 
         {myMember && !myMember.showInRanking && (
           <div className="jf-surface rounded-3xl px-5 py-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
                 <p className="text-[13px] text-muted-foreground">
                   Sua contagem ({period === 'semana' ? 'semana' : 'mês'}) · só você vê
                 </p>
-                <p className="mt-1 flex items-baseline gap-2">
+                <p className="mt-1 flex items-baseline gap-1.5">
                   <strong className="jf-num text-[2.25rem] leading-none text-primary">
                     {ownPresenceQuery.isPending ? '-' : ownDays.days}
                   </strong>
@@ -796,6 +797,7 @@ export function ClubPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                className="shrink-0"
                 onClick={() => toggleRankingMutation.mutate(true)}
                 disabled={toggleRankingMutation.isPending}
               >

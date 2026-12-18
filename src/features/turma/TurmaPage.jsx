@@ -136,7 +136,7 @@ function ClubRow({ item }) {
             )}
           </span>
           <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-            {isOwner ? 'Você gerencia esta turma' : since ? `Na turma desde ${since}` : 'Membro da turma'}
+            {isOwner ? 'Você gerencia esta turma' : since ? `Desde ${since}` : 'Membro da turma'}
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -185,7 +185,9 @@ export default function TodayTurmaCardBody({ uid }) {
             </div>
             <div className="shrink-0 text-right">
               <span className="jf-num block text-[1.75rem] leading-none text-primary">{view.position}º</span>
-              <span className="mt-0.5 block text-[12px] text-muted-foreground">{view.points}/7 dias</span>
+              <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                {view.points}/7 {view.points === 1 ? 'dia' : 'dias'}
+              </span>
             </div>
           </div>
           <JourneyDots journey={view.journey} size="compact" className="mt-4 border-t border-border/70 pt-3.5" />

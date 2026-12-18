@@ -19,7 +19,7 @@ export function JourneyDots({ journey, size = 'full', className }) {
   if (size === 'compact') {
     return (
       <div className={cn('min-w-0', className)}>
-        <ol aria-hidden="true" className="flex items-center gap-1.5">
+        <ol aria-hidden="true" className="flex items-center gap-1 sm:gap-1.5">
           {(journey ?? []).map((item) => (
             <li key={item.date}>
               <span
