@@ -1380,6 +1380,100 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- onda social (18/12/2026): fundação comum ----------
+    // Contrato em FROZEN da onda social. Cada frente escreve SÓ dentro da própria seção abaixo.
+
+    function isAppOwner() {
+      return isSignedIn()
+        && request.auth.token.get('email', '') == 'joaovs.goncalves1@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function clubMemberPath(clubId, uid) {
+      return /databases/$(database)/documents/clubs/$(clubId)/members/$(uid);
+    }
+
+    function isClubMember(clubId) {
+      return isSignedIn() && exists(clubMemberPath(clubId, request.auth.uid));
+    }
+
+    function isClubOwner(clubId) {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/clubs/$(clubId)).data.ownerUid == request.auth.uid;
+    }
+
+    // Leitura da turma: só quem é da turma. As escritas são da frente TURMA (seção dela).
+    match /clubs/{clubId} {
+      allow read: if isClubMember(clubId);
+
+      match /members/{memberUid} {
+        allow read: if isClubMember(clubId);
+      }
+    }
+
+    // Índice "minhas turmas": memberships/{uid}_{clubId}. Cada um lê só os seus.
+    match /memberships/{membershipId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Bloqueio: blocks/{blocker}_{blocked}. Quem bloqueou cria, lê e desfaz; o bloqueado não vê o documento.
+    match /blocks/{blockId} {
+      function isValidBlock(data) {
+        return data.keys().hasOnly(['blocker', 'blocked', 'at'])
+          && data.blocker == request.auth.uid
+          && data.blocked is string && data.blocked.size() > 0 && data.blocked.size() <= 128
+          && data.blocked != data.blocker
+          && blockId == data.blocker + '_' + data.blocked
+          && data.at == request.time;
+      }
+      allow read: if isSignedIn() && resource.data.blocker == request.auth.uid;
+      allow create: if isSignedIn() && isValidBlock(request.resource.data);
+      allow update: if false;
+      allow delete: if isSignedIn() && resource.data.blocker == request.auth.uid;
+    }
+
+    // Denúncia: qualquer conta denuncia em nome próprio; só o João lê e muda o status (fila no /painel).
+    match /reports/{reportId} {
+      function isValidReport(data) {
+        return data.keys().hasOnly(['reporter', 'kind', 'path', 'ownerUid', 'reason', 'note', 'status', 'at'])
+          && data.reporter == request.auth.uid
+          && data.kind in ['post', 'perfil', 'mensagem']
+          && data.path is string && data.path.size() > 0 && data.path.size() <= 300
+          && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+          && data.reason in ['spam', 'ofensivo', 'improprio', 'outro']
+          && data.note is string && data.note.size() <= 300
+          && data.status == 'aberta'
+          && data.at == request.time;
+      }
+      allow read: if isAppOwner();
+      allow create: if isSignedIn() && isValidReport(request.resource.data);
+      allow update: if isAppOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['aberta', 'resolvida', 'descartada'];
+      allow delete: if false;
+    }
+
+    // ---------- TURMA (frente TURMA) ----------
+    // clubs (escritas), clubs/{clubId}/members (escritas), presence, challenges e entries, memberships (escritas),
+    // clubInvites. Leitura de clubs e members já está na fundação acima; não afrouxar.
+
+    // ---------- FIM TURMA ----------
+
+    // ---------- SOCIAL (frente SOCIAL) ----------
+    // profiles, follows, social/{uid}/posts, moderação (ocultar post) pelo João.
+
+    // ---------- FIM SOCIAL ----------
+
+    // ---------- CONVERSAS (frente CONVERSAS) ----------
+    // clubs/{clubId}/messages (match próprio, fora do bloco de clubs da fundação), coachChats, chatSettings.
+
+    // ---------- FIM CONVERSAS ----------
+
+    // ---------- PLANO E FOTO (frente FOTO-PLANO) ----------
+    // entitlements/{uid} (leitura do dono, escrita só Admin) e aiConsent/{uid}.
+
+    // ---------- FIM PLANO E FOTO ----------
+
     // ---------- resto ----------
 
     match /{document=**} {
