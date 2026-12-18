@@ -69,73 +69,58 @@ function bubbleCorners(isOwn, isFirst, isLast) {
   return 'rounded-2xl rounded-l-md'
 }
 
-function ChatTopBar({ context, canEditHours, onEditHours }) {
+function ChatTopBar({ context, replyHours, canEditHours, onEditHours }) {
   return (
-    <header className="sticky top-16 z-20 -mx-5 flex items-center gap-2 border-b border-border/60 bg-background/95 px-3 py-2.5 backdrop-blur-md">
-      <Button asChild variant="ghost" size="icon" aria-label="Voltar para Conversas" className="shrink-0">
-        <Link to="/comunidade/conversas">
-          <ChevronLeft />
-        </Link>
-      </Button>
+    <header className="sticky top-16 z-20 -mx-5 border-b border-border/60 bg-background">
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <Button asChild variant="ghost" size="icon" aria-label="Voltar para Conversas" className="shrink-0">
+          <Link to="/comunidade/conversas">
+            <ChevronLeft />
+          </Link>
+        </Button>
 
-      {context.kind === 'turma' ? (
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/[0.12] text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.22)]">
-          <Users className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />
-        </span>
-      ) : (
-        <Avatar name={context.title} photoURL={context.otherPhotoURL} className="size-10 text-xs" />
-      )}
+        {context.kind === 'turma' ? (
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/[0.12] text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.22)]">
+            <Users className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />
+          </span>
+        ) : (
+          <Avatar name={context.title} photoURL={context.otherPhotoURL} className="size-10 text-xs" />
+        )}
 
-      <div className="min-w-0 flex-1 pl-0.5">
-        <h1 className="jf-display truncate text-[1.5rem] leading-tight text-foreground">
-          {context.title}
-        </h1>
-        <p className="truncate text-[12px] text-muted-foreground">{context.subtitle}</p>
+        <div className="min-w-0 flex-1 pl-0.5">
+          <h1 className="jf-display truncate text-[1.5rem] leading-tight text-foreground">
+            {context.title}
+          </h1>
+          <p className="truncate text-[12px] text-muted-foreground">{context.subtitle}</p>
+        </div>
       </div>
 
-      {canEditHours && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Definir horário de resposta"
-          onClick={onEditHours}
-          className="shrink-0 text-muted-foreground hover:text-foreground"
+      {!context.readOnly && (
+        <section
+          aria-label="Horário de resposta"
+          className="border-t border-border/50 bg-card/70 px-5 py-2.5"
         >
-          <Clock className="size-[19px]" />
-        </Button>
+          <div className="flex items-start gap-2">
+            <Clock className="mt-0.5 size-3.5 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium leading-snug text-foreground">
+                {replyHoursLabel(replyHours, context.personalName)}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{NO_PUSH_NOTICE}</p>
+            </div>
+            {canEditHours && (
+              <button
+                type="button"
+                onClick={onEditHours}
+                className="jf-press -mr-1.5 -mt-1 min-h-9 shrink-0 rounded-lg px-2.5 text-[13px] font-semibold text-primary hover:bg-primary/[0.1]"
+              >
+                {replyHours ? 'Editar' : 'Definir'}
+              </button>
+            )}
+          </div>
+        </section>
       )}
     </header>
-  )
-}
-
-function ReplyHoursBanner({ replyHours, personalName, canEditHours, onEditHours }) {
-  return (
-    <section
-      aria-label="Horário de resposta"
-      className="mt-4 rounded-2xl bg-card px-4 py-3 shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.06)]"
-    >
-      <div className="flex items-start gap-2.5">
-        <Clock className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-medium leading-snug text-foreground">
-            {replyHoursLabel(replyHours, personalName)}
-          </p>
-          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{NO_PUSH_NOTICE}</p>
-        </div>
-        {canEditHours && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onEditHours}
-            className="-mr-2 -mt-1 shrink-0 text-primary hover:text-primary"
-          >
-            {replyHours ? 'Editar' : 'Definir'}
-          </Button>
-        )}
-      </div>
-    </section>
   )
 }
 
@@ -361,6 +346,7 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
   const [liveMessages, setLiveMessages] = useState([])
   const [olderMessages, setOlderMessages] = useState([])
   const [liveReady, setLiveReady] = useState(false)
+  const [liveFromServer, setLiveFromServer] = useState(false)
   const [liveError, setLiveError] = useState(null)
   const [olderCursor, setOlderCursor] = useState(null)
   const [hasOlder, setHasOlder] = useState(false)
@@ -375,11 +361,11 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
   const [notice, setNotice] = useState(null)
   const [showJumpDown, setShowJumpDown] = useState(false)
 
-  const bottomRef = useRef(null)
   const initializedScrollRef = useRef(false)
+  const serverScrolledRef = useRef(false)
   const prevCountRef = useRef(0)
   const pendingScrollRestoreRef = useRef(null)
-  const cursorInitializedRef = useRef(false)
+  const hasPaginatedRef = useRef(false)
   const readsMapRef = useRef(readsMap)
 
   useEffect(() => {
@@ -395,27 +381,34 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
   }, [context.personalUid])
 
   useEffect(() => {
-    cursorInitializedRef.current = false
+    hasPaginatedRef.current = false
     initializedScrollRef.current = false
+    serverScrolledRef.current = false
+    let hadServerSnapshot = false
     let prevLiveIds = new Set()
     return subscribeLatestMessages(
       parsed.collectionPath,
-      ({ messages, oldestSnap, hasMore }) => {
-        if (cursorInitializedRef.current && messages.length > 0) {
+      ({ messages, oldestSnap, hasMore, fromCache }) => {
+        if (hadServerSnapshot && messages.length > 0) {
           const newest = messages.at(-1)
           const isNew = newest && !prevLiveIds.has(newest.id)
           if (isNew && newest.authorUid !== myUid) {
             const distanceFromBottom =
               document.documentElement.scrollHeight - window.scrollY - window.innerHeight
-            if (distanceFromBottom >= 160) setShowJumpDown(true)
+            if (distanceFromBottom >= 180) setShowJumpDown(true)
           }
+        }
+        if (!fromCache) {
+          hadServerSnapshot = true
+          setLiveFromServer(true)
         }
         prevLiveIds = new Set(messages.map((m) => m.id))
         setLiveMessages(messages)
         setLiveReady(true)
         setLiveError(null)
-        if (!cursorInitializedRef.current) {
-          cursorInitializedRef.current = true
+        // Atualiza o cursor da paginação enquanto o usuário ainda não pediu páginas anteriores
+        // (evita travar no snapshot inicial vindo do cache com menos de 50 mensagens).
+        if (!hasPaginatedRef.current) {
           setOlderCursor(oldestSnap)
           setHasOlder(hasMore)
         }
@@ -432,7 +425,7 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
     function handleScroll() {
       const distanceFromBottom =
         document.documentElement.scrollHeight - window.scrollY - window.innerHeight
-      if (distanceFromBottom < 120) setShowJumpDown(false)
+      if (distanceFromBottom < 140) setShowJumpDown(false)
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
@@ -470,10 +463,14 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
   }, [liveReady, latestVisibleAtMs, myUid, parsed.chatId])
 
   const scrollToBottom = useCallback((behavior = 'auto') => {
-    bottomRef.current?.scrollIntoView({ behavior, block: 'end' })
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior,
+    })
   }, [])
 
-  // Mantém posição ao carregar mensagens anteriores; vai para o fim na abertura ou mensagem nova perto do pé.
+  // Mantém posição ao carregar mensagens anteriores; vai para o fim na abertura (cache e 1ª resposta
+  // do servidor, vencendo o ScrollRestoration) ou quando chega mensagem nova perto do pé.
   useLayoutEffect(() => {
     if (pendingScrollRestoreRef.current != null) {
       const prevHeight = pendingScrollRestoreRef.current
@@ -488,8 +485,16 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
 
     if (!initializedScrollRef.current) {
       initializedScrollRef.current = true
+      if (liveFromServer) serverScrolledRef.current = true
       prevCountRef.current = visibleMessages.length
-      scrollToBottom('auto')
+      requestAnimationFrame(() => scrollToBottom('auto'))
+      return
+    }
+
+    if (liveFromServer && !serverScrolledRef.current) {
+      serverScrolledRef.current = true
+      prevCountRef.current = visibleMessages.length
+      requestAnimationFrame(() => scrollToBottom('auto'))
       return
     }
 
@@ -497,12 +502,12 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
       const newest = visibleMessages.at(-1)
       const distanceFromBottom =
         document.documentElement.scrollHeight - window.scrollY - window.innerHeight
-      if (newest?.authorUid === myUid || distanceFromBottom < 160) {
-        scrollToBottom('smooth')
+      if (newest?.authorUid === myUid || distanceFromBottom < 180) {
+        scrollToBottom(newest?.pending ? 'auto' : 'smooth')
       }
     }
     prevCountRef.current = visibleMessages.length
-  }, [visibleMessages, liveReady, myUid, scrollToBottom])
+  }, [visibleMessages, liveReady, liveFromServer, myUid, scrollToBottom])
 
   async function handleLoadOlder() {
     if (!olderCursor || loadingOlder) return
@@ -510,6 +515,7 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
     setOlderError(null)
     try {
       const result = await loadOlderMessages(parsed.collectionPath, olderCursor)
+      hasPaginatedRef.current = true
       pendingScrollRestoreRef.current = document.documentElement.scrollHeight
       setOlderMessages((prev) => mergeMessages(result.messages, prev))
       setOlderCursor(result.cursor)
@@ -571,6 +577,7 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
     <>
       <ChatTopBar
         context={context}
+        replyHours={replyHours}
         canEditHours={canEditHours}
         onEditHours={() => setHoursOpen(true)}
       />
@@ -581,14 +588,7 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
         </div>
       )}
 
-      <ReplyHoursBanner
-        replyHours={replyHours}
-        personalName={context.personalName}
-        canEditHours={canEditHours}
-        onEditHours={() => setHoursOpen(true)}
-      />
-
-      <div className="mt-4 min-h-[45dvh] pb-8">
+      <div className="mt-4 min-h-[45dvh] pb-10">
         {hasOlder && (
           <div className="mb-4 flex flex-col items-center gap-2">
             <Button
@@ -680,7 +680,7 @@ function ChatRoom({ parsed, context, myUid, profile, userEmail, role }) {
           </div>
         )}
 
-        <div ref={bottomRef} className="h-2" />
+        <div className="h-2" />
       </div>
 
       {showJumpDown && (

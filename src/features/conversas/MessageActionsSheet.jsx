@@ -7,7 +7,6 @@ import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
 import { REPORT_REASONS, reportContent } from '@/lib/social/shared'
-import { previewText } from '@/lib/conversas/model'
 import { cn } from '@/lib/utils'
 
 const REASON_ENTRIES = Object.entries(REPORT_REASONS)
@@ -71,8 +70,8 @@ function MessageActionsBody({
     <div className="space-y-4">
       <div className="rounded-2xl bg-background/80 px-4 py-3 shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.06)]">
         <p className="text-xs font-semibold text-muted-foreground">{message.authorName}</p>
-        <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
-          {previewText(message.text, 160)}
+        <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+          {message.text}
         </p>
       </div>
 

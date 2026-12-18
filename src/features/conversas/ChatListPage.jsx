@@ -57,22 +57,24 @@ function ReplyHoursCard({ replyHours, loading, onEdit }) {
   return (
     <section
       aria-label="Horário de resposta"
-      className="jf-surface mb-6 flex items-center gap-3.5 rounded-3xl p-4"
+      className="jf-surface mb-6 rounded-3xl p-4"
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/[0.12] text-primary">
-        <Clock className="size-5" strokeWidth={1.9} aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-secondary-foreground">Horário de resposta</p>
-        <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted-foreground">
-          {loading
-            ? 'Carregando seu horário'
-            : replyHours || 'Não definido. Alunos veem que você responde quando puder.'}
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary/[0.12] text-primary">
+          <Clock className="size-5" strokeWidth={1.9} aria-hidden="true" />
+        </span>
+        <p className="min-w-0 flex-1 text-[15px] font-semibold text-foreground">
+          Horário de resposta
         </p>
+        <Button type="button" variant="secondary" size="sm" onClick={onEdit} className="shrink-0">
+          {replyHours ? 'Editar' : 'Definir'}
+        </Button>
       </div>
-      <Button type="button" variant="secondary" size="sm" onClick={onEdit} className="shrink-0">
-        {replyHours ? 'Editar' : 'Definir'}
-      </Button>
+      <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+        {loading
+          ? 'Carregando seu horário'
+          : replyHours || 'Não definido. Alunos veem que você responde quando puder.'}
+      </p>
     </section>
   )
 }
