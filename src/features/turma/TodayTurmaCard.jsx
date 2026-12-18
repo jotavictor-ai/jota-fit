@@ -1,5 +1,14 @@
-// Fundação da onda social: ponto de encaixe da frente TURMA (FROZEN). Começa vazio; a frente implementa.
-// eslint-disable-next-line no-unused-vars
+import { lazy, Suspense } from 'react'
+
+// Ponto de encaixe no Hoje (FROZEN): a lógica e as consultas carregam em import() preguiçoso para proteger o
+// orçamento de JS do Hoje.
+const TodayTurmaCardBody = lazy(() => import('./TodayTurmaCardBody'))
+
 export function TodayTurmaCard({ uid }) {
-  return null
+  if (!uid) return null
+  return (
+    <Suspense fallback={null}>
+      <TodayTurmaCardBody uid={uid} />
+    </Suspense>
+  )
 }
