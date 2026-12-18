@@ -2121,7 +2121,65 @@ service cloud.firestore {
     // ---------- FIM CONVERSAS ----------
 
     // ---------- PLANO E FOTO (frente FOTO-PLANO) ----------
-    // entitlements/{uid} (leitura do dono, escrita só Admin) e aiConsent/{uid}.
+    // entitlements/{uid} (leitura do dono, escrita só Admin), aiConsent/{uid} e aiUsage/{uid}_{YYYY-MM}.
+
+    match /entitlements/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow write: if false;
+    }
+
+    match /aiConsent/{uid} {
+      function isValidAiConsent(data) {
+        return data.keys().hasAll(['version', 'acceptedAt'])
+          && data.keys().hasOnly(['version', 'acceptedAt'])
+          && data.version is string && data.version.size() >= 1 && data.version.size() <= 32
+          && data.acceptedAt == request.time;
+      }
+
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) && isValidAiConsent(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // Contador mensal barato de análises por foto (limite de 60/mês no plano Pro).
+    // O cliente não pode apagar nem diminuir o contador; teto absoluto contra fraude exigiria servidor.
+    match /aiUsage/{usageId} {
+      function isValidUsageMonth(month) {
+        return month is string && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+      }
+
+      function isOwnUsageId() {
+        let uid = request.auth.uid;
+        return usageId.size() == uid.size() + 8
+          && usageId[0:uid.size()] == uid
+          && usageId[uid.size():usageId.size()].matches('^_[0-9]{4}-(0[1-9]|1[0-2])$');
+      }
+
+      function isValidAiUsage(data) {
+        return data.keys().hasAll(['uid', 'month', 'count', 'updatedAt'])
+          && data.keys().hasOnly(['uid', 'month', 'count', 'updatedAt'])
+          && data.uid == request.auth.uid
+          && isValidUsageMonth(data.month)
+          && usageId == data.uid + '_' + data.month
+          && data.count is int && data.count >= 1 && data.count <= 60
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if isSignedIn() && (resource != null ? resource.data.uid == request.auth.uid : isOwnUsageId());
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidAiUsage(request.resource.data)
+        && request.resource.data.count == 1;
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && isValidAiUsage(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.month == resource.data.month
+        && request.resource.data.count == resource.data.count + 1;
+      allow delete: if false;
+    }
 
     // ---------- FIM PLANO E FOTO ----------
 
