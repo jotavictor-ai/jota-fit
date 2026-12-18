@@ -13,7 +13,7 @@ import { errorMessage } from '@/lib/errors'
 import { FEED_PAGE_SIZE } from '@/lib/social/model'
 import { deleteWorkoutPost, joinSocialFeed } from '@/lib/social/service'
 import { localDateKey } from '@/lib/training/dates'
-import { plural } from '@/lib/utils'
+import { firstName, plural } from '@/lib/utils'
 import { FeedOptIn } from './FeedOptIn'
 import { FindPeopleSheet } from './FindPeopleSheet'
 import {
@@ -23,6 +23,7 @@ import {
   useMySocialProfile,
   usePendingRequests,
 } from './queries'
+import { BlockConfirmSheet, ReportSheet } from './ReportSheet'
 import { WorkoutPostCard } from './WorkoutPostCard'
 
 export function FeedPage() {
@@ -30,6 +31,8 @@ export function FeedPage() {
   const uid = user.uid
   const invalidate = useInvalidateSocial()
   const [findOpen, setFindOpen] = useState(false)
+  const [reportTarget, setReportTarget] = useState(null)
+  const [blockTarget, setBlockTarget] = useState(null)
   const [page, setPage] = useState(1)
   const [perAuthorLimit, setPerAuthorLimit] = useState(10)
   const [notice, setNotice] = useState('')
@@ -198,6 +201,20 @@ export function FeedPage() {
                     onDelete={handleDeletePost}
                     deleting={deleteMutation.isPending}
                     deleteError={deleteMutation.isError ? deleteMutation.error : null}
+                    onReport={(item) =>
+                      setReportTarget({
+                        kind: 'post',
+                        path: `social/${item.authorUid}/posts/${item.id}`,
+                        ownerUid: item.authorUid,
+                        label: `${item.workoutName} · ${item.authorName}`,
+                      })
+                    }
+                    onBlock={(item) =>
+                      setBlockTarget({
+                        uid: item.authorUid,
+                        name: item.authorName,
+                      })
+                    }
                   />
                 ))}
               </div>
@@ -223,6 +240,22 @@ export function FeedPage() {
       )}
 
       <FindPeopleSheet open={findOpen} onClose={() => setFindOpen(false)} uid={uid} />
+      <ReportSheet
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        uid={uid}
+        target={reportTarget}
+      />
+      <BlockConfirmSheet
+        open={Boolean(blockTarget)}
+        onClose={() => setBlockTarget(null)}
+        uid={uid}
+        target={blockTarget}
+        onBlocked={(blocked) => {
+          invalidate(uid)
+          setNotice(`${firstName(blocked?.name) || 'Conta'} bloqueada.`)
+        }}
+      />
     </div>
   )
 }

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
-import { Clock, Globe, Lock, Shield, UserCheck, UserPlus, UserX } from 'lucide-react'
+import { Clock, Flag, Globe, Lock, MoreHorizontal, Shield, ShieldBan, UserCheck, UserPlus, UserX } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { BackLink } from '@/components/BackLink'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorBlock, ErrorLine, LoadingLine } from '@/components/Feedback'
 import { Notice } from '@/components/Notice'
+import { Sheet } from '@/components/Sheet'
 import { Spinner } from '@/components/StatusScreen'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -28,6 +29,7 @@ import {
   useMySocialProfile,
   useSocialProfile,
 } from './queries'
+import { BlockConfirmSheet, ReportSheet } from './ReportSheet'
 import { WorkoutPostCard } from './WorkoutPostCard'
 
 export function PersonPage() {
@@ -38,6 +40,9 @@ export function PersonPage() {
   const invalidate = useInvalidateSocial()
   const [pageSize, setPageSize] = useState(FEED_PAGE_SIZE)
   const [notice, setNotice] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [reportTarget, setReportTarget] = useState(null)
+  const [blockTarget, setBlockTarget] = useState(null)
 
   const isSelf = uid === personUid
   const myProfileQuery = useMySocialProfile(uid)
@@ -212,31 +217,42 @@ export function PersonPage() {
             </Button>
           ) : (
             <div className="space-y-2.5">
-              <Button
-                variant={
-                  buttonState.tone === 'primary'
-                    ? 'default'
-                    : buttonState.tone === 'danger'
-                      ? 'danger'
-                      : 'secondary'
-                }
-                className="w-full"
-                disabled={followMutation.isPending || !buttonState.action}
-                onClick={handleFollowAction}
-              >
-                {followMutation.isPending ? (
-                  <Spinner className="size-4" />
-                ) : buttonState.status === 'following' ? (
-                  <UserCheck />
-                ) : buttonState.status === 'requested' ? (
-                  <Clock />
-                ) : buttonState.status === 'blocked' ? (
-                  <UserX />
-                ) : (
-                  <UserPlus />
-                )}
-                {buttonState.status === 'blocked' ? 'Desbloquear' : buttonState.label}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={
+                    buttonState.tone === 'primary'
+                      ? 'default'
+                      : buttonState.tone === 'danger'
+                        ? 'danger'
+                        : 'secondary'
+                  }
+                  className="flex-1"
+                  disabled={followMutation.isPending || !buttonState.action}
+                  onClick={handleFollowAction}
+                >
+                  {followMutation.isPending ? (
+                    <Spinner className="size-4" />
+                  ) : buttonState.status === 'following' ? (
+                    <UserCheck />
+                  ) : buttonState.status === 'requested' ? (
+                    <Clock />
+                  ) : buttonState.status === 'blocked' ? (
+                    <UserX />
+                  ) : (
+                    <UserPlus />
+                  )}
+                  {buttonState.status === 'blocked' ? 'Desbloquear' : buttonState.label}
+                </Button>
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  className="size-12 shrink-0"
+                  aria-label={`Mais opções para ${targetProfile.name}`}
+                  onClick={() => setMenuOpen(true)}
+                >
+                  <MoreHorizontal />
+                </Button>
+              </div>
               {followMutation.isError && <ErrorLine>{errorMessage(followMutation.error)}</ErrorLine>}
             </div>
           )}
@@ -295,6 +311,22 @@ export function PersonPage() {
                 onDelete={isSelf ? handleDeletePost : undefined}
                 deleting={deletePostMutation.isPending}
                 deleteError={deletePostMutation.isError ? deletePostMutation.error : null}
+                onReport={
+                  isSelf
+                    ? undefined
+                    : (item) =>
+                        setReportTarget({
+                          kind: 'post',
+                          path: `social/${item.authorUid}/posts/${item.id}`,
+                          ownerUid: item.authorUid,
+                          label: `${item.workoutName} · ${item.authorName}`,
+                        })
+                }
+                onBlock={
+                  isSelf
+                    ? undefined
+                    : () => setBlockTarget({ uid: personUid, name: targetProfile.name })
+                }
               />
             ))}
             {postsQuery.data?.hasMore && (
@@ -312,6 +344,60 @@ export function PersonPage() {
           </div>
         )}
       </section>
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={targetProfile.name}>
+        <div className="space-y-2.5 pt-1">
+          <Button
+            variant="secondary"
+            size="lg"
+            className="w-full justify-start"
+            onClick={() => {
+              setMenuOpen(false)
+              setReportTarget({
+                kind: 'perfil',
+                path: `profiles/${personUid}`,
+                ownerUid: personUid,
+                label: targetProfile.name,
+              })
+            }}
+          >
+            <Flag />
+            Denunciar perfil
+          </Button>
+          {!blockedByMe && (
+            <Button
+              variant="danger"
+              size="lg"
+              className="w-full justify-start"
+              onClick={() => {
+                setMenuOpen(false)
+                setBlockTarget({ uid: personUid, name: targetProfile.name })
+              }}
+            >
+              <ShieldBan />
+              Bloquear {targetFirst}
+            </Button>
+          )}
+        </div>
+      </Sheet>
+
+      <ReportSheet
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        uid={uid}
+        target={reportTarget}
+      />
+
+      <BlockConfirmSheet
+        open={Boolean(blockTarget)}
+        onClose={() => setBlockTarget(null)}
+        uid={uid}
+        target={blockTarget}
+        onBlocked={(blocked) => {
+          invalidate(uid)
+          setNotice(`${firstName(blocked?.name) || 'Pessoa'} bloqueada.`)
+        }}
+      />
     </div>
   )
 }
