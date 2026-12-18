@@ -1462,6 +1462,182 @@ service cloud.firestore {
     // ---------- SOCIAL (frente SOCIAL) ----------
     // profiles, follows, social/{uid}/posts, moderação (ocultar post) pelo João.
 
+    function socialProfilePath(uid) {
+      return /databases/$(database)/documents/profiles/$(uid);
+    }
+
+    function socialFollowPath(followerUid, targetUid) {
+      return /databases/$(database)/documents/follows/$(followerUid + '_' + targetUid);
+    }
+
+    function socialBlockPath(blockerUid, blockedUid) {
+      return /databases/$(database)/documents/blocks/$(blockerUid + '_' + blockedUid);
+    }
+
+    function socialBlockedBy(blockerUid, blockedUid) {
+      return exists(socialBlockPath(blockerUid, blockedUid));
+    }
+
+    function socialProfileIsOpen(uid) {
+      return exists(socialProfilePath(uid))
+        && get(socialProfilePath(uid)).data.private == false;
+    }
+
+    function socialIsAcceptedFollower(followerUid, targetUid) {
+      return exists(socialFollowPath(followerUid, targetUid))
+        && get(socialFollowPath(followerUid, targetUid)).data.status == 'accepted';
+    }
+
+    function socialValidMuscles(muscles) {
+      return muscles is list
+        && muscles.size() <= 18
+        && muscles.hasOnly([
+          'chest', 'upper-back', 'trapezius', 'lower-back',
+          'front-deltoids', 'back-deltoids', 'biceps', 'triceps',
+          'forearm', 'abs', 'obliques', 'quadriceps', 'hamstring',
+          'gluteal', 'calves', 'adductor', 'abductors', 'neck'
+        ]);
+    }
+
+    // Perfil social mínimo: só nasce quando a pessoa entra no feed (consentimento).
+    // Quem foi bloqueado por `uid` não lê (nem get nem list). Listagem só de perfis abertos.
+    match /profiles/{uid} {
+      function isValidSocialProfile(data) {
+        return data.keys().hasAll(['name', 'nameLower', 'photoURL', 'private', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['name', 'nameLower', 'photoURL', 'private', 'createdAt', 'updatedAt'])
+          && isValidName(data.name, 1)
+          && data.nameLower is string && data.nameLower.size() >= 1 && data.nameLower.size() <= 80
+          && isValidPhoto(data.photoURL)
+          && data.private is bool
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if isSignedIn()
+        && (isOwner(uid) || isAppOwner() || !socialBlockedBy(uid, request.auth.uid));
+      allow list: if isSignedIn()
+        && (isAppOwner() || resource.data.private == false);
+      allow create: if isOwner(uid)
+        && isValidSocialProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && isValidSocialProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(uid);
+    }
+
+    // Conexão de seguir: follows/{follower}_{target}.
+    // Perfil aberto aceita na hora; perfil fechado nasce pendente e só o dono aceita.
+    // Bloqueio em qualquer sentido impede criar ou aceitar.
+    match /follows/{followId} {
+      function isNamedInFollowId() {
+        let parts = followId.split('_');
+        return isSignedIn() && parts.size() == 2
+          && (parts[0] == request.auth.uid || parts[1] == request.auth.uid);
+      }
+
+      function isFollowParty(data) {
+        return isSignedIn()
+          && (data.follower == request.auth.uid || data.target == request.auth.uid);
+      }
+
+      function isValidNewFollow(data) {
+        let followerPath = socialProfilePath(data.follower);
+        let targetPath = socialProfilePath(data.target);
+        return isSignedIn()
+          && data.keys().hasAll(['follower', 'target', 'status', 'followerName', 'followerPhotoURL', 'targetName', 'targetPhotoURL', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['follower', 'target', 'status', 'followerName', 'followerPhotoURL', 'targetName', 'targetPhotoURL', 'createdAt', 'updatedAt'])
+          && data.follower == request.auth.uid
+          && data.target is string && data.target.size() > 0 && data.target.size() <= 128
+          && data.target != data.follower
+          && followId == data.follower + '_' + data.target
+          && exists(followerPath)
+          && exists(targetPath)
+          && !socialBlockedBy(data.target, data.follower)
+          && !socialBlockedBy(data.follower, data.target)
+          && data.status == (get(targetPath).data.private ? 'pending' : 'accepted')
+          && isValidName(data.followerName, 1)
+          && data.followerName == get(followerPath).data.name
+          && isValidPhoto(data.followerPhotoURL)
+          && isValidName(data.targetName, 1)
+          && data.targetName == get(targetPath).data.name
+          && isValidPhoto(data.targetPhotoURL)
+          && data.createdAt == request.time
+          && data.updatedAt == request.time;
+      }
+
+      allow read: if resource == null ? isNamedInFollowId() : isFollowParty(resource.data);
+      allow create: if isValidNewFollow(request.resource.data);
+      allow update: if isSignedIn()
+        && resource.data.target == request.auth.uid
+        && resource.data.status == 'pending'
+        && changedOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.updatedAt == request.time
+        && !socialBlockedBy(resource.data.target, resource.data.follower)
+        && !socialBlockedBy(resource.data.follower, resource.data.target);
+      allow delete: if resource != null && isFollowParty(resource.data);
+    }
+
+    // Posts do feed: social/{authorUid}/posts/{postId}.
+    // Lista fechada de campos: apenas resumo do treino concluído e legenda (zero peso corporal, comida, medida ou foto).
+    // Leitura autorizada pelo caminho do autor (funciona com queries do feed por pessoa seguida).
+    match /social/{authorUid} {
+      match /posts/{postId} {
+        function canReadVisiblePost() {
+          return isOwner(authorUid)
+            || (!socialBlockedBy(authorUid, request.auth.uid)
+              && (socialProfileIsOpen(authorUid)
+                || socialIsAcceptedFollower(request.auth.uid, authorUid)));
+        }
+
+        function isValidNewSocialPost(data) {
+          let durationSec = data.durationSec;
+          let highlight = data.prHighlight;
+          return postId.matches('^[A-Za-z0-9_-]{1,80}$')
+            && data.keys().hasAll(['kind', 'authorUid', 'authorName', 'authorPhotoURL', 'sessionId', 'workoutName', 'date', 'durationSec', 'sets', 'reps', 'volumeKg', 'prCount', 'prHighlight', 'muscles', 'caption', 'hidden', 'createdAt'])
+            && data.keys().hasOnly(['kind', 'authorUid', 'authorName', 'authorPhotoURL', 'sessionId', 'workoutName', 'date', 'durationSec', 'sets', 'reps', 'volumeKg', 'prCount', 'prHighlight', 'muscles', 'caption', 'hidden', 'createdAt'])
+            && data.kind == 'workout'
+            && data.authorUid == authorUid
+            && exists(socialProfilePath(authorUid))
+            && isValidName(data.authorName, 1)
+            && data.authorName == get(socialProfilePath(authorUid)).data.name
+            && isValidPhoto(data.authorPhotoURL)
+            && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 80
+            && isValidName(data.workoutName, 1)
+            && isDateKey(data.date)
+            && (durationSec == null || (durationSec is int && durationSec >= 0 && durationSec <= 86400))
+            && data.sets is int && data.sets >= 0 && data.sets <= 500
+            && data.reps is int && data.reps >= 0 && data.reps <= 10000
+            && inRange(data.volumeKg, 0, 500000)
+            && data.prCount is int && data.prCount >= 0 && data.prCount <= 240
+            && (highlight == null || (highlight is string && highlight.size() >= 1 && highlight.size() <= 120))
+            && socialValidMuscles(data.muscles)
+            && data.caption is string && data.caption.size() <= 280
+            && data.hidden == false
+            && data.createdAt == request.time;
+        }
+
+        allow get: if isAppOwner()
+          || (isSignedIn()
+            && (resource == null
+              ? isOwner(authorUid)
+              : (resource.data.hidden == false && canReadVisiblePost())));
+        allow list: if isAppOwner()
+          || (isSignedIn()
+            && resource.data.hidden == false
+            && canReadVisiblePost());
+        allow create: if isOwner(authorUid)
+          && isValidNewSocialPost(request.resource.data);
+        allow update: if isAppOwner()
+          && changedOnly(['hidden', 'hiddenAt'])
+          && request.resource.data.hidden is bool
+          && (!('hiddenAt' in request.resource.data)
+            || request.resource.data.hiddenAt == null
+            || request.resource.data.hiddenAt == request.time);
+        allow delete: if isOwner(authorUid);
+      }
+    }
+
     // ---------- FIM SOCIAL ----------
 
     // ---------- CONVERSAS (frente CONVERSAS) ----------
