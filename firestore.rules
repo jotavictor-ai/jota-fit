@@ -1457,6 +1457,350 @@ service cloud.firestore {
     // clubs (escritas), clubs/{clubId}/members (escritas), presence, challenges e entries, memberships (escritas),
     // clubInvites. Leitura de clubs e members já está na fundação acima; não afrouxar.
 
+    function clubPath(clubId) {
+      return /databases/$(database)/documents/clubs/$(clubId);
+    }
+
+    function membershipPath(uid, clubId) {
+      return /databases/$(database)/documents/memberships/$(uid + '_' + clubId);
+    }
+
+    function clubInvitePath(token) {
+      return /databases/$(database)/documents/clubInvites/$(token);
+    }
+
+    function challengePath(clubId, challengeId) {
+      return /databases/$(database)/documents/clubs/$(clubId)/challenges/$(challengeId);
+    }
+
+    function challengeEntryPath(clubId, challengeId, uid) {
+      return /databases/$(database)/documents/clubs/$(clubId)/challenges/$(challengeId)/entries/$(uid);
+    }
+
+    function isValidTurmaId(value) {
+      return value is string && value.size() >= 1 && value.size() <= 64
+        && value.matches('^[A-Za-z0-9_-]+$') && !isMigrationId(value);
+    }
+
+    function isValidClubName(name) {
+      return name is string && name.size() >= 2 && name.size() <= 40;
+    }
+
+    function isValidCalendarDate(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function dateToTimestamp(value) {
+      return timestamp.date(int(value[0:4]), int(value[5:7]), int(value[8:10]));
+    }
+
+    // Fuso de Fortaleza (UTC-3 fixo, sem horário de verão).
+    function fortalezaNow() {
+      return request.time - duration.value(3, 'h');
+    }
+
+    // Hoje ou ontem no fuso de Fortaleza (cobre treino noturno ou registrado offline).
+    function isRecentFortalezaDate(value) {
+      return isValidCalendarDate(value)
+        && dateToTimestamp(value) <= fortalezaNow()
+        && dateToTimestamp(value) > fortalezaNow() - duration.value(2, 'd');
+    }
+
+    match /clubs/{clubId} {
+      function isValidNewClub(data) {
+        return isPersonal()
+          && isValidTurmaId(clubId)
+          && data.keys().hasAll(['name', 'ownerUid', 'ownerName', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['name', 'ownerUid', 'ownerName', 'createdAt', 'updatedAt'])
+          && isValidClubName(data.name)
+          && data.ownerUid == request.auth.uid
+          && isValidName(data.ownerName, 1)
+          && data.createdAt == request.time
+          && data.updatedAt == request.time
+          && existsAfter(clubMemberPath(clubId, request.auth.uid))
+          && getAfter(clubMemberPath(clubId, request.auth.uid)).data.role == 'dono'
+          && existsAfter(membershipPath(request.auth.uid, clubId))
+          && getAfter(membershipPath(request.auth.uid, clubId)).data.role == 'dono';
+      }
+
+      allow create: if isValidNewClub(request.resource.data);
+      allow update: if isClubOwner(clubId)
+        && changedOnly(['name', 'updatedAt'])
+        && isValidClubName(request.resource.data.name)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /members/{memberUid} {
+        function isValidMemberBase(data) {
+          let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+          return isOwner(memberUid)
+            && data.keys().hasAll(['uid', 'name', 'photoURL', 'role', 'showInRanking', 'inviteToken', 'joinedAt', 'updatedAt'])
+            && data.keys().hasOnly(['uid', 'name', 'photoURL', 'role', 'showInRanking', 'inviteToken', 'joinedAt', 'updatedAt'])
+            && data.uid == memberUid
+            && isValidName(data.name, 1)
+            && data.name == me.name
+            && isValidPhoto(data.photoURL)
+            && data.photoURL == me.get('photoURL', null)
+            && data.showInRanking is bool
+            && data.joinedAt == request.time
+            && data.updatedAt == request.time
+            && existsAfter(membershipPath(memberUid, clubId))
+            && getAfter(membershipPath(memberUid, clubId)).data.role == data.role;
+        }
+
+        function isOwnerBootstrap(data) {
+          return isPersonal()
+            && data.role == 'dono'
+            && data.inviteToken == null
+            && !exists(clubPath(clubId))
+            && existsAfter(clubPath(clubId))
+            && getAfter(clubPath(clubId)).data.ownerUid == request.auth.uid;
+        }
+
+        function isOpenClubInvite(token) {
+          let inv = get(clubInvitePath(token)).data;
+          return inv.clubId == clubId
+            && inv.status == 'open'
+            && inv.expiresAt > request.time;
+        }
+
+        function isInviteJoin(data) {
+          return data.role == 'membro'
+            && exists(clubPath(clubId))
+            && get(clubPath(clubId)).data.ownerUid != request.auth.uid
+            && isValidToken(data.inviteToken)
+            && exists(clubInvitePath(data.inviteToken))
+            && isOpenClubInvite(data.inviteToken);
+        }
+
+        allow create: if isValidMemberBase(request.resource.data)
+          && (isOwnerBootstrap(request.resource.data) || isInviteJoin(request.resource.data));
+
+        allow update: if isOwner(memberUid)
+          && ((changedOnly(['showInRanking', 'updatedAt'])
+              && request.resource.data.showInRanking is bool
+              && request.resource.data.updatedAt == request.time)
+            || (changedOnly(['name', 'photoURL', 'updatedAt'])
+              && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+              && isValidName(request.resource.data.name, 1)
+              && request.resource.data.photoURL == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('photoURL', null)
+              && isValidPhoto(request.resource.data.photoURL)
+              && request.resource.data.updatedAt == request.time));
+
+        allow delete: if resource.data.role == 'membro'
+          && (isOwner(memberUid) || isClubOwner(clubId))
+          && !existsAfter(membershipPath(memberUid, clubId));
+      }
+
+      match /presence/{presenceId} {
+        function isOwnPresenceId() {
+          return presenceId.size() >= 12
+            && presenceId[10:11] == '_'
+            && presenceId[11:presenceId.size()] == request.auth.uid;
+        }
+
+        function isValidVisibility(data) {
+          let cid = data.get('visibleChallengeId', null);
+          return data.visible is bool
+            && (cid == null || (cid is string && isValidTurmaId(cid)))
+            && (data.visible == false
+              ? cid == null
+              : (getAfter(clubMemberPath(clubId, request.auth.uid)).data.showInRanking == true
+                || (cid != null && existsAfter(challengeEntryPath(clubId, cid, request.auth.uid)))));
+        }
+
+        function hasValidDoneSession(data) {
+          let sess = /databases/$(database)/documents/users/$(request.auth.uid)/sessions/$(data.sessionId);
+          return data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 128
+            && exists(sess)
+            && get(sess).data.status == 'done'
+            && get(sess).data.date == data.date;
+        }
+
+        function isValidNewPresence(data) {
+          return isClubMember(clubId)
+            && data.keys().hasAll(['uid', 'date', 'sessionId', 'visible', 'visibleChallengeId', 'recordedAt', 'updatedAt'])
+            && data.keys().hasOnly(['uid', 'date', 'sessionId', 'visible', 'visibleChallengeId', 'recordedAt', 'updatedAt'])
+            && data.uid == request.auth.uid
+            && isRecentFortalezaDate(data.date)
+            && presenceId == data.date + '_' + data.uid
+            && hasValidDoneSession(data)
+            && isValidVisibility(data)
+            && data.recordedAt == request.time
+            && data.updatedAt == request.time;
+        }
+
+        allow get: if isClubMember(clubId)
+          && (resource == null
+            ? isOwnPresenceId()
+            : (resource.data.uid == request.auth.uid || resource.data.visible == true));
+
+        allow list: if isClubMember(clubId)
+          && (resource.data.uid == request.auth.uid || resource.data.visible == true);
+
+        allow create: if isValidNewPresence(request.resource.data);
+
+        allow update: if isClubMember(clubId)
+          && isOwner(resource.data.uid)
+          && changedOnly(['visible', 'visibleChallengeId', 'updatedAt'])
+          && isValidVisibility(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if false;
+      }
+
+      match /challenges/{challengeId} {
+        function isValidChallengeDates(data) {
+          let nowF = fortalezaNow();
+          return isValidCalendarDate(data.startDate)
+            && isValidCalendarDate(data.endDate)
+            && isValidCalendarDate(data.joinDeadlineDate)
+            && dateToTimestamp(data.startDate) > nowF - duration.value(1, 'd')
+            && dateToTimestamp(data.startDate) <= nowF + duration.value(7, 'd')
+            && dateToTimestamp(data.endDate) == dateToTimestamp(data.startDate) + duration.value(6, 'd')
+            && dateToTimestamp(data.joinDeadlineDate) == dateToTimestamp(data.startDate) + duration.value(1, 'd');
+        }
+
+        function isValidNewChallenge(data) {
+          return isClubOwner(clubId)
+            && isValidTurmaId(challengeId)
+            && data.keys().hasAll(['title', 'startDate', 'endDate', 'joinDeadlineDate', 'status', 'createdBy', 'createdByName', 'createdAt', 'updatedAt', 'closedAt'])
+            && data.keys().hasOnly(['title', 'startDate', 'endDate', 'joinDeadlineDate', 'status', 'createdBy', 'createdByName', 'createdAt', 'updatedAt', 'closedAt'])
+            && data.title is string && data.title.size() >= 2 && data.title.size() <= 60
+            && isValidChallengeDates(data)
+            && data.status == 'ativo'
+            && data.createdBy == request.auth.uid
+            && isValidName(data.createdByName, 1)
+            && data.createdAt == request.time
+            && data.updatedAt == request.time
+            && data.closedAt == null;
+        }
+
+        allow read: if isClubMember(clubId);
+        allow create: if isValidNewChallenge(request.resource.data);
+        allow update: if isClubOwner(clubId)
+          && changedOnly(['status', 'closedAt', 'updatedAt'])
+          && resource.data.status == 'ativo'
+          && request.resource.data.status == 'encerrado'
+          && request.resource.data.closedAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+
+        match /entries/{entryUid} {
+          function isWithinJoinWindow() {
+            let ch = get(challengePath(clubId, challengeId)).data;
+            return ch.status == 'ativo'
+              && isValidCalendarDate(ch.startDate)
+              && fortalezaNow() < dateToTimestamp(ch.startDate) + duration.value(2, 'd');
+          }
+
+          function isBeforeChallengeEnd() {
+            let ch = get(challengePath(clubId, challengeId)).data;
+            return ch.status == 'ativo'
+              && isValidCalendarDate(ch.endDate)
+              && fortalezaNow() < dateToTimestamp(ch.endDate) + duration.value(1, 'd');
+          }
+
+          function isValidNewEntry(data) {
+            let member = get(clubMemberPath(clubId, request.auth.uid)).data;
+            return isClubMember(clubId)
+              && isOwner(entryUid)
+              && data.keys().hasAll(['uid', 'name', 'photoURL', 'joinedAt'])
+              && data.keys().hasOnly(['uid', 'name', 'photoURL', 'joinedAt'])
+              && data.uid == entryUid
+              && data.name == member.name
+              && isValidName(data.name, 1)
+              && data.photoURL == member.photoURL
+              && data.joinedAt == request.time
+              && exists(challengePath(clubId, challengeId))
+              && isWithinJoinWindow();
+          }
+
+          allow read: if isClubMember(clubId);
+          allow create: if isValidNewEntry(request.resource.data);
+          allow update: if false;
+          allow delete: if isClubMember(clubId)
+            && isOwner(entryUid)
+            && exists(challengePath(clubId, challengeId))
+            && isBeforeChallengeEnd();
+        }
+      }
+    }
+
+    match /memberships/{membershipId} {
+      function matchesJoinedClubName(data) {
+        let memberAfter = getAfter(clubMemberPath(data.clubId, request.auth.uid)).data;
+        return data.clubName == getAfter(clubPath(data.clubId)).data.name
+          || (data.role == 'membro'
+            && isValidToken(memberAfter.inviteToken)
+            && exists(clubInvitePath(memberAfter.inviteToken))
+            && data.clubName == get(clubInvitePath(memberAfter.inviteToken)).data.clubName);
+      }
+
+      function isValidNewMembership(data) {
+        return isSignedIn()
+          && data.keys().hasAll(['uid', 'clubId', 'clubName', 'role', 'joinedAt'])
+          && data.keys().hasOnly(['uid', 'clubId', 'clubName', 'role', 'joinedAt'])
+          && data.uid == request.auth.uid
+          && isValidTurmaId(data.clubId)
+          && membershipId == data.uid + '_' + data.clubId
+          && data.role in ['dono', 'membro']
+          && isValidClubName(data.clubName)
+          && data.joinedAt == request.time
+          && !exists(clubMemberPath(data.clubId, request.auth.uid))
+          && existsAfter(clubMemberPath(data.clubId, request.auth.uid))
+          && getAfter(clubMemberPath(data.clubId, request.auth.uid)).data.role == data.role
+          && existsAfter(clubPath(data.clubId))
+          && matchesJoinedClubName(data);
+      }
+
+      allow create: if isValidNewMembership(request.resource.data);
+      allow update: if isOwner(resource.data.uid)
+        && isClubMember(resource.data.clubId)
+        && changedOnly(['clubName'])
+        && request.resource.data.clubName == getAfter(clubPath(resource.data.clubId)).data.name;
+      allow delete: if resource.data.role == 'membro'
+        && (isOwner(resource.data.uid) || isClubOwner(resource.data.clubId))
+        && !existsAfter(clubMemberPath(resource.data.clubId, resource.data.uid));
+    }
+
+    match /clubInvites/{token} {
+      function isValidNewClubInvite(data) {
+        return isSignedIn()
+          && isValidToken(token)
+          && data.keys().hasAll(['clubId', 'clubName', 'ownerUid', 'ownerName', 'status', 'createdAt', 'expiresAt'])
+          && data.keys().hasOnly(['clubId', 'clubName', 'ownerUid', 'ownerName', 'status', 'createdAt', 'expiresAt'])
+          && isValidTurmaId(data.clubId)
+          && exists(clubPath(data.clubId))
+          && isClubOwner(data.clubId)
+          && data.ownerUid == request.auth.uid
+          && data.clubName == get(clubPath(data.clubId)).data.name
+          && isValidName(data.ownerName, 1)
+          && data.status == 'open'
+          && data.createdAt == request.time
+          && data.expiresAt is timestamp
+          && data.expiresAt > request.time
+          && data.expiresAt <= request.time + duration.value(30, 'd');
+      }
+
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isValidNewClubInvite(request.resource.data);
+      allow update: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && isClubOwner(resource.data.clubId)
+        && ((changedOnly(['status'])
+            && resource.data.status == 'open'
+            && request.resource.data.status == 'revoked')
+          || (changedOnly(['clubName'])
+            && resource.data.status == 'open'
+            && request.resource.data.clubName == getAfter(clubPath(resource.data.clubId)).data.name));
+      allow delete: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && isClubOwner(resource.data.clubId);
+    }
+
     // ---------- FIM TURMA ----------
 
     // ---------- SOCIAL (frente SOCIAL) ----------
