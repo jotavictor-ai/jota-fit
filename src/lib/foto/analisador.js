@@ -220,10 +220,16 @@ function validarImagemEntrada(imagem) {
 
 export function criarAnalisadorFirebase({
   modelId = FOTO_IA_MODELO,
-  loadSdk = () => import('firebase/ai'),
+  loadSdk,
   getFirebaseApp,
 } = {}) {
   return async function executarFirebaseAi(imagem) {
+    if (typeof loadSdk !== 'function') {
+      throw new FotoAnaliseError(
+        'foto/servico-indisponivel',
+        'O analisador da IA não está disponível neste ambiente.',
+      )
+    }
     const sdk = await loadSdk()
     const app = getFirebaseApp ? await getFirebaseApp() : (await import('@/lib/firebase')).db.app
     const ai = sdk.getAI(app, { backend: new sdk.GoogleAIBackend() })
@@ -293,9 +299,12 @@ export async function analisarRefeicao(imagem, { executor, env = import.meta.env
       resposta = await globalThis.__JOTAFIT_FOTO_ANALISADOR__(imagem, { signal })
     } else if (isModoAnaliseTeste(env)) {
       resposta = respostaExemploTeste()
+    } else if (import.meta.env.VITE_FOTO_IA === 'ligado') {
+      // Import estático protegido pela flag de build para o chunk firebase/ai só entrar quando a IA for ligada.
+      const { criarAnalisadorFirebasePadrao } = await import('./firebase-ai.js')
+      resposta = await criarAnalisadorFirebasePadrao()(imagem, { signal })
     } else {
-      const firebaseExecutor = criarAnalisadorFirebase()
-      resposta = await firebaseExecutor(imagem, { signal })
+      throw new FotoAnaliseError('foto/desligada', 'O registro por foto ainda está em breve.')
     }
   } catch (error) {
     throw mapearErroExecucao(error)
