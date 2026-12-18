@@ -6,7 +6,6 @@ import {
   Check,
   CircleCheck,
   ImagePlus,
-  PencilLine,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -87,6 +86,34 @@ function FotoMacrosCard({ totals }) {
   )
 }
 
+function SlotStrip({ value, onChange }) {
+  const listRef = useRef(null)
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const active = list.querySelector('[aria-pressed="true"]')
+    if (!active) return
+    const listRect = list.getBoundingClientRect()
+    const tabRect = active.getBoundingClientRect()
+    const nextLeft = list.scrollLeft + (tabRect.left - listRect.left) - (listRect.width - tabRect.width) / 2
+    list.scrollTo({ left: Math.max(0, nextLeft), behavior: 'auto' })
+  }, [value])
+
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium text-secondary-foreground">Refeição do dia</legend>
+      <div ref={listRef} className="jf-scroll-x -mx-5 mt-2 flex gap-2 overflow-x-auto px-5">
+        {SLOTS.map((item) => (
+          <Chip key={item.id} pressed={value === item.id} onClick={() => onChange(item.id)}>
+            {item.short}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 function UsoMensalCard({ usadas }) {
   const limite = LIMITES.fotosIaPorMesPro
   const restantes = Math.max(0, limite - usadas)
@@ -131,16 +158,16 @@ function TelaDesligada({ backHref }) {
       art="alimentacao"
       title="Em breve"
       action={
-        <>
-          <Button asChild>
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+          <Button asChild size="lg" className="h-12 w-full sm:w-auto">
             <Link to={backHref}>Voltar para Nutrição</Link>
           </Button>
-          <Button asChild variant="secondary">
+          <Button asChild variant="secondary" size="lg" className="h-12 w-full sm:w-auto">
             <Link to="/planos" state={{ from: backHref }}>
               Ver planos
             </Link>
           </Button>
-        </>
+        </div>
       }
     >
       O registro de refeição por foto está sendo preparado. Quando abrir, você vai tirar uma foto do prato, revisar alimentos e macros e salvar direto na refeição do dia, sem guardar a foto no app.
@@ -158,14 +185,16 @@ function TelaGratis({ backHref }) {
   return (
     <section aria-labelledby="foto-pro-titulo" className="jf-surface rounded-3xl p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
-            <Sparkles className="size-3.5" aria-hidden="true" />
-            Plano Pro
-          </span>
-          <h2 id="foto-pro-titulo" className="jf-display mt-3 text-[2rem] leading-[1.02]">
-            Registre o prato pela foto
-          </h2>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 id="foto-pro-titulo" className="jf-display text-[2rem] leading-[1.02]">
+              Registre o prato pela foto
+            </h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              Plano Pro
+            </span>
+          </div>
         </div>
       </div>
 
@@ -182,13 +211,13 @@ function TelaGratis({ backHref }) {
         ))}
       </ul>
 
-      <div className="mt-6 flex flex-wrap gap-2.5">
-        <Button asChild size="lg" className="flex-1 sm:flex-none">
+      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+        <Button asChild size="lg" className="h-14 w-full sm:flex-1">
           <Link to="/planos" state={{ from: backHref }}>
             Ver planos
           </Link>
         </Button>
-        <Button asChild variant="secondary" size="lg" className="flex-1 sm:flex-none">
+        <Button asChild variant="secondary" size="lg" className="h-14 w-full sm:flex-1">
           <Link to={backHref}>Voltar para Nutrição</Link>
         </Button>
       </div>
@@ -235,11 +264,11 @@ function TelaConsentimento({ onAccept, pending, error, backHref }) {
       )}
 
       <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-        <Button type="button" size="lg" className="h-14 flex-1 text-base" onClick={onAccept} disabled={pending}>
+        <Button type="button" size="lg" className="h-14 w-full text-base sm:flex-1" onClick={onAccept} disabled={pending}>
           {pending && <Spinner className="size-[18px] text-primary-foreground" />}
           Entendi e quero usar
         </Button>
-        <Button asChild variant="secondary" size="lg" className="h-14 sm:w-auto">
+        <Button asChild variant="secondary" size="lg" className="h-14 w-full sm:w-auto">
           <Link to={backHref}>Agora não</Link>
         </Button>
       </div>
@@ -276,11 +305,11 @@ function TelaLimite({ usadas, date, backHref }) {
         A contagem renova no dia 1º do próximo mês. Você continua podendo registrar sua comida por busca, código de barras ou texto livre.
       </p>
 
-      <div className="mt-5 flex flex-wrap gap-2.5">
-        <Button asChild size="lg" className="flex-1 sm:flex-none">
+      <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+        <Button asChild size="lg" className="h-14 w-full sm:flex-1">
           <Link to={`/comida/escrever?date=${date}`}>Escrever o que comi</Link>
         </Button>
-        <Button asChild variant="secondary" size="lg" className="flex-1 sm:flex-none">
+        <Button asChild variant="secondary" size="lg" className="h-14 w-full sm:flex-1">
           <Link to={backHref}>Voltar para Nutrição</Link>
         </Button>
       </div>
@@ -319,10 +348,10 @@ function TelaSalvo({ info, backHref, onAgain }) {
       </div>
 
       <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-        <Button asChild size="lg" className="h-14 flex-1 text-base">
+        <Button asChild size="lg" className="h-14 w-full text-base sm:flex-1">
           <Link to={backHref}>Ver na Nutrição</Link>
         </Button>
-        <Button type="button" variant="secondary" size="lg" className="h-14 sm:w-auto" onClick={onAgain}>
+        <Button type="button" variant="secondary" size="lg" className="h-14 w-full sm:w-auto" onClick={onAgain}>
           Registrar outra foto
         </Button>
       </div>
@@ -330,7 +359,7 @@ function TelaSalvo({ info, backHref, onAgain }) {
   )
 }
 
-// /comida/foto — fluxo completo da refeição por foto com IA (frente FOTO-PLANO).
+// /comida/foto: fluxo completo da refeição por foto com IA (frente FOTO-PLANO).
 export function FotoRefeicaoPage({ analisador }) {
   const { user } = useAuth()
   const uid = user.uid
@@ -646,23 +675,25 @@ export function FotoRefeicaoPage({ analisador }) {
         )}
 
         {previewUrl && (
-          <div className="jf-surface flex items-center gap-4 rounded-3xl p-4">
-            <img
-              src={previewUrl}
-              alt="Prévia temporária do prato"
-              className="size-20 shrink-0 rounded-2xl object-cover outline outline-1 outline-white/10"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">Revise antes de salvar</p>
-              <p className="mt-0.5 text-[13px] text-muted-foreground">
-                Toque num item para ajustar gramas, nome ou macros.
-              </p>
+          <div className="jf-surface flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+              <img
+                src={previewUrl}
+                alt="Prévia temporária do prato"
+                className="size-16 shrink-0 rounded-2xl object-cover outline outline-1 outline-white/10"
+              />
+              <div className="min-w-0">
+                <p className="font-semibold">Revise antes de salvar</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+                  Toque em qualquer item para ajustar gramas, nome ou macros.
+                </p>
+              </div>
             </div>
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              className="shrink-0"
+              className="w-full shrink-0 sm:w-auto"
               onClick={limparSelecao}
               disabled={saving}
             >
@@ -674,16 +705,7 @@ export function FotoRefeicaoPage({ analisador }) {
 
         <FotoMacrosCard totals={totals} />
 
-        <fieldset>
-          <legend className="text-sm font-medium text-secondary-foreground">Refeição do dia</legend>
-          <div className="jf-scroll-x -mx-5 mt-2 flex gap-2 overflow-x-auto px-5">
-            {SLOTS.map((item) => (
-              <Chip key={item.id} pressed={slot === item.id} onClick={() => setSlot(item.id)}>
-                {item.short}
-              </Chip>
-            ))}
-          </div>
-        </fieldset>
+        <SlotStrip value={slot} onChange={setSlot} />
 
         {itens.length > 0 ? (
           <section aria-labelledby="foto-itens-titulo">
@@ -713,10 +735,10 @@ export function FotoRefeicaoPage({ analisador }) {
                   <button
                     type="button"
                     onClick={() => setEditing({ mode: 'edit', item })}
-                    className="flex min-h-[4.75rem] min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left transition-colors duration-150 ease-out hover:bg-secondary/40 focus-visible:-outline-offset-2"
+                    className="flex min-h-[4.75rem] min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left transition-colors duration-150 ease-out hover:bg-secondary/40 focus-visible:-outline-offset-2"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="truncate font-semibold">{item.nome}</span>
                         {item.confianca && (
                           <span
@@ -733,9 +755,9 @@ export function FotoRefeicaoPage({ analisador }) {
                         {item.gramas} g · P {formatGrams(item.proteina)}g · C {formatGrams(item.carboidrato)}g · G {formatGrams(item.gordura)}g
                       </span>
                     </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      <span className="jf-num text-lg">{formatKcal(item.kcal)}</span>
-                      <PencilLine className="size-4 text-muted-foreground" aria-hidden="true" />
+                    <span className="shrink-0 text-right leading-none">
+                      <span className="jf-num text-xl">{formatKcal(item.kcal)}</span>
+                      <span className="ml-1 text-xs text-muted-foreground">kcal</span>
                     </span>
                   </button>
                   <Button
@@ -757,15 +779,15 @@ export function FotoRefeicaoPage({ analisador }) {
             art="alimentacao"
             title="Nenhum item na lista"
             action={
-              <>
-                <Button type="button" onClick={() => setEditing({ mode: 'add', item: null })}>
+              <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+                <Button type="button" className="w-full sm:w-auto" onClick={() => setEditing({ mode: 'add', item: null })}>
                   <Plus />
                   Adicionar alimento
                 </Button>
-                <Button type="button" variant="secondary" onClick={limparSelecao}>
+                <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={limparSelecao}>
                   Escolher outra foto
                 </Button>
-              </>
+              </div>
             }
           >
             Você removeu todos os alimentos estimados. Adicione manualmente ou envie outra foto.
@@ -785,14 +807,14 @@ export function FotoRefeicaoPage({ analisador }) {
         <UsoMensalCard usadas={usadas} />
 
         {phase === 'erro' && analiseErro && (
-          <div className="jf-surface rounded-3xl p-5">
+          <div className="rounded-3xl bg-destructive/[0.07] p-5 shadow-[inset_0_0_0_1px_hsl(var(--destructive)/0.35)]">
             <ErrorLine>{analiseErro}</ErrorLine>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button type="button" size="sm" onClick={() => galleryInputRef.current?.click()}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => galleryInputRef.current?.click()}>
                 Escolher outra foto
               </Button>
-              <Button type="button" variant="secondary" size="sm" onClick={limparSelecao}>
-                Limpar aviso
+              <Button type="button" variant="ghost" size="sm" onClick={limparSelecao}>
+                Fechar aviso
               </Button>
             </div>
           </div>
@@ -830,7 +852,7 @@ export function FotoRefeicaoPage({ analisador }) {
             <Button
               type="button"
               size="lg"
-              className="h-14 flex-1 text-base"
+              className="h-14 w-full text-base sm:flex-1"
               onClick={() => cameraInputRef.current?.click()}
             >
               <Camera />
@@ -840,7 +862,7 @@ export function FotoRefeicaoPage({ analisador }) {
               type="button"
               variant="secondary"
               size="lg"
-              className="h-14 flex-1 text-base"
+              className="h-14 w-full text-base sm:flex-1"
               onClick={() => galleryInputRef.current?.click()}
             >
               <ImagePlus />
@@ -876,7 +898,9 @@ export function FotoRefeicaoPage({ analisador }) {
       <header className="mb-5 mt-3">
         <h1 className="jf-display text-[2.5rem] leading-[0.95] sm:text-5xl">Refeição por foto</h1>
         <p className="mt-1.5 text-muted-foreground">
-          {relativeDay(date, today) === 'hoje' ? 'Hoje' : relativeDay(date, today)} · estimativa rápida para revisar e salvar no dia
+          {ligada
+            ? `${relativeDay(date, today) === 'hoje' ? 'Hoje' : relativeDay(date, today)} · estimativa rápida para revisar e salvar no dia`
+            : 'Em breve na sua Nutrição'}
         </p>
       </header>
 

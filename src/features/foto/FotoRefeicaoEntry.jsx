@@ -15,12 +15,10 @@ export function FotoRefeicaoEntry({ uid, date }) {
   const proBadge = ligada && !carregando && !permitido
 
   let titulo = 'Refeição por foto · em breve'
-  let sub = 'Veja como vai funcionar o registro pela câmera'
+  let sub = 'Saiba como vai funcionar'
   if (ligada) {
     titulo = permitido ? 'Registrar por foto' : 'Refeição por foto'
-    sub = permitido
-      ? 'Tire foto do prato e revise antes de salvar'
-      : 'Estime porções e macros pela foto no plano Pro'
+    sub = permitido ? 'Fotografe e revise antes de salvar' : 'Estimativa pela foto no plano Pro'
   }
 
   return (

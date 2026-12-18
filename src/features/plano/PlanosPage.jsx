@@ -1,8 +1,7 @@
-import { Link, useLocation } from 'react-router'
-import { Check, Sparkles, Users } from 'lucide-react'
+import { useLocation } from 'react-router'
+import { Check, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { BackLink } from '@/components/BackLink'
 import { ErrorBlock, LoadingLine } from '@/components/Feedback'
-import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
 import { LIMITES, usePlano } from '@/lib/plano/acesso'
 import { PLAN_LABELS } from '@/lib/plano/store'
@@ -20,6 +19,7 @@ const TIERS = [
       `Para personal: ${LIMITES.turmasPorPersonalGratis} turma com até ${LIMITES.pessoasPorTurmaGratis} pessoas e ${LIMITES.desafiosAtivosPorTurmaGratis} desafio ativo`,
     ],
     paid: false,
+    icon: ShieldCheck,
   },
   {
     id: 'pro',
@@ -83,17 +83,19 @@ function PlanTierCard({ tier, currentPlan, carregando }) {
           </div>
           <p className="mt-1.5 text-sm text-muted-foreground">{tier.audience}</p>
         </div>
-        {Icon && (
-          <span
-            aria-hidden="true"
-            className={cn(
-              'grid size-10 shrink-0 place-items-center rounded-full',
-              isCurrent ? 'bg-primary/15 text-primary' : 'bg-secondary text-secondary-foreground',
-            )}
-          >
-            <Icon className="size-5" strokeWidth={1.75} />
-          </span>
-        )}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'grid size-10 shrink-0 place-items-center rounded-full',
+            isCurrent
+              ? 'bg-primary/15 text-primary'
+              : tier.paid
+                ? 'bg-secondary text-secondary-foreground'
+                : 'bg-accent/15 text-accent',
+          )}
+        >
+          <Icon className="size-5" strokeWidth={1.85} />
+        </span>
       </div>
 
       <p className="mt-4 text-[15px] leading-relaxed text-secondary-foreground">{tier.summary}</p>
@@ -118,9 +120,14 @@ function PlanTierCard({ tier, currentPlan, carregando }) {
           <p className="text-sm text-muted-foreground">Incluído no seu plano</p>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button type="button" variant="secondary" size="sm" disabled aria-disabled="true">
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="inline-flex h-11 cursor-default select-none items-center justify-center rounded-xl bg-secondary px-4 text-sm font-semibold text-foreground/90 shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+            >
               Em breve
-            </Button>
+            </button>
             <p className="text-sm text-muted-foreground">Ainda não está à venda.</p>
           </div>
         )}
@@ -129,7 +136,7 @@ function PlanTierCard({ tier, currentPlan, carregando }) {
   )
 }
 
-// /planos — comparação clara entre Grátis, Pro e Equipe, sem preço nem cobrança.
+// /planos: comparação clara entre Grátis, Pro e Equipe, sem preço nem cobrança.
 export function PlanosPage() {
   const { state } = useLocation()
   const back = backTarget(state)
@@ -168,10 +175,7 @@ export function PlanosPage() {
       </section>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Nenhuma cobrança acontece pelo app. Quando os planos Pro e Equipe abrirem para assinatura, avisamos aqui.{' '}
-        <Link to="/comida" className="font-semibold text-primary underline underline-offset-4">
-          Voltar para Nutrição
-        </Link>
+        Nenhuma cobrança acontece pelo app. Quando os planos Pro e Equipe abrirem para assinatura, avisamos aqui.
       </p>
     </>
   )
