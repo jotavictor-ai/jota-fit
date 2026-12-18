@@ -1465,7 +1465,138 @@ service cloud.firestore {
     // ---------- FIM SOCIAL ----------
 
     // ---------- CONVERSAS (frente CONVERSAS) ----------
-    // clubs/{clubId}/messages (match próprio, fora do bloco de clubs da fundação), coachChats, chatSettings.
+    // clubs/{clubId}/messages (match próprio, fora do bloco de clubs da fundação), coachChats, chatSettings e chatReads.
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['authorUid', 'authorName', 'text', 'at'])
+        && data.keys().hasOnly(['authorUid', 'authorName', 'text', 'at'])
+        && data.authorUid == request.auth.uid
+        && data.authorName is string
+        && data.authorName.trim().size() >= 1
+        && data.authorName.size() <= 80
+        && data.text is string
+        && data.text.trim().size() >= 1
+        && data.text.size() <= 1000
+        && data.at == request.time;
+    }
+
+    function hasAnyCoachLinkPair(personalUid, alunoUid) {
+      let link = get(linkPath(personalUid, alunoUid));
+      return link != null
+        && link.data.personalUid == personalUid
+        && link.data.alunoId == alunoUid
+        && link.data.status in ['active', 'paused'];
+    }
+
+    function hasExistingCoachChatPair(pairId, personalUid, alunoUid) {
+      let chat = get(/databases/$(database)/documents/coachChats/$(pairId));
+      return chat != null
+        && chat.data.personalUid == personalUid
+        && chat.data.alunoUid == alunoUid;
+    }
+
+    function canReadCoachChatPair(pairId) {
+      let parts = pairId.split('_');
+      return isSignedIn()
+        && parts.size() == 2
+        && parts[0].size() > 0 && parts[1].size() > 0 && parts[0] != parts[1]
+        && (request.auth.uid == parts[0] || request.auth.uid == parts[1])
+        && (hasAnyCoachLinkPair(parts[0], parts[1]) || hasExistingCoachChatPair(pairId, parts[0], parts[1]));
+    }
+
+    function canWriteCoachChatPair(pairId) {
+      let parts = pairId.split('_');
+      return isSignedIn()
+        && parts.size() == 2
+        && parts[0].size() > 0 && parts[1].size() > 0 && parts[0] != parts[1]
+        && (request.auth.uid == parts[1] || (request.auth.uid == parts[0] && isPersonal()))
+        && hasActiveLink(parts[0], parts[1]);
+    }
+
+    match /clubs/{clubId}/messages/{messageId} {
+      allow read: if isClubMember(clubId);
+      allow create: if isClubMember(clubId)
+        && isValidChatMessage(request.resource.data);
+      allow update: if false;
+      allow delete: if isClubOwner(clubId)
+        || (isClubMember(clubId) && resource.data.authorUid == request.auth.uid);
+    }
+
+    match /coachChats/{pairId} {
+      function isValidCoachChatMeta(data) {
+        let parts = pairId.split('_');
+        let lastText = data.get('lastMessageText', null);
+        let lastAuthorUid = data.get('lastMessageAuthorUid', null);
+        let lastAuthorName = data.get('lastMessageAuthorName', null);
+        let lastAt = data.get('lastMessageAt', null);
+        return parts.size() == 2
+          && data.keys().hasAll(['personalUid', 'alunoUid', 'personalName', 'alunoName', 'updatedAt'])
+          && data.keys().hasOnly(['personalUid', 'alunoUid', 'personalName', 'alunoName', 'lastMessageText', 'lastMessageAuthorUid', 'lastMessageAuthorName', 'lastMessageAt', 'updatedAt'])
+          && data.personalUid == parts[0]
+          && data.alunoUid == parts[1]
+          && isValidName(data.personalName, 1)
+          && isValidName(data.alunoName, 1)
+          && (lastText == null || (lastText is string && lastText.size() <= 140))
+          && (lastAuthorUid == null || (lastAuthorUid is string && lastAuthorUid in [parts[0], parts[1]]))
+          && (lastAuthorName == null || (lastAuthorName is string && lastAuthorName.size() <= 80))
+          && (lastAt == null || lastAt is timestamp)
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if resource == null
+        ? canReadCoachChatPair(pairId)
+        : (isSignedIn() && (resource.data.personalUid == request.auth.uid || resource.data.alunoUid == request.auth.uid));
+      allow list: if isSignedIn()
+        && (resource.data.personalUid == request.auth.uid || resource.data.alunoUid == request.auth.uid);
+      allow create: if canWriteCoachChatPair(pairId)
+        && isValidCoachChatMeta(request.resource.data);
+      allow update: if canWriteCoachChatPair(pairId)
+        && isValidCoachChatMeta(request.resource.data)
+        && request.resource.data.personalUid == resource.data.personalUid
+        && request.resource.data.alunoUid == resource.data.alunoUid;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if canReadCoachChatPair(pairId);
+        allow create: if canWriteCoachChatPair(pairId)
+          && isValidChatMessage(request.resource.data);
+        allow update: if false;
+        allow delete: if canWriteCoachChatPair(pairId)
+          && resource.data.authorUid == request.auth.uid;
+      }
+    }
+
+    match /chatSettings/{personalUid} {
+      function isValidChatSettings(data) {
+        return data.keys().hasAll(['replyHours', 'updatedAt'])
+          && data.keys().hasOnly(['replyHours', 'updatedAt'])
+          && data.replyHours is string
+          && data.replyHours.size() <= 140
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isPersonal()
+        && isOwner(personalUid)
+        && isValidChatSettings(request.resource.data);
+      allow delete: if isPersonal() && isOwner(personalUid);
+    }
+
+    match /chatReads/{uid} {
+      function isValidChatReads(data) {
+        return data.keys().hasAll(['chats', 'updatedAt'])
+          && data.keys().hasOnly(['chats', 'updatedAt'])
+          && data.chats is map
+          && data.chats.size() <= 200
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) && isValidChatReads(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
 
     // ---------- FIM CONVERSAS ----------
 
