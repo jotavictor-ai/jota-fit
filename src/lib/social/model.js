@@ -123,7 +123,7 @@ export function buildWorkoutCard(session, author, caption = '') {
   if (prCount > 0 && Array.isArray(session.exercises)) {
     const highlight = sessionHighlight(session)
     if (highlight?.type === 'record' && highlight.record) {
-      const text = `${highlight.name}: ${formatRecordValue(highlight.record)}`.trim()
+      const text = `${highlight.name} · ${formatRecordValue(highlight.record)}`.trim()
       if (text) prHighlight = text.slice(0, 120)
     }
   }

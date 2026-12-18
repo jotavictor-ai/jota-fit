@@ -38,7 +38,7 @@ function durationParts(durationSec) {
 }
 
 // Miolo visual do card de treino (reutilizado no feed, no perfil da pessoa e na prévia de publicação).
-export function WorkoutCardBody({ card, today = localDateKey() }) {
+export function WorkoutCardBody({ card, today = localDateKey(), showDate = true, trailing = null }) {
   const duration = durationParts(card.durationSec)
   const muscles = Array.isArray(card.muscles) ? card.muscles : []
   const volumeText = card.volumeKg > 0 ? formatVolume(card.volumeKg).replace(' kg', '') : null
@@ -70,23 +70,28 @@ export function WorkoutCardBody({ card, today = localDateKey() }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <h3 className="jf-display text-[1.85rem] leading-[1.02] text-foreground break-words">
             {card.workoutName}
           </h3>
-          {card.date && (
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              Treino de {shortDay(card.date, today)}
-            </p>
-          )}
+          {(showDate && card.date) || card.prCount > 0 ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              {showDate && card.date && (
+                <p className="text-[13px] text-muted-foreground">
+                  Treino de {shortDay(card.date, today)}
+                </p>
+              )}
+              {card.prCount > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/[0.14] px-2.5 py-0.5 text-[12px] font-semibold text-primary">
+                  <Trophy className="size-3" strokeWidth={2.25} aria-hidden="true" />
+                  {plural(card.prCount, 'recorde', 'recordes')}
+                </span>
+              )}
+            </div>
+          ) : null}
         </div>
-        {card.prCount > 0 && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary/[0.14] px-2.5 py-1 text-[12px] font-semibold text-primary">
-            <Trophy className="size-3.5" strokeWidth={2.25} aria-hidden="true" />
-            {plural(card.prCount, 'recorde', 'recordes')}
-          </span>
-        )}
+        {trailing}
       </div>
 
       {card.caption && (
@@ -116,7 +121,7 @@ export function WorkoutCardBody({ card, today = localDateKey() }) {
         <p className="mt-3.5 flex items-center gap-2 text-[13px] text-secondary-foreground">
           <Trophy className="size-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
           <span className="min-w-0 truncate">
-            <span className="font-semibold text-foreground">Recorde:</span> {card.prHighlight}
+            <span className="font-semibold text-foreground">Destaque:</span> {card.prHighlight}
           </span>
         </p>
       )}
@@ -154,9 +159,21 @@ export function WorkoutPostCard({
     if (ok !== false) setMenuOpen(false)
   }
 
+  const menuButton = (
+    <Button
+      size="icon"
+      variant="ghost"
+      className="-mr-2 -mt-1 shrink-0 text-muted-foreground hover:text-foreground"
+      aria-label={`Opções da publicação ${post.workoutName} de ${post.authorName}`}
+      onClick={() => setMenuOpen(true)}
+    >
+      <MoreHorizontal />
+    </Button>
+  )
+
   return (
     <article className="jf-surface rounded-3xl p-5">
-      {showAuthorHeader ? (
+      {showAuthorHeader && (
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <Link
             to={`/comunidade/pessoa/${post.authorUid}`}
@@ -166,35 +183,20 @@ export function WorkoutPostCard({
             <div className="min-w-0">
               <p className="truncate font-semibold leading-snug text-foreground">{post.authorName}</p>
               <p className="text-[12px] text-muted-foreground">
-                {shortDay(post.date, today)}
+                Treino de {shortDay(post.date, today)}
               </p>
             </div>
           </Link>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="-mr-2 shrink-0 text-muted-foreground hover:text-foreground"
-            aria-label={`Opções da publicação de ${post.authorName}`}
-            onClick={() => setMenuOpen(true)}
-          >
-            <MoreHorizontal />
-          </Button>
-        </div>
-      ) : (
-        <div className="mb-2 flex justify-end">
-          <Button
-            size="icon"
-            variant="ghost"
-            className="-mr-2 -mt-2 shrink-0 text-muted-foreground hover:text-foreground"
-            aria-label="Opções da publicação"
-            onClick={() => setMenuOpen(true)}
-          >
-            <MoreHorizontal />
-          </Button>
+          {menuButton}
         </div>
       )}
 
-      <WorkoutCardBody card={post} today={today} />
+      <WorkoutCardBody
+        card={post}
+        today={today}
+        showDate={!showAuthorHeader}
+        trailing={showAuthorHeader ? null : menuButton}
+      />
 
       <Sheet
         open={menuOpen}

@@ -90,7 +90,8 @@ export function PersonPage() {
       } else if (action === 'cancel') {
         setNotice('Pedido cancelado.')
       } else if (action === 'unblock') {
-        setNotice(`${firstName(targetProfile?.name) || 'Pessoa'} desbloqueada.`)
+        const name = firstName(targetProfile?.name)
+        setNotice(name ? `Você desbloqueou ${name}.` : 'Conta desbloqueada.')
       }
     },
   })
@@ -395,7 +396,8 @@ export function PersonPage() {
         target={blockTarget}
         onBlocked={(blocked) => {
           invalidate(uid)
-          setNotice(`${firstName(blocked?.name) || 'Pessoa'} bloqueada.`)
+          const name = firstName(blocked?.name)
+          setNotice(name ? `Você bloqueou ${name}.` : 'Conta bloqueada.')
         }}
       />
     </div>

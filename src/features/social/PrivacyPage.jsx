@@ -89,7 +89,7 @@ function BlockedRow({ item, onUnblock, busyUid }) {
   const busy = busyUid === item.uid
   const since = dayMonth(toMillis(item.at))
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-3.5">
+    <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar name={item.name} photoURL={item.photoURL} className="size-10" />
         <div className="min-w-0">
@@ -97,7 +97,13 @@ function BlockedRow({ item, onUnblock, busyUid }) {
           {since && <p className="text-xs text-muted-foreground">Bloqueado em {since}</p>}
         </div>
       </div>
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => onUnblock(item)}>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="w-full sm:w-auto"
+        disabled={busy}
+        onClick={() => onUnblock(item)}
+      >
         {busy ? <Spinner className="size-4" /> : <ShieldOff />}
         Desbloquear
       </Button>
@@ -187,7 +193,7 @@ export function PrivacyPage() {
     try {
       await deleteFollow(item.follower, uid)
       invalidate(uid)
-      setNotice(`${firstName(item.followerName)} foi removido dos seus seguidores.`)
+      setNotice(`Você removeu ${firstName(item.followerName)} dos seus seguidores.`)
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
@@ -201,7 +207,8 @@ export function PrivacyPage() {
     try {
       await unblockUser(uid, item.uid)
       invalidate(uid)
-      setNotice(`${firstName(item.name) || 'Conta'} desbloqueada.`)
+      const name = firstName(item.name)
+      setNotice(name ? `Você desbloqueou ${name}.` : 'Conta desbloqueada.')
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {

@@ -80,7 +80,7 @@ describe('buildWorkoutCard', () => {
       reps: 118,
       volumeKg: 3420.3,
       prCount: 1,
-      prHighlight: 'Supino reto: 70 kg',
+      prHighlight: 'Supino reto · 70 kg',
       muscles: ['chest', 'triceps'],
       caption: 'Treino bom demais!\n\nFoco total.',
       hidden: false,

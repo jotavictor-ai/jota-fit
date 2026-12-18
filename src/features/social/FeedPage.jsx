@@ -113,25 +113,36 @@ export function FeedPage() {
         />
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <Link
               to={`/comunidade/pessoa/${uid}`}
-              className="jf-press inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-3.5 text-[13px] font-semibold text-secondary-foreground shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.07)] hover:text-foreground"
+              aria-label={`Seu perfil: ${myProfile.private ? 'Perfil fechado' : 'Perfil aberto'}`}
+              className="jf-press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-card px-2.5 text-[13px] font-semibold text-secondary-foreground shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.07)] hover:text-foreground sm:px-3.5"
             >
               {myProfile.private ? (
                 <Lock className="size-3.5 text-primary" aria-hidden="true" />
               ) : (
                 <Globe className="size-3.5 text-primary" aria-hidden="true" />
               )}
-              <span>{myProfile.private ? 'Perfil fechado' : 'Perfil aberto'}</span>
+              <span>{myProfile.private ? 'Fechado' : 'Aberto'}</span>
             </Link>
 
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setFindOpen(true)}>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-1.5 px-2.5 text-[13px] [&_svg]:size-3.5 sm:px-3.5"
+                onClick={() => setFindOpen(true)}
+              >
                 <UserPlus />
                 Encontrar
               </Button>
-              <Button asChild variant="secondary" size="sm">
+              <Button
+                asChild
+                variant="secondary"
+                size="sm"
+                className="gap-1.5 px-2.5 text-[13px] [&_svg]:size-3.5 sm:px-3.5"
+              >
                 <Link to="/comunidade/privacidade" state={{ from: '/comunidade/feed' }}>
                   <Shield />
                   Privacidade
@@ -253,7 +264,8 @@ export function FeedPage() {
         target={blockTarget}
         onBlocked={(blocked) => {
           invalidate(uid)
-          setNotice(`${firstName(blocked?.name) || 'Conta'} bloqueada.`)
+          const name = firstName(blocked?.name)
+          setNotice(name ? `Você bloqueou ${name}.` : 'Conta bloqueada.')
         }}
       />
     </div>

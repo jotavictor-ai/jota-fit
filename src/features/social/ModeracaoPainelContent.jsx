@@ -15,9 +15,9 @@ import { formatDayMonth } from '@/lib/training/dates'
 import { cn, dayMonth, plural } from '@/lib/utils'
 
 const STATUS_OPTIONS = [
-  { value: 'aberta', label: 'Abertas' },
-  { value: 'resolvida', label: 'Resolvidas' },
-  { value: 'descartada', label: 'Descartadas' },
+  { id: 'aberta', label: 'Abertas' },
+  { id: 'resolvida', label: 'Resolvidas' },
+  { id: 'descartada', label: 'Descartadas' },
 ]
 
 const KIND_LABELS = {
