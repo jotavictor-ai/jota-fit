@@ -1,4 +1,16 @@
-// Fundação da onda social: ponto de encaixe da frente SOCIAL (FROZEN). Começa vazio; a frente implementa.
+import { lazy, Suspense } from 'react'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { isExplorerOwner } from '@/lib/explorer/owner'
+
+const LazyModeracaoPainel = lazy(() => import('./ModeracaoPainelContent'))
+
+// Casca leve na rota /painel: só o João carrega o código de moderação (não pesa no bundle de Entrada).
 export function ModeracaoPainel() {
-  return null
+  const { user } = useAuth()
+  if (!isExplorerOwner(user)) return null
+  return (
+    <Suspense fallback={null}>
+      <LazyModeracaoPainel />
+    </Suspense>
+  )
 }
