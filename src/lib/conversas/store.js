@@ -301,8 +301,17 @@ export async function loadChatContext(parsed, myUid) {
 
 // ---------- mensagens ao vivo e paginação ----------
 
+// Caminho das mensagens com segmentos fixos (o gerador de docs/MODELO-DE-DADOS.md lista cada coleção que o app usa).
+function messagesCollection(collectionPath) {
+  const [root, id, leaf] = String(collectionPath).split('/')
+  if (leaf !== 'messages' || !id) throw new Error('Conversa inválida.')
+  if (root === 'clubs') return collection(db, 'clubs', id, 'messages')
+  if (root === 'coachChats') return collection(db, 'coachChats', id, 'messages')
+  throw new Error('Conversa inválida.')
+}
+
 export function subscribeLatestMessages(collectionPath, onUpdate, onError) {
-  const q = query(collection(db, collectionPath), orderBy('at', 'desc'), limit(PAGE_SIZE))
+  const q = query(messagesCollection(collectionPath), orderBy('at', 'desc'), limit(PAGE_SIZE))
   return onSnapshot(
     q,
     { includeMetadataChanges: true },
@@ -322,7 +331,7 @@ export function subscribeLatestMessages(collectionPath, onUpdate, onError) {
 export async function loadOlderMessages(collectionPath, cursorSnap) {
   if (!cursorSnap) return { messages: [], cursor: null, hasMore: false }
   const q = query(
-    collection(db, collectionPath),
+    messagesCollection(collectionPath),
     orderBy('at', 'desc'),
     startAfter(cursorSnap),
     limit(PAGE_SIZE),
@@ -350,7 +359,7 @@ export async function sendChatMessage({
 }) {
   const clean = cleanMessageText(text)
   const safeName = formatAuthorName(authorName, authorEmail)
-  const msgRef = doc(collection(db, parsed.collectionPath))
+  const msgRef = doc(messagesCollection(parsed.collectionPath))
   pendingLocalTimes.set(msgRef.id, Date.now())
 
   const payload = {
@@ -398,7 +407,7 @@ export function deleteChatMessage({
   online = true,
   onLateError,
 }) {
-  const msgRef = doc(db, parsed.collectionPath, messageId)
+  const msgRef = doc(messagesCollection(parsed.collectionPath), messageId)
   let commit
 
   if (parsed.kind === 'personal' && wasLatest && meta) {

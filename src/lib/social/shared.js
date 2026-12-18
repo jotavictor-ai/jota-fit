@@ -14,7 +14,8 @@ export const REPORT_REASONS = Object.freeze({
 })
 
 // Denúncia: vai para a fila que só o João lê (/painel). `path` = caminho do documento denunciado.
-export function reportContent(uid, { kind, path, ownerUid, reason, note = '' }) {
+// `excerpt` = trecho do conteúdo denunciado (a mensagem de uma conversa que o João não lê), até 500 caracteres.
+export function reportContent(uid, { kind, path, ownerUid, reason, note = '', excerpt = '' }) {
   if (!REPORT_KINDS.includes(kind)) throw new Error('Tipo de denúncia inválido')
   if (!(reason in REPORT_REASONS)) throw new Error('Motivo inválido')
   return addDoc(collection(db, 'reports'), {
@@ -24,6 +25,7 @@ export function reportContent(uid, { kind, path, ownerUid, reason, note = '' }) 
     ownerUid,
     reason,
     note: String(note).trim().slice(0, 300),
+    excerpt: String(excerpt ?? '').trim().slice(0, 500),
     status: 'aberta',
     at: serverTimestamp(),
   })

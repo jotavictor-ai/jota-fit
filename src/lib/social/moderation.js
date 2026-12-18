@@ -29,13 +29,22 @@ export async function listReportsByStatus(status = 'aberta', max = 30) {
       const parsed = parseReportTarget(report)
       let content = null
       let contentError = false
-      if (parsed.path) {
+      // Só post e perfil são lidos (caminhos fixos). Mensagem de conversa vem pelo trecho gravado na denúncia,
+      // porque o João não lê conversas de turma nem conversas privadas.
+      const ref = parsed.kind === 'post'
+        ? doc(db, 'social', parsed.authorUid, 'posts', parsed.postId)
+        : parsed.kind === 'perfil'
+          ? doc(db, 'profiles', parsed.profileUid)
+          : null
+      if (ref) {
         try {
-          const targetSnap = await getDoc(doc(db, parsed.path))
+          const targetSnap = await getDoc(ref)
           content = targetSnap.exists() ? { id: targetSnap.id, ...targetSnap.data() } : null
         } catch {
           contentError = true
         }
+      } else if (report.excerpt) {
+        content = { text: report.excerpt }
       }
       return { ...report, target: parsed, content, contentError }
     }),

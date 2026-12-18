@@ -95,6 +95,11 @@ describe('regras da frente SOCIAL', () => {
       await setDoc(doc(db, `profiles/${BETO}`), socialProfile('Beto Lima', false, { createdAt: past, updatedAt: past }))
       await setDoc(doc(db, `profiles/${CARLA}`), socialProfile('Carla Dias', true, { createdAt: past, updatedAt: past }))
 
+      // Treinos que existem de verdade (o post precisa citar uma sessão da conta do autor).
+      for (const [uid, id] of [[ANA, 'sessao-1'], [ANA, 'sessao_2'], [BETO, 'sessao-1'], [CARLA, 'sessao-1'], [DANI, 'sessao-1']]) {
+        await setDoc(doc(db, `users/${uid}/sessions/${id}`), { status: 'done', date: '2026-12-17' })
+      }
+
       // Posts iniciais de Ana (aberto) e Carla (fechado).
       await setDoc(doc(db, `social/${ANA}/posts/p-ana`), workoutPost(ANA, 'Ana Souza', { createdAt: past }))
       await setDoc(doc(db, `social/${CARLA}/posts/p-carla`), workoutPost(CARLA, 'Carla Dias', { createdAt: past }))
@@ -241,6 +246,8 @@ describe('regras da frente SOCIAL', () => {
 
     // Post válido passa.
     await assertSucceeds(setDoc(doc(ana, `social/${ANA}/posts/w_sessao_2`), workoutPost(ANA, 'Ana Souza', { sessionId: 'sessao_2' })))
+    // Card de treino inventado (sessão que não existe na conta) é recusado.
+    await assertFails(setDoc(doc(ana, `social/${ANA}/posts/w_inventada`), workoutPost(ANA, 'Ana Souza', { sessionId: 'inventada' })))
 
     // Campos de saúde/comida/medida/foto são recusados pela lista fechada.
     const forbiddenFields = [

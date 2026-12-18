@@ -56,6 +56,7 @@ function MessageActionsBody({
         ownerUid: message.authorUid,
         reason,
         note,
+        excerpt: message.text,
       })
       onReported?.('Denúncia enviada para análise.')
       onClose()
@@ -116,6 +117,7 @@ function MessageActionsBody({
             <legend className="text-sm font-medium text-secondary-foreground">
               Qual o motivo da denúncia?
             </legend>
+            <p className="text-[13px] text-muted-foreground">O texto desta mensagem vai junto para quem analisa a denúncia.</p>
             <div className="grid grid-cols-1 gap-2">
               {REASON_ENTRIES.map(([key, label]) => {
                 const selected = reason === key

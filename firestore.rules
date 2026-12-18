@@ -1435,13 +1435,14 @@ service cloud.firestore {
     // Denúncia: qualquer conta denuncia em nome próprio; só o João lê e muda o status (fila no /painel).
     match /reports/{reportId} {
       function isValidReport(data) {
-        return data.keys().hasOnly(['reporter', 'kind', 'path', 'ownerUid', 'reason', 'note', 'status', 'at'])
+        return data.keys().hasOnly(['reporter', 'kind', 'path', 'ownerUid', 'reason', 'note', 'excerpt', 'status', 'at'])
           && data.reporter == request.auth.uid
           && data.kind in ['post', 'perfil', 'mensagem']
           && data.path is string && data.path.size() > 0 && data.path.size() <= 300
           && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
           && data.reason in ['spam', 'ofensivo', 'improprio', 'outro']
           && data.note is string && data.note.size() <= 300
+          && (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 500))
           && data.status == 'aberta'
           && data.at == request.time;
       }
@@ -1947,6 +1948,8 @@ service cloud.firestore {
             && data.authorName == get(socialProfilePath(authorUid)).data.name
             && isValidPhoto(data.authorPhotoURL)
             && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 80
+            // O card cita um treino que existe de verdade na conta do autor (A.N.A., integração).
+            && exists(/databases/$(database)/documents/users/$(authorUid)/sessions/$(data.sessionId))
             && isValidName(data.workoutName, 1)
             && isDateKey(data.date)
             && (durationSec == null || (durationSec is int && durationSec >= 0 && durationSec <= 86400))

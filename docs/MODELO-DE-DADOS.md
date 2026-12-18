@@ -66,18 +66,27 @@ O gerador lê as referências diretas de documento e coleção em `src/lib` e a 
 | Módulo | Caminhos construídos a partir de `db` |
 | --- | --- |
 | [src/lib/coach.js](../src/lib/coach.js) | `/coachLinks/{id}`, `/invites/{id}`, `/users/{uid}` |
+| [src/lib/conversas/store.js](../src/lib/conversas/store.js) | `/chatReads/{id}`, `/chatSettings/{id}`, `/clubs/{id}`, `/clubs/{id}/messages/{id}`, `/coachChats/{id}`, `/coachChats/{id}/messages/{id}`, `/coachLinks/{id}`, `/memberships/{id}` |
 | [src/lib/exercises.js](../src/lib/exercises.js) | `/users/{uid}/exercises/{id}` |
 | [src/lib/explorer/panelStore.js](../src/lib/explorer/panelStore.js) | `/explorerStats/{id}` |
 | [src/lib/explorer/store.js](../src/lib/explorer/store.js) | `/explorerStats/{id}`, `/users/{uid}/explorer/entrada` |
 | [src/lib/exportacao/leitura.js](../src/lib/exportacao/leitura.js) | `/coachLinks/{id}`, `/invites/{id}`, `/users/{uid}` |
 | [src/lib/food/store.js](../src/lib/food/store.js) | `/users/{uid}/foodDays/{id}`, `/users/{uid}/foods/{id}`, `/users/{uid}/meals/{id}`, `/users/{uid}/nutrition/profile`, `/users/{uid}/stats/body`, `/users/{uid}/stats/nutrition`, `/users/{uid}/weights/{id}` |
+| [src/lib/foto/store.js](../src/lib/foto/store.js) | `/aiConsent/{id}`, `/aiUsage/{id}` |
 | [src/lib/intake/store.js](../src/lib/intake/store.js) | `/users/{uid}/intake/main` |
 | [src/lib/jf07-firestore.js](../src/lib/jf07-firestore.js) | `/users/{uid}` |
+| [src/lib/plano/store.js](../src/lib/plano/store.js) | `/entitlements/{id}` |
 | [src/lib/profile.js](../src/lib/profile.js) | `/users/{uid}` |
 | [src/lib/program/programs.js](../src/lib/program/programs.js) | `/users/{uid}`, `/users/{uid}/programs/{id}` |
 | [src/lib/skills/store.js](../src/lib/skills/store.js) | `/users/{uid}/skills/progress` |
+| [src/lib/social/moderation.js](../src/lib/social/moderation.js) | `/profiles/{id}`, `/reports/{id}`, `/social/{id}/posts/{id}` |
+| [src/lib/social/profileSummary.js](../src/lib/social/profileSummary.js) | `/follows/{id}`, `/profiles/{id}` |
+| [src/lib/social/service.js](../src/lib/social/service.js) | `/blocks/{id}`, `/clubs/{id}/members/{id}`, `/follows/{id}`, `/memberships/{id}`, `/profiles/{id}`, `/social/{id}/posts/{id}` |
+| [src/lib/social/shared.js](../src/lib/social/shared.js) | `/blocks/{id}`, `/reports/{id}` |
 | [src/lib/supplements/store.js](../src/lib/supplements/store.js) | `/users/{uid}/stats/supplements`, `/users/{uid}/supplementDays/{id}`, `/users/{uid}/supplements/{id}` |
 | [src/lib/training/store.js](../src/lib/training/store.js) | `/users/{uid}/exerciseStats/{id}`, `/users/{uid}/sessionLocks/active`, `/users/{uid}/sessions/{id}`, `/users/{uid}/stats/reports`, `/users/{uid}/stats/training` |
+| [src/lib/turma/presence.js](../src/lib/turma/presence.js) | `/clubs/{id}/challenges/{id}`, `/clubs/{id}/challenges/{id}/entries/{id}`, `/clubs/{id}/members/{id}`, `/clubs/{id}/presence/{id}`, `/memberships/{id}`, `/users/{uid}/sessions/{id}` |
+| [src/lib/turma/service.js](../src/lib/turma/service.js) | `/clubInvites/{id}`, `/clubs/{id}`, `/clubs/{id}/challenges/{id}`, `/clubs/{id}/challenges/{id}/entries/{id}`, `/clubs/{id}/members/{id}`, `/clubs/{id}/presence/{id}`, `/memberships/{id}` |
 
 O exportador pagina as subcoleções `programs`, `exercises`, `sessions`, `exerciseStats`, `foodDays`, `foods`, `meals`, `weights`, `stats`, `intake`, `nutrition`, `supplements`, `supplementDays`, `goals`, `foodLogs` sob o perfil (15 no total). [Leitor da exportação](../src/lib/exportacao/leitura.js)
 
@@ -184,7 +193,92 @@ Cada linha reproduz uma cláusula `allow` com o caminho completo e o ponto exato
 | `/explorerStats/{docId}` | Criar | `isValidExplorerStat(request.resource.data) && request.resource.data.count == 1` | [L1374](../firestore.rules#L1374) |
 | `/explorerStats/{docId}` | Alterar | `isValidExplorerStat(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count']) && resource.data.count is int && request.resource.data.count == resource.data.count + 1` | [L1376](../firestore.rules#L1376) |
 | `/explorerStats/{docId}` | Excluir | `false` | [L1380](../firestore.rules#L1380) |
-| `/{document=**}` | Ler, Gravar | `false` | [L1386](../firestore.rules#L1386) |
+| `/clubs/{clubId}` | Ler | `isClubMember(clubId)` | [L1407](../firestore.rules#L1407) |
+| `/clubs/{clubId}/members/{memberUid}` | Ler | `isClubMember(clubId)` | [L1410](../firestore.rules#L1410) |
+| `/memberships/{membershipId}` | Ler | `isSignedIn() && resource.data.uid == request.auth.uid` | [L1416](../firestore.rules#L1416) |
+| `/blocks/{blockId}` | Ler | `isSignedIn() && resource.data.blocker == request.auth.uid` | [L1429](../firestore.rules#L1429) |
+| `/blocks/{blockId}` | Criar | `isSignedIn() && isValidBlock(request.resource.data)` | [L1430](../firestore.rules#L1430) |
+| `/blocks/{blockId}` | Alterar | `false` | [L1431](../firestore.rules#L1431) |
+| `/blocks/{blockId}` | Excluir | `isSignedIn() && resource.data.blocker == request.auth.uid` | [L1432](../firestore.rules#L1432) |
+| `/reports/{reportId}` | Ler | `isAppOwner()` | [L1449](../firestore.rules#L1449) |
+| `/reports/{reportId}` | Criar | `isSignedIn() && isValidReport(request.resource.data)` | [L1450](../firestore.rules#L1450) |
+| `/reports/{reportId}` | Alterar | `isAppOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status in ['aberta', 'resolvida', 'descartada']` | [L1451](../firestore.rules#L1451) |
+| `/reports/{reportId}` | Excluir | `false` | [L1454](../firestore.rules#L1454) |
+| `/clubs/{clubId}` | Criar | `isValidNewClub(request.resource.data)` | [L1528](../firestore.rules#L1528) |
+| `/clubs/{clubId}` | Alterar | `isClubOwner(clubId) && changedOnly(['name', 'updatedAt']) && isValidClubName(request.resource.data.name) && request.resource.data.updatedAt == request.time` | [L1529](../firestore.rules#L1529) |
+| `/clubs/{clubId}` | Excluir | `false` | [L1533](../firestore.rules#L1533) |
+| `/clubs/{clubId}/members/{memberUid}` | Criar | `isValidMemberBase(request.resource.data) && (isOwnerBootstrap(request.resource.data) \|\| isInviteJoin(request.resource.data))` | [L1578](../firestore.rules#L1578) |
+| `/clubs/{clubId}/members/{memberUid}` | Alterar | `isOwner(memberUid) && ((changedOnly(['showInRanking', 'updatedAt']) && request.resource.data.showInRanking is bool && request.resource.data.updatedAt == request.time) \|\| (changedOnly(['name', 'photoURL', 'updatedAt']) && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name && isValidName(request.resource.data.name, 1) && request.resource.data.photoURL == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('photoURL', null) && isValidPhoto(request.resource.data.photoURL) && request.resource.data.updatedAt == request.time))` | [L1581](../firestore.rules#L1581) |
+| `/clubs/{clubId}/members/{memberUid}` | Excluir | `resource.data.role == 'membro' && (isOwner(memberUid) \|\| isClubOwner(clubId)) && !existsAfter(membershipPath(memberUid, clubId))` | [L1592](../firestore.rules#L1592) |
+| `/clubs/{clubId}/presence/{presenceId}` | Obter um | `isClubMember(clubId) && (resource == null ? isOwnPresenceId() : (resource.data.uid == request.auth.uid \|\| resource.data.visible == true))` | [L1635](../firestore.rules#L1635) |
+| `/clubs/{clubId}/presence/{presenceId}` | Listar | `isClubMember(clubId) && (resource.data.uid == request.auth.uid \|\| resource.data.visible == true)` | [L1640](../firestore.rules#L1640) |
+| `/clubs/{clubId}/presence/{presenceId}` | Criar | `isValidNewPresence(request.resource.data)` | [L1643](../firestore.rules#L1643) |
+| `/clubs/{clubId}/presence/{presenceId}` | Alterar | `isClubMember(clubId) && isOwner(resource.data.uid) && changedOnly(['visible', 'visibleChallengeId', 'updatedAt']) && isValidVisibility(request.resource.data) && request.resource.data.updatedAt == request.time` | [L1645](../firestore.rules#L1645) |
+| `/clubs/{clubId}/presence/{presenceId}` | Excluir | `false` | [L1651](../firestore.rules#L1651) |
+| `/clubs/{clubId}/challenges/{challengeId}` | Ler | `isClubMember(clubId)` | [L1681](../firestore.rules#L1681) |
+| `/clubs/{clubId}/challenges/{challengeId}` | Criar | `isValidNewChallenge(request.resource.data)` | [L1682](../firestore.rules#L1682) |
+| `/clubs/{clubId}/challenges/{challengeId}` | Alterar | `isClubOwner(clubId) && changedOnly(['status', 'closedAt', 'updatedAt']) && resource.data.status == 'ativo' && request.resource.data.status == 'encerrado' && request.resource.data.closedAt == request.time && request.resource.data.updatedAt == request.time` | [L1683](../firestore.rules#L1683) |
+| `/clubs/{clubId}/challenges/{challengeId}` | Excluir | `false` | [L1689](../firestore.rules#L1689) |
+| `/clubs/{clubId}/challenges/{challengeId}/entries/{entryUid}` | Ler | `isClubMember(clubId)` | [L1721](../firestore.rules#L1721) |
+| `/clubs/{clubId}/challenges/{challengeId}/entries/{entryUid}` | Criar | `isValidNewEntry(request.resource.data)` | [L1722](../firestore.rules#L1722) |
+| `/clubs/{clubId}/challenges/{challengeId}/entries/{entryUid}` | Alterar | `false` | [L1723](../firestore.rules#L1723) |
+| `/clubs/{clubId}/challenges/{challengeId}/entries/{entryUid}` | Excluir | `isClubMember(clubId) && isOwner(entryUid) && exists(challengePath(clubId, challengeId)) && isBeforeChallengeEnd()` | [L1724](../firestore.rules#L1724) |
+| `/memberships/{membershipId}` | Criar | `isValidNewMembership(request.resource.data)` | [L1759](../firestore.rules#L1759) |
+| `/memberships/{membershipId}` | Alterar | `isOwner(resource.data.uid) && isClubMember(resource.data.clubId) && changedOnly(['clubName']) && request.resource.data.clubName == getAfter(clubPath(resource.data.clubId)).data.name` | [L1760](../firestore.rules#L1760) |
+| `/memberships/{membershipId}` | Excluir | `resource.data.role == 'membro' && (isOwner(resource.data.uid) \|\| isClubOwner(resource.data.clubId)) && !existsAfter(clubMemberPath(resource.data.clubId, resource.data.uid))` | [L1764](../firestore.rules#L1764) |
+| `/clubInvites/{token}` | Obter um | `isSignedIn()` | [L1788](../firestore.rules#L1788) |
+| `/clubInvites/{token}` | Listar | `isSignedIn() && resource.data.ownerUid == request.auth.uid` | [L1789](../firestore.rules#L1789) |
+| `/clubInvites/{token}` | Criar | `isValidNewClubInvite(request.resource.data)` | [L1790](../firestore.rules#L1790) |
+| `/clubInvites/{token}` | Alterar | `isSignedIn() && resource.data.ownerUid == request.auth.uid && isClubOwner(resource.data.clubId) && ((changedOnly(['status']) && resource.data.status == 'open' && request.resource.data.status == 'revoked') \|\| (changedOnly(['clubName']) && resource.data.status == 'open' && request.resource.data.clubName == getAfter(clubPath(resource.data.clubId)).data.name))` | [L1791](../firestore.rules#L1791) |
+| `/clubInvites/{token}` | Excluir | `isSignedIn() && resource.data.ownerUid == request.auth.uid && isClubOwner(resource.data.clubId)` | [L1800](../firestore.rules#L1800) |
+| `/profiles/{uid}` | Obter um | `isSignedIn() && (isOwner(uid) \|\| isAppOwner() \|\| !socialBlockedBy(uid, request.auth.uid))` | [L1860](../firestore.rules#L1860) |
+| `/profiles/{uid}` | Listar | `isSignedIn() && (isAppOwner() \|\| resource.data.private == false)` | [L1862](../firestore.rules#L1862) |
+| `/profiles/{uid}` | Criar | `isOwner(uid) && isValidSocialProfile(request.resource.data) && request.resource.data.createdAt == request.time` | [L1864](../firestore.rules#L1864) |
+| `/profiles/{uid}` | Alterar | `isOwner(uid) && isValidSocialProfile(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt` | [L1867](../firestore.rules#L1867) |
+| `/profiles/{uid}` | Excluir | `isOwner(uid)` | [L1870](../firestore.rules#L1870) |
+| `/follows/{followId}` | Ler | `resource == null ? isNamedInFollowId() : isFollowParty(resource.data)` | [L1913](../firestore.rules#L1913) |
+| `/follows/{followId}` | Criar | `isValidNewFollow(request.resource.data)` | [L1914](../firestore.rules#L1914) |
+| `/follows/{followId}` | Alterar | `isSignedIn() && resource.data.target == request.auth.uid && resource.data.status == 'pending' && changedOnly(['status', 'updatedAt']) && request.resource.data.status == 'accepted' && request.resource.data.updatedAt == request.time && !socialBlockedBy(resource.data.target, resource.data.follower) && !socialBlockedBy(resource.data.follower, resource.data.target)` | [L1915](../firestore.rules#L1915) |
+| `/follows/{followId}` | Excluir | `resource != null && isFollowParty(resource.data)` | [L1923](../firestore.rules#L1923) |
+| `/social/{authorUid}/posts/{postId}` | Obter um | `isAppOwner() \|\| (isSignedIn() && (resource == null ? isOwner(authorUid) : (resource.data.hidden == false && canReadVisiblePost())))` | [L1967](../firestore.rules#L1967) |
+| `/social/{authorUid}/posts/{postId}` | Listar | `isAppOwner() \|\| (isSignedIn() && resource.data.hidden == false && canReadVisiblePost())` | [L1972](../firestore.rules#L1972) |
+| `/social/{authorUid}/posts/{postId}` | Criar | `isOwner(authorUid) && isValidNewSocialPost(request.resource.data)` | [L1976](../firestore.rules#L1976) |
+| `/social/{authorUid}/posts/{postId}` | Alterar | `isAppOwner() && changedOnly(['hidden', 'hiddenAt']) && request.resource.data.hidden is bool && (!('hiddenAt' in request.resource.data) \|\| request.resource.data.hiddenAt == null \|\| request.resource.data.hiddenAt == request.time)` | [L1978](../firestore.rules#L1978) |
+| `/social/{authorUid}/posts/{postId}` | Excluir | `isOwner(authorUid)` | [L1984](../firestore.rules#L1984) |
+| `/clubs/{clubId}/messages/{messageId}` | Ler | `isClubMember(clubId)` | [L2040](../firestore.rules#L2040) |
+| `/clubs/{clubId}/messages/{messageId}` | Criar | `isClubMember(clubId) && isValidChatMessage(request.resource.data)` | [L2041](../firestore.rules#L2041) |
+| `/clubs/{clubId}/messages/{messageId}` | Alterar | `false` | [L2043](../firestore.rules#L2043) |
+| `/clubs/{clubId}/messages/{messageId}` | Excluir | `isClubOwner(clubId) \|\| (isClubMember(clubId) && resource.data.authorUid == request.auth.uid)` | [L2044](../firestore.rules#L2044) |
+| `/coachChats/{pairId}` | Obter um | `resource == null ? canReadCoachChatPair(pairId) : (isSignedIn() && (resource.data.personalUid == request.auth.uid \|\| resource.data.alunoUid == request.auth.uid))` | [L2069](../firestore.rules#L2069) |
+| `/coachChats/{pairId}` | Listar | `isSignedIn() && (resource.data.personalUid == request.auth.uid \|\| resource.data.alunoUid == request.auth.uid)` | [L2072](../firestore.rules#L2072) |
+| `/coachChats/{pairId}` | Criar | `canWriteCoachChatPair(pairId) && isValidCoachChatMeta(request.resource.data)` | [L2074](../firestore.rules#L2074) |
+| `/coachChats/{pairId}` | Alterar | `canWriteCoachChatPair(pairId) && isValidCoachChatMeta(request.resource.data) && request.resource.data.personalUid == resource.data.personalUid && request.resource.data.alunoUid == resource.data.alunoUid` | [L2076](../firestore.rules#L2076) |
+| `/coachChats/{pairId}` | Excluir | `false` | [L2080](../firestore.rules#L2080) |
+| `/coachChats/{pairId}/messages/{messageId}` | Ler | `canReadCoachChatPair(pairId)` | [L2083](../firestore.rules#L2083) |
+| `/coachChats/{pairId}/messages/{messageId}` | Criar | `canWriteCoachChatPair(pairId) && isValidChatMessage(request.resource.data)` | [L2084](../firestore.rules#L2084) |
+| `/coachChats/{pairId}/messages/{messageId}` | Alterar | `false` | [L2086](../firestore.rules#L2086) |
+| `/coachChats/{pairId}/messages/{messageId}` | Excluir | `canWriteCoachChatPair(pairId) && resource.data.authorUid == request.auth.uid` | [L2087](../firestore.rules#L2087) |
+| `/chatSettings/{personalUid}` | Obter um | `isSignedIn()` | [L2101](../firestore.rules#L2101) |
+| `/chatSettings/{personalUid}` | Listar | `false` | [L2102](../firestore.rules#L2102) |
+| `/chatSettings/{personalUid}` | Criar, Alterar | `isPersonal() && isOwner(personalUid) && isValidChatSettings(request.resource.data)` | [L2103](../firestore.rules#L2103) |
+| `/chatSettings/{personalUid}` | Excluir | `isPersonal() && isOwner(personalUid)` | [L2106](../firestore.rules#L2106) |
+| `/chatReads/{uid}` | Obter um | `isOwner(uid)` | [L2118](../firestore.rules#L2118) |
+| `/chatReads/{uid}` | Listar | `false` | [L2119](../firestore.rules#L2119) |
+| `/chatReads/{uid}` | Criar, Alterar | `isOwner(uid) && isValidChatReads(request.resource.data)` | [L2120](../firestore.rules#L2120) |
+| `/chatReads/{uid}` | Excluir | `isOwner(uid)` | [L2121](../firestore.rules#L2121) |
+| `/entitlements/{uid}` | Obter um | `isOwner(uid)` | [L2130](../firestore.rules#L2130) |
+| `/entitlements/{uid}` | Listar | `false` | [L2131](../firestore.rules#L2131) |
+| `/entitlements/{uid}` | Gravar | `false` | [L2132](../firestore.rules#L2132) |
+| `/aiConsent/{uid}` | Obter um | `isOwner(uid)` | [L2143](../firestore.rules#L2143) |
+| `/aiConsent/{uid}` | Listar | `false` | [L2144](../firestore.rules#L2144) |
+| `/aiConsent/{uid}` | Criar, Alterar | `isOwner(uid) && isValidAiConsent(request.resource.data)` | [L2145](../firestore.rules#L2145) |
+| `/aiConsent/{uid}` | Excluir | `isOwner(uid)` | [L2146](../firestore.rules#L2146) |
+| `/aiUsage/{usageId}` | Obter um | `isSignedIn() && (resource != null ? resource.data.uid == request.auth.uid : isOwnUsageId())` | [L2173](../firestore.rules#L2173) |
+| `/aiUsage/{usageId}` | Listar | `false` | [L2174](../firestore.rules#L2174) |
+| `/aiUsage/{usageId}` | Criar | `isSignedIn() && isValidAiUsage(request.resource.data) && request.resource.data.count == 1` | [L2175](../firestore.rules#L2175) |
+| `/aiUsage/{usageId}` | Alterar | `isSignedIn() && resource.data.uid == request.auth.uid && isValidAiUsage(request.resource.data) && request.resource.data.uid == resource.data.uid && request.resource.data.month == resource.data.month && request.resource.data.count == resource.data.count + 1` | [L2178](../firestore.rules#L2178) |
+| `/aiUsage/{usageId}` | Excluir | `false` | [L2184](../firestore.rules#L2184) |
+| `/{document=**}` | Ler, Gravar | `false` | [L2192](../firestore.rules#L2192) |
 
 <!-- docs-gen:fim regras -->
 
@@ -224,5 +318,21 @@ Os validadores abaixo declaram uma lista fechada de campos no primeiro nível. A
 | [isValidNewInvite](../firestore.rules#L1222) | `personalUid`, `personalName`, `status`, `createdAt`, `expiresAt`, `usedBy` | `note` |
 | [isValidAccept](../firestore.rules#L1289) | `personalUid`, `alunoId`, `status`, `inviteToken`, `personalName`, `alunoName`, `alunoPhotoURL`, `createdAt`, `updatedAt` | Nenhum |
 | [isValidExplorerStat](../firestore.rules#L1356) | `date`, `event`, `page`, `channel`, `count` | `campaign` |
+| [isValidNewClub](../firestore.rules#L1512) | `name`, `ownerUid`, `ownerName`, `createdAt`, `updatedAt` | Nenhum |
+| [isValidMemberBase](../firestore.rules#L1536) | `uid`, `name`, `photoURL`, `role`, `showInRanking`, `inviteToken`, `joinedAt`, `updatedAt` | Nenhum |
+| [isValidNewPresence](../firestore.rules#L1622) | `uid`, `date`, `sessionId`, `visible`, `visibleChallengeId`, `recordedAt`, `updatedAt` | Nenhum |
+| [isValidNewChallenge](../firestore.rules#L1666) | `title`, `startDate`, `endDate`, `joinDeadlineDate`, `status`, `createdBy`, `createdByName`, `createdAt`, `updatedAt`, `closedAt` | Nenhum |
+| [isValidNewEntry](../firestore.rules#L1706) | `uid`, `name`, `photoURL`, `joinedAt` | Nenhum |
+| [isValidNewMembership](../firestore.rules#L1742) | `uid`, `clubId`, `clubName`, `role`, `joinedAt` | Nenhum |
+| [isValidNewClubInvite](../firestore.rules#L1770) | `clubId`, `clubName`, `ownerUid`, `ownerName`, `status`, `createdAt`, `expiresAt` | Nenhum |
+| [isValidSocialProfile](../firestore.rules#L1850) | `name`, `nameLower`, `photoURL`, `private`, `createdAt`, `updatedAt` | Nenhum |
+| [isValidNewFollow](../firestore.rules#L1888) | `follower`, `target`, `status`, `followerName`, `followerPhotoURL`, `targetName`, `targetPhotoURL`, `createdAt`, `updatedAt` | Nenhum |
+| [isValidNewSocialPost](../firestore.rules#L1938) | `kind`, `authorUid`, `authorName`, `authorPhotoURL`, `sessionId`, `workoutName`, `date`, `durationSec`, `sets`, `reps`, `volumeKg`, `prCount`, `prHighlight`, `muscles`, `caption`, `hidden`, `createdAt` | Nenhum |
+| [isValidChatMessage](../firestore.rules#L1993) | `authorUid`, `authorName`, `text`, `at` | Nenhum |
+| [isValidCoachChatMeta](../firestore.rules#L2049) | `personalUid`, `alunoUid`, `personalName`, `alunoName`, `updatedAt` | `lastMessageText`, `lastMessageAuthorUid`, `lastMessageAuthorName`, `lastMessageAt` |
+| [isValidChatSettings](../firestore.rules#L2093) | `replyHours`, `updatedAt` | Nenhum |
+| [isValidChatReads](../firestore.rules#L2110) | `chats`, `updatedAt` | Nenhum |
+| [isValidAiConsent](../firestore.rules#L2136) | `version`, `acceptedAt` | Nenhum |
+| [isValidAiUsage](../firestore.rules#L2163) | `uid`, `month`, `count`, `updatedAt` | Nenhum |
 
 <!-- docs-gen:fim campos -->

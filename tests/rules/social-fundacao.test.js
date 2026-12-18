@@ -55,6 +55,8 @@ describe('fundação social', () => {
     await assertFails(setDoc(doc(aluno(env, ANA), 'reports/r3'), { reporter: BETO, ...base }))
     await assertFails(setDoc(doc(aluno(env, ANA), 'reports/r4'), { reporter: ANA, ...base, reason: 'nao-gostei' }))
     await assertFails(setDoc(doc(aluno(env, ANA), 'reports/r5'), { reporter: ANA, ...base, status: 'resolvida' }))
+    await assertSucceeds(setDoc(doc(aluno(env, ANA), 'reports/r6'), { reporter: ANA, ...base, kind: 'mensagem', path: 'clubs/turma-1/messages/m1', excerpt: 'texto da mensagem' }))
+    await assertFails(setDoc(doc(aluno(env, ANA), 'reports/r7'), { reporter: ANA, ...base, excerpt: 'x'.repeat(501) }))
     await assertFails(getDoc(doc(aluno(env, ANA), 'reports/r1')))
     await assertFails(getDoc(doc(personal(env, JOAO), 'reports/r1')))
     await assertSucceeds(getDoc(doc(owner(env), 'reports/r1')))

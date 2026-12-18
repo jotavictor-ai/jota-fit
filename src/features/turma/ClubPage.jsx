@@ -925,17 +925,23 @@ export function ClubPage() {
             {members.map((member) => (
               <li key={member.uid} className="px-4 py-3.5 sm:px-5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <Avatar name={member.name} photoURL={member.photoURL} className="size-10" />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2">
+                  {/* Membro leva ao perfil no feed (a tela do perfil explica quando a pessoa não entrou no feed). */}
+                  <Link
+                    to={member.uid === user.uid ? '/comunidade/privacidade' : `/comunidade/pessoa/${member.uid}`}
+                    state={{ from: `/comunidade/turma/${clubId}` }}
+                    aria-label={member.uid === user.uid ? 'Seu perfil no feed' : `Perfil de ${member.name} no feed`}
+                    className="jf-press -my-1 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl py-1"
+                  >
+                    <Avatar name={member.name} photoURL={member.photoURL} className="size-10" />
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
                       <span className="truncate font-semibold">{member.name}</span>
                       {member.role === 'dono' && (
                         <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-primary/[0.14] px-2 text-[11px] font-semibold text-primary">
                           Personal
                         </span>
                       )}
-                    </p>
-                  </div>
+                    </span>
+                  </Link>
                   {isOwner && member.role === 'membro' && (
                     <ConfirmAction
                       size="sm"
