@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Spinner } from '@/components/StatusScreen'
+import { ModeracaoPainel } from '@/features/social/ModeracaoPainel'
 
 const LazyExplorerPanel = lazy(() => import('./ExplorerPanelPage'))
 
@@ -15,6 +16,7 @@ export function ExplorerPanelRoute() {
       }
     >
       <LazyExplorerPanel />
+      <ModeracaoPainel />
     </Suspense>
   )
 }

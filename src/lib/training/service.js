@@ -8,6 +8,7 @@ import { localDateKey } from './dates'
 import { reconcileServerStats } from './server-reconcile'
 import { addPending, readPending, removePending } from './pending'
 import { exercisesById, finishSession, withRecords } from './session'
+import { recordPresence } from '@/lib/turma/presence'
 import {
   applyEditToTrainingStats,
   applyToExerciseStats,
@@ -104,6 +105,8 @@ export async function finishWorkout(uid, session, { durationSec, note, programDa
   const nextTraining = trainingUnknown ? null : applyToTrainingStats(trainingStats, finished, today, { programDays })
   const nextReports = reportsUnknown ? null : applyToReports(reportsStats, finished)
   const commit = commitFinishedSession(uid, finished, { exerciseStats, trainingStats: nextTraining, reportsStats: nextReports }, { releaseLock: true })
+  // Presença do dia nas turmas (frente TURMA). Nunca segura nem derruba o treino.
+  Promise.resolve().then(() => recordPresence(uid, finished)).catch(() => {})
   const pendingIds = unknown.filter((id) => hasDone(exercisesById(finished).get(id)?.sets ?? []))
   addPending(uid, { sessionId: finished.id, exerciseIds: pendingIds, training: trainingUnknown, reports: reportsUnknown })
   return {

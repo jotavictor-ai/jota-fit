@@ -39,6 +39,18 @@ A configuração da Vercel reserva os caminhos que começam com `/api/` e redire
 | GET | `/skills/:skillId` | Aluno ou personal | `SkillPage` |
 | GET | `/progresso` | Aluno ou personal | `ProgressPage` |
 | GET | `/perfil` | Aluno ou personal | `ProfilePage` |
+| GET | `/comunidade` | Aluno ou personal | Redireciona para `/comunidade/turma` |
+| GET | `/comunidade/turma` | Aluno ou personal | `TurmaPage` |
+| GET | `/comunidade/turma/:clubId` | Aluno ou personal | `ClubPage` |
+| GET | `/comunidade/turma/:clubId/desafio/:challengeId` | Aluno ou personal | `ChallengePage` |
+| GET | `/comunidade/entrar/:token` | Aluno ou personal | `JoinClubPage` |
+| GET | `/comunidade/feed` | Aluno ou personal | `FeedPage` |
+| GET | `/comunidade/pessoa/:personUid` | Aluno ou personal | `PersonPage` |
+| GET | `/comunidade/privacidade` | Aluno ou personal | `PrivacyPage` |
+| GET | `/comunidade/conversas` | Aluno ou personal | `ChatListPage` |
+| GET | `/comunidade/conversas/:chatId` | Aluno ou personal | `ChatPage` |
+| GET | `/planos` | Aluno ou personal | `PlanosPage` |
+| GET | `/comida/foto` | Aluno ou personal | `FotoRefeicaoPage` |
 | GET | `/alunos` | Personal | `StudentsPage` |
 | GET | `/alunos/:alunoId` | Personal | `StudentPage` |
 | GET | `/painel` | Aluno ou personal | `ExplorerPanelRoute` |

@@ -44,10 +44,12 @@ Auditoria completa em `docs/BENCHMARK-FITFOLIO-FITNESS-ONLINE.md`. O **Fitness O
 
 **Dores dos usuários dos dois apps que o Jota Fit resolve de saída** (das 358 avaliações lidas): descanso separado do contador de séries, com som/vibração; semana inteira visível (nada de liberar o próximo treino só 12 h depois); registrar treino de dia passado; série nova pré-preenchida com a última carga feita; meta em faixa (`8–10`); bi-set, drop-set e tipos de série; busca por apelido do exercício; trocar exercício quando o aparelho está ocupado; funcionar sem internet.
 
-**Não copiar:** rede social, feed, ranking, clubes, chat, IA de foto do prato, treino automático genérico, pedido de avaliação, paywall, teal e laranja.
+**Não copiar:** treino automático genérico, pedido de avaliação, teal e laranja.
+
+**Decisão do João (17/12/2026, registrada em 18/12):** "2. sim" e "3. sim" para clube da turma, ranking, desafio de 7 dias, feed e chat, e para refeição por foto com IA e plano pago. Esses itens saíram do "Não copiar" e viraram a fase 13 (seção 7). O social existe só dentro do app; a parte pública /calistenia segue sem rede social, comentário ou login (PRD do Explorer, seção 18).
 
 ## 3. Fora do escopo (por enquanto)
-Pagamento e assinatura de alunos, chat, vídeo próprio de exercício, app nativo de loja (o começo é PWA), marketplace de personais. Fases de uso real (piloto com aluno, divulgação) ficam com o João e não entram neste plano.
+Cobrança real do plano pago (preço, o que é pago e onde cobrar são decisão do João), vídeo próprio de exercício, app nativo de loja (o começo é PWA), marketplace de personais. Fases de uso real (piloto com aluno, divulgação) ficam com o João e não entram neste plano.
 
 ## 3.1 Estado da infraestrutura (feito em 2026-10-14)
 - Repositório `joaovsgoncalves/jota-fit` **privado**, histórico mantido, código Base44 removido (commit 1d81472, sem backup por decisão do João).
@@ -118,6 +120,7 @@ Cada fase termina com testes, build, deploy e QA no navegador (desktop e 390 px)
 | **Passe Fitfolio** ✅ (06/12, `595f67e`) | XP confirmado e em validação nas telas de progresso, celebração da conquista, sequência de dias, vazios com ação, atalho para testar uma skill, série confirmada no descanso e loop antes das dicas. | A conquista ou o treino concluído gera no aparelho um PNG de 1080 × 1920 para baixar ou compartilhar. [Nível](../src/features/skills/SkillLevel.jsx) · [Geração do card](../src/features/progress/renderStory.js) |
 | **Exportação da conta** ✅ (06/12, `a35bb72`) | O card Seus dados no Perfil entrega JSON v1 e quatro CSVs de séries, alimentação, peso e skills. | A exportação termina depois de ler todos os grupos no servidor. A tela avisa se a conexão falhar. [Exportação](../src/lib/exportacao/) |
 | **Offline, instalação e carregamento** ✅ (06/12, `717e7f8`) | Catálogos offline, pôsteres sob demanda, oferta de instalação após uma ação com dispensa de 14 dias, módulos por rota e leituras em paralelo com o perfil. | O gate mede o JS gzip da entrada e de cinco abas e confere o precache sem MP4. [Orçamento e cache](../scripts/check-build.mjs) |
+| **13. Comunidade, foto com IA e plano** (18/12/2026) | Aba Comunidade (no lugar de Perfil no menu; o Perfil segue pela foto do topo) com Turma, Feed e Conversas. **Turma:** o personal cria e convida por link; ranking opcional por dias de treino (só quem escolhe aparece; um dia só conta com treino concluído de verdade, a regra confere a sessão); desafio de 7 dias com meta diária de treinar, jornada e pódio. **Feed:** entrar é escolha, perfil fechado por padrão, seguir e pedidos, publicar o card do treino (sem peso, comida ou medida), denúncia, bloqueio e fila de moderação no /painel do João. **Conversas:** turma e aluno com personal, horário de resposta do personal, sem notificação. **Refeição por foto:** consentimento, foto reduzida no aparelho e nunca guardada, resultado editável; a chamada da IA nasce desligada (`VITE_FOTO_IA`). **Plano:** Grátis (tudo de antes e toda a comunidade), Pro (foto com IA) e Equipe (várias turmas, turma grande, vários desafios), sem cobrança; `entitlements/{uid}` só pelo Admin (`scripts/set-plan.mjs`). | Uma pessoa entra na turma pelo link, aparece no ranking se quiser, cumpre o dia do desafio ao concluir o treino e vê o pódio; o feed respeita perfil fechado e bloqueio na regra do banco; ninguém perde o que já usava. [Modelo de dados](MODELO-DE-DADOS.md) |
 | **Segurança** ✅ (06/12, `6f8e47c`) | Regras explícitas por subcoleção, verificação dos participantes do vínculo, consistência de XP e nível e preservação da assinatura. O Hosting envia cabeçalhos de segurança nas páginas. | A suíte de regras verifica isolamento e validação. A de Hosting confere a política das páginas. [Modelo de dados](MODELO-DE-DADOS.md) · [Teste de cabeçalhos](../tests/hosting.test.js) |
 
 ## Ideias em espera, decisão do João
@@ -126,14 +129,10 @@ A entrega de 06/12 do passe Fitfolio deixou estas propostas para decisão de pro
 
 | Proposta | Decisão que falta |
 | --- | --- |
-| Clube da turma do personal por convite | Quem entra e quem pode ver a turma. |
-| Ranking opcional por dias de treino | Métrica e desempate para quem escolher aparecer. |
-| Desafio de sete dias com meta diária e pódio | Entrada, pontuação e encerramento. |
-| Feed e opção de seguir pessoas e publicar o card | Audiência, privacidade, moderação e bloqueio. |
-| Chat com a equipe | Quem responde e em quais horários. |
+| Clube da turma, ranking, desafio, feed e chat | **Decidido em 17/12/2026: fazer.** Virou a fase 13 (regras de produto no relatório `decisoes-odin/propostas/2026-12-18-jotafit-social-ia-plano-relatorio.md`). |
 | Sugestão do degrau inicial a partir da ficha | Como recomendar e como a pessoa corrige a sugestão. |
-| Registro de refeição por foto com IA | Custo, processamento e consentimento. |
-| Versão gratuita e plano pago (freemium) | Oferta, cobrança e acesso de cada plano. |
+| Registro de refeição por foto com IA | **Decidido em 17/12/2026: fazer.** Construído na fase 13 com a chamada desligada; falta o João decidir ligar (custo por foto no relatório). |
+| Versão gratuita e plano pago (freemium) | **Decidido em 17/12/2026: fazer.** Separação e tela de planos na fase 13; preço, o que é pago e onde cobrar ficam com o João. |
 | XP por treino, refeição ou presença | Pesos, estornos e tratamento de registros repetidos. |
 | **Jotinha, companheiro animado de treino (registrado 08/12/2026)** | **TRAVA: não entra em desenvolvimento antes de o personagem ser validado no conteúdo do @jotav.fit (frente da Athena) e o João aprovar.** Nota de encaixe: [JOTINHA-ENCAIXE.md](JOTINHA-ENCAIXE.md). |
 

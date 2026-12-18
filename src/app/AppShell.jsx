@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router'
-import { CalendarCheck2, Dumbbell, Route, UserRound, Users, UtensilsCrossed } from 'lucide-react'
+import { CalendarCheck2, ClipboardList, Dumbbell, Route, UsersRound, UtensilsCrossed } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { BrandMark } from '@/components/BrandMark'
 import { ConnectionStatus } from '@/components/ConnectionStatus'
@@ -19,8 +19,9 @@ const NAV = [
   { to: '/skills', label: 'Skills', icon: Route },
   // Nutrição = Alimentação (/comida) + Suplementos e remédios (/suplementos): o item fica aceso nas duas.
   { to: '/comida', label: 'Nutrição', icon: UtensilsCrossed, also: '/suplementos' },
-  { to: '/alunos', label: 'Alunos', icon: Users, personalOnly: true },
-  { to: '/perfil', label: 'Perfil', icon: UserRound },
+  // Comunidade (18/12/2026) entra no lugar de Perfil: o Perfil continua a um toque pela foto no topo de toda tela.
+  { to: '/comunidade', label: 'Comunidade', icon: UsersRound },
+  { to: '/alunos', label: 'Alunos', icon: ClipboardList, personalOnly: true },
 ]
 
 function BottomNav({ isPersonal }) {

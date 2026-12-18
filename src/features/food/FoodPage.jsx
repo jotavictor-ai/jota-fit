@@ -23,6 +23,7 @@ import { foodKeys, useFoodDay, useFoodRange, useNutritionProfile } from './queri
 import { DISCLAIMER, foodErrorMessage, useFlash, useToday } from './shared'
 import { todayFoodReadState } from './today-food-state'
 import { WaterCard } from './WaterCard'
+import { FotoRefeicaoEntry } from '@/features/foto/FotoRefeicaoEntry'
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -263,6 +264,7 @@ export function FoodPage() {
       </header>
 
       <DayStrip today={today} selected={date} marked={range.data?.days ?? {}} onSelect={select} />
+      <FotoRefeicaoEntry uid={uid} date={date} />
       {body}
 
       <p className="mt-8 text-center text-[13px] text-muted-foreground">{DISCLAIMER}</p>

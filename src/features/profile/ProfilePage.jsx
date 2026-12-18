@@ -24,6 +24,8 @@ import { ROLES } from '@/lib/profile-model'
 import { formatDayMonth } from '@/lib/training/dates'
 import { cn, dayMonth, firstName } from '@/lib/utils'
 import { DataExportCard } from './DataExportCard'
+import { ProfileSocialCard } from '@/features/social/ProfileSocialCard'
+import { PlanoCard } from '@/features/plano/PlanoCard'
 import { InstallSheet } from './InstallSheet'
 import { useAppInstalled } from './install'
 
@@ -272,6 +274,8 @@ export function ProfilePage() {
           <div className="jf-surface overflow-hidden rounded-3xl"><ActiveStudentsRow /></div>
         </section>
       )}
+      <ProfileSocialCard uid={user.uid} />
+      <PlanoCard uid={user.uid} />
       <MoreSection uid={user.uid} showExplorerPanel={isExplorerOwner(user)} />
 
       <MyCoachSection uid={user.uid} isPersonal={isPersonal} />

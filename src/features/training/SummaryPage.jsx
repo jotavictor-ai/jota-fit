@@ -23,6 +23,7 @@ import { cn, plural } from '@/lib/utils'
 import { trainingKeys, useSession } from './queries'
 import { reconcileLateSessionWrite } from './late-write'
 import { PrBadge } from './session/SetList'
+import { PublishWorkoutCard } from '@/features/social/PublishWorkoutCard'
 
 function Stat({ value, unit, label }) {
   return (
@@ -319,6 +320,8 @@ export function SummaryPage() {
           <span className="font-semibold text-foreground">Observação:</span> {session.note}
         </p>
       )}
+
+      <PublishWorkoutCard uid={uid} session={session} />
 
       {!fresh && (
         <div className="mt-8 grid gap-3">

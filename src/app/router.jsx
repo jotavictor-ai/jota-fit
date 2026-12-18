@@ -41,6 +41,18 @@ const SupplementsPage = lazyPage(() => import('@/features/supplements/Supplement
 const SupplementPage = lazyPage(() => import('@/features/supplements/SupplementPage'), 'SupplementPage')
 const SkillsPage = lazyPage(() => import('@/features/skills/SkillsPage'), 'SkillsPage')
 const SkillPage = lazyPage(() => import('@/features/skills/SkillPage'), 'SkillPage')
+// Onda social (18/12/2026): Comunidade (Turma, Feed, Conversas), planos e refeição por foto.
+const TurmaPage = lazyPage(() => import('@/features/turma/TurmaPage'), 'TurmaPage')
+const ClubPage = lazyPage(() => import('@/features/turma/ClubPage'), 'ClubPage')
+const ChallengePage = lazyPage(() => import('@/features/turma/ChallengePage'), 'ChallengePage')
+const JoinClubPage = lazyPage(() => import('@/features/turma/JoinClubPage'), 'JoinClubPage')
+const FeedPage = lazyPage(() => import('@/features/social/FeedPage'), 'FeedPage')
+const PersonPage = lazyPage(() => import('@/features/social/PersonPage'), 'PersonPage')
+const PrivacyPage = lazyPage(() => import('@/features/social/PrivacyPage'), 'PrivacyPage')
+const ChatListPage = lazyPage(() => import('@/features/conversas/ChatListPage'), 'ChatListPage')
+const ChatPage = lazyPage(() => import('@/features/conversas/ChatPage'), 'ChatPage')
+const PlanosPage = lazyPage(() => import('@/features/plano/PlanosPage'), 'PlanosPage')
+const FotoRefeicaoPage = lazyPage(() => import('@/features/foto/FotoRefeicaoPage'), 'FotoRefeicaoPage')
 
 export const router = createBrowserRouter([
   {
@@ -86,6 +98,18 @@ export const router = createBrowserRouter([
                   { path: 'skills/:skillId', lazy: SkillPage, handle: { focused: true } },
                   { path: 'progresso', lazy: ProgressPage },
                   { path: 'perfil', lazy: ProfilePage },
+                  { path: 'comunidade', element: <Navigate to="/comunidade/turma" replace /> },
+                  { path: 'comunidade/turma', lazy: TurmaPage },
+                  { path: 'comunidade/turma/:clubId', lazy: ClubPage, handle: { focused: true } },
+                  { path: 'comunidade/turma/:clubId/desafio/:challengeId', lazy: ChallengePage, handle: { focused: true } },
+                  { path: 'comunidade/entrar/:token', lazy: JoinClubPage, handle: { focused: true } },
+                  { path: 'comunidade/feed', lazy: FeedPage },
+                  { path: 'comunidade/pessoa/:personUid', lazy: PersonPage, handle: { focused: true } },
+                  { path: 'comunidade/privacidade', lazy: PrivacyPage, handle: { focused: true } },
+                  { path: 'comunidade/conversas', lazy: ChatListPage },
+                  { path: 'comunidade/conversas/:chatId', lazy: ChatPage, handle: { focused: true } },
+                  { path: 'planos', lazy: PlanosPage, handle: { focused: true } },
+                  { path: 'comida/foto', lazy: FotoRefeicaoPage, handle: { focused: true } },
                   {
                     element: <RequirePersonal />,
                     children: [
