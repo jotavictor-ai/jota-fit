@@ -1,5 +1,6 @@
 {
   "firestore": {
+    "predeploy": ["bash scripts/check-deploy.sh"],
     "database": "(default)",
     "location": "southamerica-east1",
     "rules": "firestore.rules",
@@ -22,6 +23,7 @@
     "singleProjectMode": true
   },
   "hosting": {
+    "predeploy": ["git rev-parse --verify HEAD | cmp -s - \"${JOTA_FIT_CHECK:?Use os scripts de deploy do Hosting}\""],
     "site": "jota-fit",
     "public": "dist",
     "ignore": [

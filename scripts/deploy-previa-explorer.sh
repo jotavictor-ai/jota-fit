@@ -5,6 +5,7 @@
 # Uso: bash scripts/deploy-previa-explorer.sh [canal]   (padrão: explorer-f1)
 set -e
 cd "$(dirname "$0")/.."
+source scripts/check-deploy.sh
 canal="${1:-explorer-f1}"
 set -a; . /root/.hermes/secrets/jota-fit-vite.env; set +a
 export VITE_FIREBASE_AUTH_DOMAIN=jota-fitnessapp.firebaseapp.com
