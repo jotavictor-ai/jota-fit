@@ -93,6 +93,12 @@ export function sanitizeSet(set, tracking) {
   return clean
 }
 
+// Nome do exercício que saiu na troca. A regra só guarda texto; troca feita pelo assistente traz { exerciseId, name }.
+export function swappedName({ swappedFrom }) {
+  const name = typeof swappedFrom === 'string' ? swappedFrom : swappedFrom?.name
+  return typeof name === 'string' ? name.slice(0, 100) : ''
+}
+
 export function sanitizeExercise(exercise) {
   const tracking = exercise.ex?.tracking ?? 'reps'
   const clean = {
@@ -105,7 +111,8 @@ export function sanitizeExercise(exercise) {
   if (exercise.groupId) clean.groupId = exercise.groupId
   if (isTrainingBlock(exercise.block)) clean.block = exercise.block
   if (exercise.skipped) clean.skipped = true
-  if (exercise.swappedFrom) clean.swappedFrom = exercise.swappedFrom
+  const swappedFrom = swappedName(exercise)
+  if (swappedFrom) clean.swappedFrom = swappedFrom
   return clean
 }
 
@@ -193,7 +200,7 @@ export function swapExercise(session, index, exercise, { lastSets, makeId = () =
     block: original.block,
     lastSets,
   })
-  replacement.swappedFrom = { exerciseId: original.exerciseId, name: original.ex.name }
+  replacement.swappedFrom = original.ex.name
   if (!doneSets.length) {
     return { session: { ...session, exercises: session.exercises.map((item, i) => (i === index ? replacement : item)) }, index }
   }

@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { getActiveProgram, saveProgram } from '../../src/lib/program/programs'
-import { commitFinishedSession, createSessionDoc, getSession } from '../../src/lib/training/store'
+import { swapExercise } from '../../src/lib/training/session'
+import { commitFinishedSession, createSessionDoc, getSession, saveSessionProgress } from '../../src/lib/training/store'
 import { addToDayDoc, getFoodDay } from '../../src/lib/food/store'
 import { ANA, JOAO, aluno, createEnv, foodDayData, foodItem, newSession, personal, programData, seed } from './setup.js'
 
@@ -30,6 +31,23 @@ test('app grava sessão v2 e a lê com séries', async () => {
   expect(active.exercises[0].sets).toHaveLength(3)
   await commitFinishedSession(ANA, { ...active, status: 'done', finishedAt: Date.now() }, { exerciseStats: {} }, { releaseLock: true })
   expect((await getSession(ANA, 'v2s')).status).toBe('done')
+})
+
+test.each([
+  ['antes da primeira série', 0],
+  ['depois de uma série feita', 1],
+])('app troca o exercício %s, grava, conclui e lê de volta', async (_, doneSets) => {
+  state.db = aluno(env, ANA)
+  await createSessionDoc(ANA, 'troca', { ...newSession(), startedAt: Date.now() })
+  const active = await getSession(ANA, 'troca')
+  const original = active.exercises[0]
+  original.sets = original.sets.map((set, index) => (index < doneSets ? { ...set, done: true, doneAt: Date.now() } : { ...set, done: false }))
+  const { session: swapped, index } = swapExercise(active, 0, { id: 'outro-exercicio', ...original.ex, name: 'Outro exercício' })
+  await saveSessionProgress(ANA, 'troca', swapped)
+  const saved = await getSession(ANA, 'troca')
+  expect(saved.exercises[index]).toMatchObject({ exerciseId: 'outro-exercicio', swappedFrom: original.ex.name })
+  await commitFinishedSession(ANA, { ...saved, status: 'done', finishedAt: Date.now() }, { exerciseStats: {} }, { releaseLock: true })
+  expect(await getSession(ANA, 'troca')).toMatchObject({ status: 'done', exercises: saved.exercises })
 })
 
 test('app adiciona item pelo ID ao dia v2', async () => {

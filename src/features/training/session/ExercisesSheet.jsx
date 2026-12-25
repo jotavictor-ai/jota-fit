@@ -4,6 +4,7 @@ import { ProgressRing } from '@/components/ProgressRing'
 import { Sheet } from '@/components/Sheet'
 import { Button } from '@/components/ui/button'
 import { exerciseState } from '@/lib/training/flow'
+import { swappedName } from '@/lib/training/session'
 import { groupItemsByBlock } from '@/lib/program/blocks'
 import { groupPosition } from '@/lib/program/model'
 import { cn } from '@/lib/utils'
@@ -63,7 +64,7 @@ function ExerciseRow({ exercise, list, localIndex, index, current, canChange, on
             </span>
             <span className="mt-1 block text-[13px] text-muted-foreground">
               {state === 'skipped' ? 'Pulado' : <Scheme item={{ ex: exercise.ex, ...exercise.target, sets: exercise.sets.length }} />}
-              {exercise.swappedFrom && <span className="block truncate">no lugar de {exercise.swappedFrom.name}</span>}
+              {swappedName(exercise) && <span className="block truncate">no lugar de {swappedName(exercise)}</span>}
             </span>
             <span className="sr-only">, {STATE_TEXT[state]}</span>
           </span>

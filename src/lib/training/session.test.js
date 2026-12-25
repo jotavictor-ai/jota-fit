@@ -7,6 +7,7 @@ import {
   exercisesById,
   finishSession,
   removeSet,
+  sanitizeExercise,
   sanitizeSet,
   sessionHighlight,
   sessionMuscles,
@@ -150,7 +151,7 @@ describe('trocar e adicionar exercício', () => {
     const { session, index } = swapExercise(start(), 0, { id: 'dumbbell-bench', ...bench, name: 'Supino com halteres' }, { lastSets: null })
     expect(index).toBe(0)
     const swapped = session.exercises[0]
-    expect(swapped).toMatchObject({ itemId: 'i1', exerciseId: 'dumbbell-bench', swappedFrom: { exerciseId: 'bench', name: 'Supino reto com barra' } })
+    expect(swapped).toMatchObject({ itemId: 'i1', exerciseId: 'dumbbell-bench', swappedFrom: 'Supino reto com barra' })
     expect(swapped.target.loadKg).toBeUndefined()
     expect(swapped.sets).toHaveLength(3)
     expect(swapped.sets[0]).toEqual({ type: 'work', reps: 8, done: false })
@@ -165,6 +166,16 @@ describe('trocar e adicionar exercício', () => {
     expect(session.exercises[1].sets).toHaveLength(1)
     expect(session.exercises[2]).toMatchObject({ itemId: 'iNew', exerciseId: 'cable-fly', groupId: 'g1' })
     expect(session.exercises[2].sets).toHaveLength(1)
+  })
+
+  test('o original vai para o banco só como nome, que é o que a regra aceita', () => {
+    const { session } = swapExercise(start(), 0, { id: 'dumbbell-bench', ...bench, name: 'Supino com halteres' })
+    expect(sanitizeExercise(session.exercises[0]).swappedFrom).toBe('Supino reto com barra')
+    // Troca feita pelo assistente, ou por versão antiga ainda na fila do aparelho, traz { exerciseId, name }.
+    const saved = (swappedFrom) => sanitizeExercise({ ...session.exercises[0], swappedFrom })
+    expect(saved({ exerciseId: 'bench', name: 'Supino reto com barra' }).swappedFrom).toBe('Supino reto com barra')
+    expect(saved('x'.repeat(140)).swappedFrom).toHaveLength(100)
+    for (const empty of [undefined, null, '', {}, { exerciseId: 'bench' }]) expect('swappedFrom' in saved(empty)).toBe(false)
   })
 
   test('exercício extra no fim, com o esquema padrão', () => {

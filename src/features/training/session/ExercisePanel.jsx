@@ -7,6 +7,7 @@ import { shortDay } from '@/lib/training/dates'
 import { formatDelta, formatSet, headline } from '@/lib/training/format'
 import { topSet } from '@/lib/training/metrics'
 import { loadProgression } from '@/lib/training/progression'
+import { swappedName } from '@/lib/training/session'
 import { lastProgress } from '@/lib/training/stats'
 import { cn } from '@/lib/utils'
 import { BlockBadge, Scheme } from '../display'
@@ -136,7 +137,7 @@ export function ExerciseHeader({ exercise, block = null, groupInfo, note, video,
               <span className="min-w-0">com {groupInfo.others.join(' e ')}</span>
             </p>
           )}
-          {exercise.swappedFrom && <p className="mt-1.5 text-[13px] text-muted-foreground">No lugar de {exercise.swappedFrom.name}</p>}
+          {swappedName(exercise) && <p className="mt-1.5 text-[13px] text-muted-foreground">No lugar de {swappedName(exercise)}</p>}
           {towards && (
             <p className="mt-2 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.4)]">
               <Route className="size-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
